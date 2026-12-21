@@ -1,0 +1,42 @@
+Фото товаров и баннеров Sauda Market (WebP, base64).
+ * Источники: Open Food Facts / Open Products Facts (CC BY-SA 3.0), Wikimedia Commons и Flickr через Openverse (лицензии ниже).
+ * Для продакшена фото карточек берутся у дистрибьюторов.
+ * p01: Coca-Cola Original Taste · xx:Coca-Cola — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/5449000054227
+ * p02: Coca Cola original 1.5l · xx:coca-cola — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/5000112585452
+ * p03: COKE ZERO 1.5L · xx:coca-cola — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/0480198111664
+ * p04: Fanta orange · xx:fanta — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/5000112665130
+ * p05: Bonaqua · xx:bonaqua — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/7790895003875
+ * p06: Вода питьевая негазированная для детского питания · xx:Черноголовская — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/4602441017485
+ * p07: Borjomi · xx:Borjomi — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/4860019002091
+ * p08: Juice Cido Apple 100% 1L 1 / 15 · xx:cido — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/4750042804215
+ * p09: Молоко 3.2% · xx:веселый-молочник — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/4610082840447
+ * p10: Кефир Минская марка 2,5 · xx:минская-марка — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/4810319018414
+ * p11: Сметана 20% · xx:Ермолино — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/4630024301805
+ * p12: Пломбир стаканчик · xx:юки — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/4810168038977
+ * p13: Rakhat 80% cocoa · xx:PERFECTION — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/4870036005098
+ * p14: Набор конфет &quot;Любимый подарок&quot; · xx:Фабрика имени Крупской — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/4605142019888
+ * p15: Feine Pralinenmischung in Geschenkverpackung · xx:moser-roth,xx:Hamlet — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/4061461455880
+ * p16: Lays Sour cream and onion · xx:lay-s — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/6079000199636
+ * p17: lays Crab · xx:lay-s — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/4823063125314
+ * p18: Basilur Tea · — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/4792252100060
+ * p19: Black Tea bags · xx:Food Lion — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/0035826095237
+ * p20: Nescafé Gold · xx:nescafe — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/8801055709038
+ * p21: NESCAFE 3 in 1 · xx:NESCAFE — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/8445291371156
+ * p22: Glatko Pšenično Brašno Tip 550 Bijelo · xx:podravka — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/3850104223624
+ * p23: Flour · xx:Makersmark — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/0078742438566
+ * p24: Sunflower Oil · xx:great-value — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/0078742348933
+ * p25: Рис пропарений · xx:Бесарабіко — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/4820109060097
+ * p26: Frytki proste · xx:aviko — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/8710449944651
+ * p27: Наггетсы куриные классические (Мираторг) · xx:Мираторг — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/4607177073095
+ * p28: Ariel Perfectwash · Ariel — Open Products Facts contributors — CC BY-SA 3.0 — https://world.openproductsfacts.org/product/4987176069696
+ * p29: Laundry detergent · Ariel — Open Products Facts contributors — CC BY-SA 3.0 — https://world.openproductsfacts.org/product/8700216688994
+ * p30: Fairy Ultra Original · Fairy — Open Products Facts contributors — CC BY-SA 3.0 — https://world.openproductsfacts.org/product/4015400917304
+ * bn_cola: Vintage Coca Cola Bottles 9/5 — cielodlp — CC BY 2.0 — https://www.flickr.com/photos/58606771@N00/4975298471
+ * bn_dairy: before the plastic gallon milk jug was introduced — army.arch — CC BY 2.0 — https://www.flickr.com/photos/45923298@N00/9622186143
+ * bn_rakhat: Chocolate Gift Box · — Open Food Facts contributors — CC BY-SA 3.0 — https://world.openfoodfacts.org/product/0819139002225
+ * bn_horeca: Busy people in the kitchen at the Saltgrass steakhouse — Lars Plougmann — CC BY-SA 2.0 — https://www.flickr.com/photos/75062596@N00/3172180022
+ * bn_chem: Cleaning products aisle, Laundry soaps and detergents, Meny Supermarke — Wolfmann — CC BY-SA 4.0 — https://commons.wikimedia.org/w/index.php?curid=63728334
+ * bn_hajj: Masjid al-Haram — Zainichi Gaikokujin — CC BY 3.0 — https://commons.wikimedia.org/w/index.php?curid=7975604
+ * shelf: Soft drink shelf 2 — Wilfredor — CC BY-SA 4.0 — https://commons.wikimedia.org/w/index.php?curid=57940147
+ * gift_fridge: Coca-Cola fridge... — Ethan Lundgaard — CC BY 2.0 — https://www.flickr.com/photos/42648972@N08/6024164993
+ * gift_hajj: Kaaba — Al Fassam — CC BY 2.0 — https://www.flickr.com/photos/67523011@N00/107142512

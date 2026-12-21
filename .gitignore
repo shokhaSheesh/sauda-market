@@ -1,0 +1,10 @@
+# confidential client material: never pushed (the repo is public)
+docs/
+kp/
+CLAUDE.md
+
+node_modules
+dist
+.DS_Store
+*.log
+.vercel

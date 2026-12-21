@@ -1,0 +1,40 @@
+import { SM } from '../../sm'
+import { L } from '../../sm/useSM'
+
+/** One app for agents and couriers: the role decides the workspace (tab bar + home). In the demo it is switched in Profile. */
+export type Role = 'agent' | 'courier'
+
+export const role = (): Role => (SM.S.agRole === 'courier' ? 'courier' : 'agent')
+export const setRole = (r: Role) => { SM.S.agRole = r; SM.save() }
+
+/** Home of each role. */
+export const HOME: Record<Role, string> = { agent: '/agent', courier: '/agent/courier' }
+
+export const courier = () => SM.D.couriers.find((c: { id: string }) => c.id === SM.D.courierMe)
+export const vehicle = () => SM.D.vehicles.find((v: { id: string }) => v.id === courier().veh)
+
+/** The signed-in person for a role: name, one-line subtitle, phone. */
+export function me(r: Role = role()) {
+  if (r === 'agent') {
+    const a = SM.agent()
+    return { name: SM.nm(a.name) as string, sub: `${L('Агент Sauda', 'Sauda агенті', 'Sauda agent')} · ${SM.nm(a.zone)}`, phone: a.phone as string }
+  }
+  const c = courier(), v = vehicle()
+  return { name: SM.nm(c.name) as string, sub: `${L('Доставщик', 'Курьер', 'Courier')} · ${v.plate} · ${v.model}`, phone: c.phone as string }
+}
+
+export const initials = (name: string) => name.split(' ').map(x => x[0]).join('').slice(0, 2)
+
+/* ---- sign-in: staff accounts are created by the office, so there is no sign-up — phone + SMS only ---- */
+const digits = (phone: string) => phone.replace(/\D/g, '').slice(-10)
+
+/** Which role a phone number belongs to (demo: our agent and our courier), or null if there is no such account. */
+export const roleByPhone = (d: string): Role | null =>
+  d === digits(SM.agent().phone) ? 'agent' : d === digits(courier().phone) ? 'courier' : null
+
+/** Demo numbers shown on the phone screen. */
+export const demoPhones = (): [Role, string][] => [['agent', digits(SM.agent().phone)], ['courier', digits(courier().phone)]]
+
+export const signedIn = (): boolean => !!SM.S.agAuth
+export const signIn = (r: Role) => { SM.S.agAuth = true; SM.S.agRole = r; SM.save() }
+export const signOut = () => { SM.S.agAuth = false; SM.save() }

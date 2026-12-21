@@ -1,0 +1,81 @@
+import { useState } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { useSM, L } from '../sm/useSM'
+import { Icon } from '../ui/Icon'
+import { Logo } from '../ui/Brand'
+import { toast, Toaster } from '../ui/Toast'
+import { ShopApp } from '../apps/shop/ShopApp'
+import { AgentApp } from '../apps/agent/AgentApp'
+
+type AppId = 'shop' | 'agent' | 'admin'
+const APPS: { id: AppId; icon: string; label: () => string }[] = [
+  { id: 'shop', icon: 'phone', label: () => L('Приложение клиента', 'Клиент қосымшасы', 'Client app') },
+  { id: 'agent', icon: 'route', label: () => L('Агент и доставщик', 'Агент және курьер', 'Agent & courier') },
+  { id: 'admin', icon: 'shield', label: () => L('Админка и склад', 'Әкімші және қойма', 'Admin & warehouse') },
+]
+
+/** Demo chrome around the apps: app switcher, language, reset. */
+export function DemoShell() {
+  const SM = useSM()
+  const nav = useNavigate()
+  const { pathname } = useLocation()
+  const app = (pathname.split('/')[1] || 'shop') as AppId
+  const [resetKey, setResetKey] = useState(0)
+  const pick = (id: AppId) => nav(id === 'shop' ? '/shop' : `/${id}`)
+  const reset = () => {
+    SM.reset(); setResetKey(k => k + 1)
+    if (app === 'shop') nav('/shop/welcome')
+    if (app === 'agent') nav('/agent')
+    toast(L('Демо-данные сброшены', 'Демо-деректер қалпына келтірілді', 'Demo data reset'))
+  }
+
+  return (
+    <div className="flex min-h-full flex-col">
+      <header className="sticky top-0 z-[60] flex h-16 items-center gap-6 border-b border-black/5 bg-white/80 px-6 backdrop-blur-xl">
+        <div className="flex items-center gap-3">
+          <Logo size={36} />
+          <div className="leading-tight">
+            <div className="text-[15px] font-extrabold text-logo">Sauda Market</div>
+            <div className="text-[11px] text-muted">{L('B2B-маркетплейс · Казахстан', 'B2B-маркетплейс · Қазақстан', 'B2B marketplace · Kazakhstan')}</div>
+          </div>
+        </div>
+        <nav className="mx-auto flex rounded-[10px] bg-black/5 p-0.5">
+          {APPS.map(a => (
+            <button key={a.id} onClick={() => pick(a.id)}
+              className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-[13px] font-semibold ${app === a.id ? 'bg-white shadow-sm' : 'text-ink/70 hover:text-ink'}`}>
+              <Icon name={a.icon} size={16} className="text-muted" />{a.label()}
+            </button>
+          ))}
+        </nav>
+        <button onClick={reset} className="flex items-center gap-1.5 text-[13px] text-muted hover:text-ink">
+          <Icon name="refresh" size={14} />{L('Сбросить демо', 'Демоны қалпына келтіру', 'Reset demo')}
+        </button>
+        <div className="flex rounded-[10px] bg-black/5 p-0.5">
+          {(['ru', 'kk', 'en'] as const).map(l => (
+            <button key={l} onClick={() => SM.setLang(l)}
+              className={`rounded-lg px-2.5 py-1 text-xs font-bold uppercase ${SM.lang === l ? 'bg-white shadow-sm' : 'text-ink/60'}`}>{l}</button>
+          ))}
+        </div>
+      </header>
+      <main className="flex flex-1 justify-center p-8">
+        <Routes>
+          <Route path="/" element={<Navigate to="/shop/welcome" replace />} />
+          <Route path="/shop/*" element={<ShopApp key={resetKey} />} />
+          <Route path="/agent/*" element={<AgentApp key={resetKey} />} />
+          <Route path="/admin/*" element={<NotYet />} />
+          <Route path="*" element={<Navigate to="/shop/welcome" replace />} />
+        </Routes>
+      </main>
+      <Toaster />
+    </div>
+  )
+}
+
+function NotYet() {
+  return (
+    <div className="m-auto flex flex-col items-center gap-3 text-center text-muted">
+      <Icon name="layers" size={40} />
+      <p className="max-w-xs text-sm">{L('Это приложение ещё переносится в React.', 'Бұл қосымша әлі React-қа көшірілуде.', 'This app is still being ported to React.')}</p>
+    </div>
+  )
+}

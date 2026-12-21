@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+/* Sauda Market design tokens (brand blue, Kaspi-style neutrals, iOS system font) */
+@theme {
+  --font-sans: -apple-system, "SF Pro Text", BlinkMacSystemFont, Inter, "Segoe UI", sans-serif;
+  --font-display: -apple-system, "SF Pro Display", BlinkMacSystemFont, Inter, "Segoe UI", sans-serif;
+  --color-brand: #1D5BE8;
+  --color-brand-600: #174CCB;
+  --color-brand-050: #EEF3FF;
+  --color-logo: #0A1C9E;
+  --color-ink: #1F1F1F;
+  --color-muted: #8C8C8C;
+  --color-line: #E9EAEC;
+  --color-canvas: #F2F3F5;
+  --animate-blink: blink 1s steps(1) infinite;
+  --animate-scan: scan 1.4s ease-in-out infinite;
+  --animate-sheet-up: sheet-up .28s cubic-bezier(.2,.8,.2,1);
+  --animate-fade-in: fade-in .2s ease-out;
+  @keyframes sheet-up { from { transform: translateY(100%) } }
+  @keyframes fade-in { from { opacity: 0 } }
+  @keyframes blink { 50% { opacity: 0 } }
+  @keyframes scan { 0%, 100% { transform: translateY(-60px) } 50% { transform: translateY(60px) } }
+}
+
+html, body, #root { height: 100%; }
+body { @apply bg-[#E9EBEF] text-ink antialiased; }
+button { cursor: pointer; }
+
+@keyframes pop { 0% { transform: scale(.4); opacity: 0 } 70% { transform: scale(1.08) } 100% { transform: scale(1) } }
+
+@keyframes toast-in { from { opacity: 0; transform: translateY(-8px) } to { opacity: 1; transform: none } }

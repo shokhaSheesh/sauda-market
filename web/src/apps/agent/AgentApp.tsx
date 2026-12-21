@@ -1,0 +1,111 @@
+import { useEffect, useRef, useState } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { useSM, L } from '../../sm/useSM'
+import { PhoneFrame } from '../../shell/PhoneFrame'
+import { Icon } from '../../ui/Icon'
+import { ScreenHeader } from '../shop/ScreenHeader'
+import { AgentTabBar, AGENT_TABS } from './AgentTabBar'
+import { AgentProfile } from './AgentProfile'
+import { RouteHome } from './RouteHome'
+import { HOME, role, setRole, signedIn, signIn, signOut, roleByPhone, demoPhones, type Role } from './role'
+import { StaffWelcome } from './login/StaffWelcome'
+import { PhoneNumber, fmtPhone } from '../shop/login/PhoneNumber'
+import { SmsCode } from '../shop/login/SmsCode'
+
+/* URL map of the agent + courier app (mounted at /agent). One app, the role picks the workspace:
+ *   sign-in: /agent/welcome · /agent/login/phone · /agent/login/sms (no sign-up: the phone number decides the role)
+ *   agent:   /agent (route) · /agent/clients · /agent/new · /agent/plan
+ *   courier: /agent/courier (deliveries) · /agent/courier/van · /agent/courier/cash
+ *   both:    /agent/profile (role switch in the demo)
+ * Coming next: /agent/visit/:id · /agent/clients/:id · /agent/courier/:orderId */
+
+/** Agent + courier app. Screens are added here as they are ported from prototype/js/agent.js. */
+export function AgentApp() {
+  useSM()
+  const nav = useNavigate()
+  const { pathname } = useLocation()
+  const r = role()
+  // the tab bar follows the URL (a courier link opens the courier workspace), profile follows the saved role
+  const tabRole: Role = pathname.startsWith('/agent/courier') ? 'courier' : pathname === '/agent/profile' ? r : 'agent'
+  const showTabs = AGENT_TABS[tabRole].some(t => t.path === pathname)
+
+  const switchRole = (next: Role) => { setRole(next); nav(HOME[next]) }
+  const [phone, setPhone] = useState('')
+  const enter = (as: Role) => { signIn(as); nav(HOME[as], { replace: true }) }
+  const isLogin = /^\/agent\/(welcome|login)/.test(pathname)
+
+  // every navigation starts at the top of the new screen
+  const top = useRef<HTMLDivElement>(null)
+  useEffect(() => { top.current?.closest('.overflow-y-auto')?.scrollTo(0, 0) }, [pathname])
+
+  return (
+    <PhoneFrame statusLight={pathname === '/agent/welcome'}>
+      <div ref={top} className="flex min-h-full flex-col [&>*]:flex-1">{isLogin ? (
+        <Routes>
+          <Route path="welcome" element={<StaffWelcome onPhone={() => nav('/agent/login/phone')} onSkip={() => enter(r)} />} />
+          <Route path="login/phone" element={<StaffPhone value={phone} onChange={setPhone} onBack={() => nav('/agent/welcome')} onNext={() => nav('/agent/login/sms')} />} />
+          <Route path="login/sms" element={roleByPhone(phone)
+            ? <SmsCode phone={phone} onBack={() => nav('/agent/login/phone')} onDone={() => enter(roleByPhone(phone)!)} />
+            : <Navigate to="/agent/login/phone" replace />} />
+          <Route path="*" element={<Navigate to="/agent/welcome" replace />} />
+        </Routes>
+      ) : !signedIn() ? <Navigate to="/agent/welcome" replace /> : (
+      <div className="flex min-h-full flex-col">
+        <div className="flex flex-1 flex-col [&>*]:flex-1">
+          <Routes>
+            {/* agent */}
+            <Route index element={r === 'courier' ? <Navigate to={HOME.courier} replace /> : <RouteHome onVisit={id => nav(`/agent/visit/${id}`)} onProfile={() => nav('/agent/profile')} />} />
+            <Route path="visit/:id" element={<Soon title={L('Визит', 'Сапар', 'Visit')} onBack={() => nav(-1)} />} />
+            <Route path="clients" element={<Soon title={L('Мои клиенты', 'Менің клиенттерім', 'My clients')} />} />
+            <Route path="new" element={<Soon title={L('Новая точка', 'Жаңа нүкте', 'New outlet')} />} />
+            <Route path="plan" element={<Soon title={L('План и бонус', 'Жоспар және бонус', 'Plan & bonus')} />} />
+            {/* courier */}
+            <Route path="courier" element={<Soon title={L('Доставки', 'Жеткізу', 'Deliveries')} />} />
+            <Route path="courier/van" element={<Soon title={L('Машина', 'Көлік', 'Van')} />} />
+            <Route path="courier/cash" element={<Soon title={L('Касса смены', 'Ауысым кассасы', 'Shift cash')} />} />
+            {/* both */}
+            <Route path="profile" element={<AgentProfile onRole={switchRole} onSignOut={() => { signOut(); setPhone(''); nav('/agent/welcome', { replace: true }) }} />} />
+            <Route path="*" element={<Navigate to={HOME[r]} replace />} />
+          </Routes>
+        </div>
+        {showTabs && <AgentTabBar role={tabRole} active={pathname} onPick={p => nav(p)} />}
+      </div>
+      )}</div>
+    </PhoneFrame>
+  )
+}
+
+/** Phone step of the staff sign-in: only numbers with an account pass; demo numbers fill the field on tap. */
+function StaffPhone({ value, onChange, onBack, onNext }: { value: string; onChange: (v: string) => void; onBack: () => void; onNext: () => void }) {
+  const [err, setErr] = useState(false)
+  const label: Record<Role, string> = { agent: L('агент', 'агент', 'agent'), courier: L('доставщик', 'курьер', 'courier') }
+  return (
+    <PhoneNumber value={value} onChange={v => { setErr(false); onChange(v) }} onBack={onBack}
+      onNext={() => (roleByPhone(value) ? onNext() : setErr(true))}
+      hint={<>
+        {err && <p className="mt-2.5 text-[14px] text-[#FF3B30]">{L('Номер не найден. Аккаунт создаёт руководитель.', 'Нөмір табылмады. Аккаунтты басшы ашады.', 'Number not found. Your manager creates the account.')}</p>}
+        <div className="mt-5 flex flex-wrap items-center gap-2 text-[13px] text-muted">
+          {L('Демо:', 'Демо:', 'Demo:')}
+          {demoPhones().map(([r, d]) => (
+            <button key={r} type="button" onClick={() => { setErr(false); onChange(d) }}
+              className="rounded-full bg-canvas px-3 py-1.5 font-medium text-ink hover:bg-line">{label[r]} · {fmtPhone(d)}</button>
+          ))}
+        </div>
+      </>} />
+  )
+}
+
+/** Placeholder for tabs whose screen comes in the next phases. */
+function Soon({ title, onBack }: { title: string; onBack?: () => void }) {
+  const { pathname } = useLocation()
+  return (
+    <div className="flex flex-col bg-canvas">
+      <ScreenHeader title={title} onBack={onBack} />
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-10 text-center text-muted">
+        <Icon name="layers" size={36} />
+        <p className="text-sm">{L('Этот экран переносится следующими шагами', 'Бұл экран келесі қадамдарда көшіріледі', 'This screen is ported in the next steps')}</p>
+        <code className="text-xs">{pathname}</code>
+      </div>
+    </div>
+  )
+}
