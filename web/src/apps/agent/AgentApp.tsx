@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router'
 import { useSM, L } from '../../sm/useSM'
 import { PhoneFrame } from '../../shell/PhoneFrame'
-import { Icon } from '../../ui/Icon'
-import { ScreenHeader } from '../shop/ScreenHeader'
 import { AgentTabBar, AGENT_TABS } from './AgentTabBar'
 import { AgentProfile, ProfileDetails } from './AgentProfile'
 import { RouteHome } from './RouteHome'
@@ -17,6 +15,9 @@ import { readStaff, staffNotifs } from './staffNotifs'
 import { CourierHome } from './CourierHome'
 import { Delivery } from './Delivery'
 import { DeliveryItems } from './DeliveryItems'
+import { Van } from './Van'
+import { Cash } from './Cash'
+import { CashHistory } from './CashHistory'
 import { Handover } from './Handover'
 import { ClientNew } from './ClientNew'
 import { VisitCalendar } from './VisitCalendar'
@@ -28,7 +29,7 @@ import { SmsCode } from '../shop/login/SmsCode'
 /* URL map of the agent + courier app (mounted at /agent). One app, the role picks the workspace:
  *   sign-in: /agent/welcome · /agent/login/phone · /agent/login/sms (no sign-up: the phone number decides the role)
  *   agent:   /agent (route) · /agent/clients · /agent/plan · /agent/plan/rating · /agent/plan/history
- *   courier: /agent/courier (deliveries) · /agent/courier/van · /agent/courier/cash
+ *   courier: /agent/courier (deliveries) · /agent/courier/van · /agent/courier/cash · /agent/courier/cash/history
  *   both:    /agent/notifications · /agent/profile (the demo role switch is above the phone, in DemoShell) · /agent/profile/details
  *   visits:  /agent?d=YYYY-MM-DD (a day of this week) · /agent/calendar?d= (every visit)
  *   visit:   /agent/visit/:id (GPS → QR → training → first order → finish)
@@ -81,12 +82,13 @@ export function AgentApp() {
             <Route path="plan/history" element={<PlanHistoryRoute />} />
             <Route path="plan/rating" element={<RatingRoute />} />
             {/* courier */}
-            <Route path="courier" element={<CourierHome onOpen={id => nav(`/agent/courier/${id}`)} onAccept={id => nav(`/agent/courier/${id}/handover`)} onProfile={() => nav('/agent/profile')} onBell={() => nav('/agent/notifications')} />} />
+            <Route path="courier" element={<CourierHome onVan={() => nav('/agent/courier/van')} onCash={() => nav('/agent/courier/cash')} onOpen={id => nav(`/agent/courier/${id}`)} onAccept={id => nav(`/agent/courier/${id}/handover`)} onProfile={() => nav('/agent/profile')} onBell={() => nav('/agent/notifications')} />} />
             <Route path="courier/:id" element={<DeliveryRoute />} />
             <Route path="courier/:id/items" element={<ItemsRoute />} />
             <Route path="courier/:id/handover" element={<HandoverRoute />} />
-            <Route path="courier/van" element={<Soon title={L('Машина', 'Көлік', 'Van')} />} />
-            <Route path="courier/cash" element={<Soon title={L('Касса смены', 'Ауысым кассасы', 'Shift cash')} />} />
+            <Route path="courier/van" element={<Van onOpen={id => nav(`/agent/courier/${id}`)} />} />
+            <Route path="courier/cash" element={<Cash onOpen={id => nav(`/agent/courier/${id}`)} onHistory={() => nav('/agent/courier/cash/history')} />} />
+            <Route path="courier/cash/history" element={<CashHistoryRoute />} />
             {/* both */}
             <Route path="profile" element={<AgentProfile onDetails={() => nav('/agent/profile/details')} onSignOut={() => { signOut(); setPhone(''); nav('/agent/welcome', { replace: true }) }} />} />
             <Route path="notifications" element={<StaffNotifications />} />
@@ -137,6 +139,11 @@ function DeliveryRoute() {
   const list = () => nav('/agent/courier')
   return <Delivery id={id} onBack={state?.finished ? list : back} onClose={list}
     onItems={() => nav(`/agent/courier/${id}/items`)} onAccept={() => nav(`/agent/courier/${id}/handover`)} />
+}
+
+/** /agent/courier/cash/history */
+function CashHistoryRoute() {
+  return <CashHistory onBack={useBack('/agent/courier/cash')} />
 }
 
 /** /agent/courier/:id/items */
@@ -204,19 +211,4 @@ function ClientNewRoute() {
   const nav = useNavigate()
   return <ClientNew onBack={useBack('/agent/clients')} onOpen={id => nav(`/agent/clients/${id}`, { replace: true })}
     onCreated={id => nav(`/agent/clients/${id}?qr=1`, { replace: true })} />
-}
-
-/** Placeholder for tabs whose screen comes in the next phases. */
-function Soon({ title, onBack }: { title: string; onBack?: () => void }) {
-  const { pathname } = useLocation()
-  return (
-    <div className="flex flex-col bg-canvas">
-      <ScreenHeader title={title} onBack={onBack} />
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-10 text-center text-muted">
-        <Icon name="layers" size={36} />
-        <p className="text-sm">{L('Этот экран переносится следующими шагами', 'Бұл экран келесі қадамдарда көшіріледі', 'This screen is ported in the next steps')}</p>
-        <code className="text-xs">{pathname}</code>
-      </div>
-    </div>
-  )
 }

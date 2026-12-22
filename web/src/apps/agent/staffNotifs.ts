@@ -3,6 +3,7 @@ import { L } from '../../sm/useSM'
 import type { Notif } from '../shop/Notifications'
 import { BONUS, bonusOf, dayVisits, pastMonths, visits } from './agentData'
 import { ownerOf } from './clientData'
+import { cashShift, returnsState } from './courierData'
 import { role, vehicle } from './role'
 
 type Item = Omit<Notif, 'u'> & { read?: boolean }
@@ -39,7 +40,9 @@ function courierItems(): Item[] {
   const live: Item[] = Object.entries(SM.S.load as Record<string, { veh: string; cell: number; tm: string }>)
     .filter(([, l]) => l.veh === van)
     .map(([id, l]) => ({ id: 'load-' + id, day: 0, tm: l.tm, to: `courier/${id}`, t: L('Новый заказ в машине', 'Көлікте жаңа тапсырыс', 'New order in the van'), d: `${id} · ${L('ячейка', 'ұяшық', 'cell')} ${l.cell}` }))
-    .sort((a, b) => b.tm.localeCompare(a.tm))
+  for (const h of cashShift().accepted) live.push({ id: 'cash-' + h.tm + h.sum, day: 0, tm: h.ok!, to: 'courier/cash', t: L('Кассир принял деньги', 'Кассир ақшаны қабылдады', 'The cashier accepted the cash'), d: SM.money(h.sum) })
+  for (const g of returnsState().done) live.push({ id: 'back-' + g.keys[0], day: 0, tm: g.ok!, to: 'courier/van', t: L('Склад принял возврат', 'Қойма қайтаруды қабылдады', 'The warehouse accepted the returns'), d: L(`Позиций: ${g.keys.length}`, `Позиция: ${g.keys.length}`, `Items: ${g.keys.length}`) })
+  live.sort((a, b) => b.tm.localeCompare(a.tm))
   const n = SM.vehOrders(van).filter((o: any) => !SM.S.load[o.id]).length
   return [...live,
     { id: 'c1', day: 0, tm: '08:10', to: 'courier', t: L('Машина загружена', 'Көлік тиелді', 'The van is loaded'), d: L(`Заказов: ${n}`, `Тапсырыс: ${n}`, `Orders: ${n}`) },

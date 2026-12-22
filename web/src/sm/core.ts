@@ -115,6 +115,8 @@ const defaults = () => ({
   recv: {},                 // ночная приёмка: {inboundId: {scan:{pid:qty}, done}}
   load: {},                 // заказы в машинах: {orderId: {veh, cell, tm}}
   settle: {},               // взаиморасчёт курьера: {orderId: {how, amount, ret, tm}}
+  backs: [],                // возвраты, сданные кладовщику: {tm, keys, ok}
+  handins: [],              // сдача наличных кассиру: {tm, sum, ok}
   role: 'owner',            // роль в админке: owner | store
   onb: {},                  // подключённые агентом магазины: {shopId: 'hh:mm'}
   seq: 24900, nseq: 0

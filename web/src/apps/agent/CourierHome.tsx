@@ -3,10 +3,10 @@ import { Icon } from '../../ui/Icon'
 import { toast } from '../../ui/Toast'
 import { StaffHeader } from './StaffHeader'
 import { vehicle } from './role'
-import { cellOf, collects, courierStats, kmText, payNote, stops, toCollect, type Stop } from './courierData'
+import { cashShift, cellOf, collects, courierStats, kmText, payNote, returnsState, stops, toCollect, type Stop } from './courierData'
 
 /** /agent/courier: today's numbers, the next delivery, then the route: stops in driving order with arrival times. */
-export function CourierHome({ onOpen, onAccept, onProfile, onBell }: { onOpen: (id: string) => void; onAccept: (id: string) => void; onProfile: () => void; onBell: () => void }) {
+export function CourierHome({ onOpen, onAccept, onCash, onVan, onProfile, onBell }: { onCash: () => void; onVan: () => void; onOpen: (id: string) => void; onAccept: (id: string) => void; onProfile: () => void; onBell: () => void }) {
   const SM = useSM()
   const k = courierStats()
   const list = stops()
@@ -21,19 +21,39 @@ export function CourierHome({ onOpen, onAccept, onProfile, onBell }: { onOpen: (
     <div className="min-h-full bg-canvas pb-6">
       <StaffHeader role="courier" sub={`${v.plate} · ${v.model}`} kpis={kpis} onProfile={onProfile} onBell={onBell} />
 
-      {k.next ? <NextDelivery s={k.next} onOpen={() => onOpen(k.next!.o.id)} onAccept={() => onAccept(k.next!.o.id)} /> : (
-        <div className="mx-4 mt-4 flex items-center gap-3 rounded-2xl bg-white p-4">
-          <span className={`grid size-10 shrink-0 place-items-center rounded-full ${list.length ? 'bg-[#16A34A]/10 text-[#16A34A]' : 'bg-canvas text-muted'}`}><Icon name={list.length ? 'check' : 'truck'} size={20} stroke={2.2} /></span>
-          <div>
-            <b className="block text-[16px] font-semibold">{list.length ? L('Все заказы доставлены', 'Барлық тапсырыс жеткізілді', 'All orders delivered') : L('Машина ещё не загружена', 'Көлік әлі тиелмеген', 'The van isn’t loaded yet')}</b>
-            <span className="text-[13px] text-muted">{list.length ? L('Сдайте деньги на складе', 'Ақшаны қоймаға тапсырыңыз', 'Hand in the money at the warehouse') : L('Заказы распределяет склад', 'Тапсырыстарды қойма бөледі', 'The warehouse assigns the orders')}</span>
-          </div>
-        </div>
+      {k.next ? <NextDelivery s={k.next} onOpen={() => onOpen(k.next!.o.id)} onAccept={() => onAccept(k.next!.o.id)} /> : list.length ? <AllDone onCash={onCash} onVan={onVan} /> : (
+        <Notice icon="truck" title={L('Машина ещё не загружена', 'Көлік әлі тиелмеген', 'The van isn’t loaded yet')} text={L('Заказы распределяет склад', 'Тапсырыстарды қойма бөледі', 'The warehouse assigns the orders')} />
       )}
 
       {open.length > 0 && <List title={L('Маршрут', 'Маршрут', 'Route')} list={open} nextId={k.next?.o.id} onOpen={onOpen} />}
       {done.length > 0 && <List title={L('Доставлено', 'Жеткізілді', 'Delivered')} list={done} onOpen={onOpen} />}
     </div>
+  )
+}
+
+/** End of the route: what is left to do is to hand in the cash and the returns. */
+function AllDone({ onCash, onVan }: { onCash: () => void; onVan: () => void }) {
+  const SM = useSM()
+  const { hand, waiting } = cashShift()
+  const returns = !waiting && hand <= 0 && returnsState().inVan.length > 0 // cash first, then the goods
+  return (
+    <button type="button" onClick={returns ? onVan : onCash} className="block w-full text-left">
+      <Notice done icon="check" title={L('Все заказы доставлены', 'Барлық тапсырыс жеткізілді', 'All orders delivered')}
+        text={waiting ? L('Кассир пересчитывает деньги', 'Кассир ақшаны санап жатыр', 'The cashier is counting the money')
+          : hand > 0 ? `${L('Сдайте наличные', 'Қолма-қол ақшаны тапсырыңыз', 'Hand in the cash')}: ${SM.money(hand)}`
+            : returns ? L('Сдайте возвраты на склад', 'Қайтаруларды қоймаға тапсырыңыз', 'Hand in the returns at the warehouse')
+              : L('Наличных на руках нет', 'Қолда қолма-қол ақша жоқ', 'No cash on hand')} />
+    </button>
+  )
+}
+
+function Notice({ icon, title, text, done }: { icon: string; title: string; text: string; done?: boolean }) {
+  return (
+    <span className="mx-4 mt-4 flex items-center gap-3 rounded-2xl bg-white p-4">
+      <span className={`grid size-10 shrink-0 place-items-center rounded-full ${done ? 'bg-[#16A34A]/10 text-[#16A34A]' : 'bg-canvas text-muted'}`}><Icon name={icon} size={20} stroke={2.2} /></span>
+      <span className="min-w-0 flex-1"><b className="block text-[16px] font-semibold">{title}</b><span className="block text-[13px] text-muted">{text}</span></span>
+      {done && <Icon name="chev-r" size={18} className="shrink-0 text-muted" />}
+    </span>
   )
 }
 

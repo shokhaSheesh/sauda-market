@@ -116,3 +116,90 @@ export function orderLines(o: any): Line[] {
   }))
   return [...back, ...o.items.filter((i: any) => i.gift || !ret[i.pid]).map((i: any) => ({ i }))]
 }
+
+/* ---- van ---- */
+const KG = 9 // demo: average weight of one pack
+const packs = (o: any): number => o.items.reduce((t: number, i: any) => t + i.qty, 0)
+
+/** A returned product line that is physically in the van. */
+export type Back = { o: any; pid: string; n: number; why: string }
+/** Every return of the day. «Недовоз» never was in the van, so it isn't here. */
+const allBack = (): Back[] => SM.vehOrders(vehicle().id).filter((o: any) => o.status === 'delivered')
+  .flatMap((o: any) => orderLines(o).flatMap(l => (l.ret ?? []).filter(r => r.why !== 'short').map(r => ({ o, pid: l.i.pid, n: r.n, why: r.why }))))
+export const backKey = (r: Back) => `${r.o.id}/${r.pid}/${r.why}`
+
+/** Returns handed to the storekeeper; `ok` is the time they were accepted. */
+type BackIn = { tm: string; keys: string[]; ok?: string }
+const backIns = (): BackIn[] => SM.S.backs || []
+
+/** Returns still in the van, those the storekeeper is checking, and those accepted. */
+export function returnsState() {
+  const all = allBack(), given = backIns()
+  const find = (r: Back) => given.find(g => g.keys.includes(backKey(r)))
+  return {
+    inVan: all.filter(r => !find(r)), checking: all.filter(r => { const g = find(r); return g && !g.ok }),
+    accepted: all.flatMap(r => { const ok = find(r)?.ok; return ok ? [{ ...r, ok }] : [] }),
+    waiting: given.find(g => !g.ok), done: given.filter(g => g.ok),
+  }
+}
+export function handInReturns() {
+  const { inVan, waiting } = returnsState()
+  if (!inVan.length || waiting) return
+  SM.S.backs = [...backIns(), { tm: SM.now(), keys: inVan.map(backKey) }]
+  SM.save()
+}
+/** The storekeeper's confirmation; in the real product it comes from the warehouse app. */
+export function acceptReturns() {
+  SM.S.backs = backIns().map(g => (g.ok ? g : { ...g, ok: SM.now() }))
+  SM.save()
+}
+
+/** Weight in the van now: orders still to deliver plus returns not handed in. */
+export const vanLoad = (): number => KG * (SM.vehOrders(vehicle().id).filter((o: any) => o.status === 'shipping').reduce((t: number, o: any) => t + packs(o), 0)
+  + returnsState().inVan.reduce((t, r) => t + r.n, 0))
+
+/** Every cell with its order; a cell reused after a delivery shows the order that is in it now. */
+export function vanCells(): { n: number; o?: any }[] {
+  const at: Record<number, any> = {}
+  for (const o of SM.vehOrders(vehicle().id)) { const c = cellOf(o); if (!at[c] || at[c].status === 'delivered') at[c] = o }
+  return Array.from({ length: Math.max(vehicle().cells, ...Object.keys(at).map(Number)) }, (_, i) => ({ n: i + 1, o: at[i + 1] }))
+}
+
+/* ---- cash: what is handed to the cashier; `ok` is the time the cashier confirmed it ---- */
+export type HandIn = { tm: string; sum: number; ok?: string }
+const handIns = (): HandIn[] => SM.S.handins || []
+
+export function cashShift() {
+  const by: Record<string, number> = SM.cashOf(SM.D.courierMe)
+  const list = Object.entries(SM.S.settle as Record<string, any>).filter(([, s]) => s.by === SM.D.courierMe && s.amount > 0).map(([id, se]) => ({ id, se })).reverse()
+  const given = handIns()
+  return {
+    list, by, total: list.reduce((t, x) => t + x.se.amount, 0),
+    hand: (by.now || 0) - given.reduce((t, h) => t + h.sum, 0),
+    waiting: given.find(h => !h.ok), accepted: given.filter(h => h.ok),
+  }
+}
+export function handInCash() {
+  const { hand, waiting } = cashShift()
+  if (hand <= 0 || waiting) return
+  SM.S.handins = [...handIns(), { tm: SM.now(), sum: hand }]
+  SM.save()
+}
+/** The cashier's confirmation; in the real product it comes from the admin panel. */
+export function acceptCash() {
+  SM.S.handins = handIns().map(h => (h.ok ? h : { ...h, ok: SM.now() }))
+  SM.save()
+}
+
+/** A finished day: money by payment method and when the cashier accepted the cash. */
+export type CashDay = { date: string; n: number; now: number; card: number; qr: number; ok: string }
+/** Demo: the last 60 working days (no Sundays), newest first. */
+export function pastDays(): CashDay[] {
+  const res: CashDay[] = []
+  for (let i = 1; res.length < 60; i++) {
+    const date: string = SM.addDays(SM.TODAY, -i)
+    if (new Date(date + 'T12:00:00').getDay() === 0) continue
+    res.push({ date, n: 5 + (i * 7) % 5, now: 310000 + (i * 47310) % 420000, card: 120000 + (i * 83170) % 290000, qr: 90000 + (i * 61490) % 260000, ok: `1${7 + (i % 2)}:${String(10 + (i * 13) % 48)}` })
+  }
+  return res
+}
