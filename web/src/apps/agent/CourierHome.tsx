@@ -1,8 +1,9 @@
 import { useSM, L } from '../../sm/useSM'
+import { streetOf, toOf } from '../shop/orderPoint'
 import { Icon } from '../../ui/Icon'
 import { toast } from '../../ui/Toast'
 import { StaffHeader } from './StaffHeader'
-import { vehicle } from './role'
+import { vanText } from './role'
 import { cashShift, cellOf, collects, courierStats, kmText, payNote, returnsState, stops, toCollect, type Stop } from './courierData'
 
 /** /agent/courier: today's numbers, the next delivery, then the route: stops in driving order with arrival times. */
@@ -10,7 +11,6 @@ export function CourierHome({ onOpen, onAccept, onCash, onVan, onProfile, onBell
   const SM = useSM()
   const k = courierStats()
   const list = stops()
-  const v = vehicle()
   const open = list.filter(s => s.o.status !== 'delivered'), done = list.filter(s => s.o.status === 'delivered')
   const kpis: [string, string][] = [
     [`${k.done}/${k.total}`, L('доставлено', 'жеткізілді', 'delivered')],
@@ -19,7 +19,7 @@ export function CourierHome({ onOpen, onAccept, onCash, onVan, onProfile, onBell
   ]
   return (
     <div className="min-h-full bg-canvas pb-6">
-      <StaffHeader role="courier" sub={`${v.plate} · ${v.model}`} kpis={kpis} onProfile={onProfile} onBell={onBell} />
+      <StaffHeader role="courier" sub={vanText()} kpis={kpis} onProfile={onProfile} onBell={onBell} />
 
       {k.next ? <NextDelivery s={k.next} onOpen={() => onOpen(k.next!.o.id)} onAccept={() => onAccept(k.next!.o.id)} /> : list.length ? <AllDone onCash={onCash} onVan={onVan} /> : (
         <Notice icon="truck" title={L('Машина ещё не загружена', 'Көлік әлі тиелмеген', 'The van isn’t loaded yet')} text={L('Заказы распределяет склад', 'Тапсырыстарды қойма бөледі', 'The warehouse assigns the orders')} />
@@ -75,7 +75,7 @@ function NextDelivery({ s, onOpen, onAccept }: { s: Stop; onOpen: () => void; on
       <span className="text-[13px] font-semibold text-brand">{L('Следующая доставка', 'Келесі жеткізу', 'Next delivery')} · {s.eta}</span>
       <button type="button" onClick={onOpen} className="mt-1 block w-full text-left">
         <b className="block truncate text-[18px] font-bold tracking-[-0.2px]">{SM.nm(sh.name)}</b>
-        <span className="block truncate text-[13px] text-muted">{SM.nm(sh.district)}</span>
+        <span className="block truncate text-[13px] text-muted">{streetOf(toOf(o))}</span>
         <span className="block text-[13px] text-muted">{kmText(s.km)} · {s.min} {L('мин', 'мин', 'min')} · {L('ячейка', 'ұяшық', 'cell')} {cellOf(o)}</span>
         <span className="mt-1.5 flex items-baseline gap-1.5">
           {collects(o) && <b className="text-[16px] font-semibold">{SM.money(toCollect(o))}</b>}
@@ -108,7 +108,7 @@ function List({ title, list, nextId, onOpen }: { title: string; list: Stop[]; ne
               <span className={`flex min-w-0 flex-1 items-center gap-2 py-3 pr-4 ${i < list.length - 1 ? 'border-b border-line' : ''}`}>
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-[15px] font-semibold">{SM.nm(sh.name)}</b>
-                  <span className="block truncate text-[13px] text-muted">{SM.nm(sh.district)}</span>
+                  <span className="block truncate text-[13px] text-muted">{streetOf(toOf(o))}</span>
                   <span className="mt-0.5 block truncate text-[13px]">
                     {done ? <span className="text-muted">{got ? `${L('Получено', 'Алынды', 'Collected')} ${SM.money(got)}` : payNote(o)}</span>
                       : <>{collects(o) && <b className="font-semibold">{SM.money(toCollect(o))} · </b>}<span className="text-muted">{payNote(o)}</span></>}

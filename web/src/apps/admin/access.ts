@@ -1,0 +1,47 @@
+import { SM } from '../../sm'
+import { L } from '../../sm/useSM'
+
+/* Who sees what in the panel (docs/admin-structure.md, section 2). Only finished pages are listed here:
+ * the sidebar, the routes and the redirects all read this table. */
+export type AdminRole = 'admin' | 'agents' | 'logist' | 'store' | 'cashier'
+export const ROLES: AdminRole[] = ['admin', 'agents', 'logist', 'store', 'cashier']
+export const roleName = (r: AdminRole): string => ({
+  admin: L('Админ', 'Әкімші', 'Admin'),
+  agents: L('Менеджер агентов', 'Агенттер менеджері', 'Agents’ manager'),
+  logist: L('Логист', 'Логист', 'Dispatcher'),
+  store: L('Кладовщик', 'Қоймашы', 'Storekeeper'),
+  cashier: L('Кассир', 'Кассир', 'Cashier'),
+})[r]
+
+/** edit = works in it, view = only looks. A role that isn't listed doesn't see the page. */
+type Access = Partial<Record<AdminRole, 'edit' | 'view'>>
+export type PageId = 'orders' | 'supply' | 'receiving' | 'stock' | 'moves' | 'picking' | 'loading' | 'vehicles'
+type Page = { id: PageId; icon: string; label: () => string; access: Access }
+
+export const GROUPS: { label: () => string; pages: Page[] }[] = [
+  { label: () => L('Продажи', 'Сатылым', 'Sales'), pages: [
+    { id: 'orders', icon: 'receipt', label: () => L('Заказы', 'Тапсырыстар', 'Orders'), access: { admin: 'edit', agents: 'view', logist: 'view', store: 'view', cashier: 'view' } },
+  ] },
+  { label: () => L('Склад', 'Қойма', 'Warehouse'), pages: [
+    { id: 'supply', icon: 'building', label: () => L('Заказы на завод', 'Зауыт тапсырысы', 'Factory orders'), access: { admin: 'edit', store: 'edit', logist: 'view' } },
+    { id: 'receiving', icon: 'barcode', label: () => L('Приёмка', 'Қабылдау', 'Receiving'), access: { admin: 'edit', store: 'edit', logist: 'view' } },
+    { id: 'stock', icon: 'box', label: () => L('Остатки', 'Қалдықтар', 'Stock'), access: { admin: 'edit', store: 'edit', logist: 'view' } },
+    { id: 'moves', icon: 'repeat', label: () => L('Движение', 'Қозғалыс', 'Movements'), access: { admin: 'edit', store: 'edit', logist: 'view' } },
+    { id: 'picking', icon: 'check-c', label: () => L('Сборка', 'Жинау', 'Picking'), access: { admin: 'edit', store: 'edit', logist: 'view' } },
+  ] },
+  { label: () => L('Доставка', 'Жеткізу', 'Delivery'), pages: [
+    { id: 'loading', icon: 'cells', label: () => L('Загрузка', 'Тиеу', 'Loading'), access: { admin: 'edit', logist: 'edit', store: 'edit' } },
+    { id: 'vehicles', icon: 'truck', label: () => L('Машины', 'Көліктер', 'Vans'), access: { admin: 'edit', logist: 'edit' } },
+  ] },
+]
+
+export const adminRole = (): AdminRole => (ROLES.includes(SM.S.adRole) ? SM.S.adRole : 'admin')
+export const setAdminRole = (r: AdminRole) => { SM.S.adRole = r; SM.save() }
+
+const pages = () => GROUPS.flatMap(g => g.pages)
+export const canSee = (id: PageId): boolean => !!pages().find(p => p.id === id)?.access[adminRole()]
+export const canEdit = (id: PageId): boolean => pages().find(p => p.id === id)?.access[adminRole()] === 'edit'
+/** Sauda's own income: only for those who work with money. */
+export const seesIncome = (): boolean => ['admin', 'cashier'].includes(adminRole())
+/** The first page the role can open. */
+export const homePath = (): string => `/admin/${pages().find(p => canSee(p.id))!.id}`

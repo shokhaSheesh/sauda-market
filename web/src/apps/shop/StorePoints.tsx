@@ -5,7 +5,9 @@ import { Button } from '../../ui/Button'
 import { toast } from '../../ui/Toast'
 import { ScreenHeader } from './ScreenHeader'
 import { Sheet } from '../../ui/Sheet'
-import { allPoints, curPoint, setPoint, addPoint, editPoint, pointById, canDelete, deletePoint, type StorePoint } from './storePoint'
+import { Select } from '../../ui/Select'
+import { dirOptions } from '../../sm/directories'
+import { allPoints, areaOf, curPoint, setPoint, addPoint, editPoint, pointById, canDelete, deletePoint, type StorePoint } from './storePoint'
 
 /** A small drawn map tile with a pin: streets vary per point so tiles don't look identical. */
 function MapThumb({ seed, size = 56, muted }: { seed: string; size?: number; muted?: boolean }) {
@@ -109,17 +111,18 @@ export function PointForm({ id, onBack, onDone }: { id?: string; onBack: () => v
   const old = id ? pointById(id) : undefined
   const [name, setName] = useState(old ? SM.tx(old) : '')
   const [addr, setAddr] = useState(old?.addr ?? '')
+  const [area, setArea] = useState(old ? areaOf(old) : '')
   const [note, setNote] = useState(old?.note ?? '')
-  const ok = name.trim().length > 1 && addr.trim().length > 3
-  const moved = !old || old.addr !== addr.trim()
+  const ok = name.trim().length > 1 && addr.trim().length > 3 && !!area
+  const moved = !old || old.addr !== addr.trim() || areaOf(old) !== area
 
   const save = () => {
     if (!ok) return
     if (old) {
-      const m = editPoint(old.id, name.trim(), addr.trim(), note.trim())
+      const m = editPoint(old.id, name.trim(), area, addr.trim(), note.trim())
       toast(m ? L('Агент проверит новый адрес', 'Агент жаңа мекенжайды тексереді', 'Your agent will check the new address') : L('Сохранено', 'Сақталды', 'Saved'))
     } else {
-      addPoint(name.trim(), addr.trim(), note.trim())
+      addPoint(name.trim(), area, addr.trim(), note.trim())
       toast(L('Агент проверит точку', 'Агент нүктені тексереді', 'Your agent will check it'))
     }
     onDone()
@@ -150,6 +153,7 @@ export function PointForm({ id, onBack, onDone }: { id?: string; onBack: () => v
             <input autoFocus={!old} value={name} onChange={e => setName(e.target.value)} maxLength={40}
               placeholder={L('Береке — Самал', 'Береке — Самал', 'Bereke — Samal')} className={field} />
           </label>
+          <div className="mt-4"><Select label={L('Район', 'Аудан', 'District')} value={area} options={dirOptions('districts')} onPick={setArea} /></div>
           <label className={label}>{L('Адрес', 'Мекенжай', 'Address')}
             <input value={addr} onChange={e => setAddr(e.target.value)} maxLength={80}
               placeholder={L('Улица, дом', 'Көше, үй', 'Street, building')} className={field} />

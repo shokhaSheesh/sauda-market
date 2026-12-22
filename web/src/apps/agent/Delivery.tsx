@@ -2,6 +2,7 @@ import { useSM, L } from '../../sm/useSM'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { ScreenHeader } from '../shop/ScreenHeader'
+import { streetOf, toOf } from '../shop/orderPoint'
 import { STATUS_C } from '../shop/Orders'
 import { ContactButtons } from './ContactButtons'
 import { StopNo } from './CourierHome'
@@ -19,7 +20,8 @@ export function Delivery({ id, onBack, onItems, onAccept, onClose }: { id: strin
       <p className="px-8 pt-16 text-center text-sm text-muted">{L('Заказа нет в вашей машине', 'Тапсырыс сіздің көлікте жоқ', 'This order isn’t in your van')}</p>
     </div>
   )
-  const sh = SM.shop(o.shop)
+  const sh = SM.shop(o.shop), to = toOf(o)
+  const notes = [to.note, o.note].filter(Boolean)
   const done = o.status === 'delivered'
   const se = SM.S.settle[id]
   const lines = orderLines(o)
@@ -38,11 +40,12 @@ export function Delivery({ id, onBack, onItems, onAccept, onClose }: { id: strin
             <StopNo n={stop?.n ?? 0} done={done} />
             <div className="min-w-0 flex-1">
               <b className="block text-[17px] font-semibold leading-snug">{SM.nm(sh.name)}</b>
-              <span className="block text-[13px] leading-snug text-muted">{SM.nm(sh.district)}</span>
+              <span className="block text-[13px] leading-snug text-muted">{streetOf(to)}</span>
               <span className="mt-0.5 block text-[13px]" style={{ color: (STATUS_C[o.status] || STATUS_C.new)[1] }}>{SM.status(o.status)}{!done && stop && ` · ${stop.eta} · ${L('ячейка', 'ұяшық', 'cell')} ${cellOf(o)}`}</span>
             </div>
           </div>
           <div className="mt-3 flex justify-between gap-3 border-t border-line pt-3 text-[14px]"><span className="text-muted">{L('Владелец', 'Иесі', 'Owner')}</span><b className="font-medium">{SM.nm(sh.owner || '—')}</b></div>
+          {notes.map(t => <p key={t} className="mt-2 rounded-xl bg-canvas px-3 py-2 text-[14px]">{t}</p>)}
           <div className="mt-1"><ContactButtons phone={sh.phone} /></div>
         </div>
 

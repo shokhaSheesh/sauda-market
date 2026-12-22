@@ -42,10 +42,10 @@ export function Club({ onBack }: { onBack: () => void }) {
   // real wallet moves first, then the demo starting history (explains the opening balance)
   const moves: Move[] = [
     ...SM.cbHist().map((x: { amt: number; ref: string; tm: string }) => ({ k: SM.cbKind(x), ref: SM.cbRef(x), amt: x.amt, tm: x.tm })),
-    { k: SM.cbKind({ kind: 'order' }), ref: 'SM-24833', amt: 1240, tm: SM.date('2026-12-14') },
+    { k: SM.cbKind({ kind: 'order' }), ref: 'SM-24826', amt: 1240, tm: SM.date('2026-12-15') },
     { k: SM.cbKind({ kind: 'mission' }), ref: L('ИИ-заказ', 'ЖИ-тапсырыс', 'AI order'), amt: 500, tm: SM.date('2026-12-09') },
-    { k: SM.cbKind({ kind: 'spend' }), ref: 'SM-24811', amt: -2600, tm: SM.date('2026-12-06') },
-    { k: SM.cbKind({ kind: 'order' }), ref: 'SM-24811', amt: 980, tm: SM.date('2026-12-06') },
+    { k: SM.cbKind({ kind: 'spend' }), ref: 'SM-24813', amt: -2600, tm: SM.date('2026-12-06') },
+    { k: SM.cbKind({ kind: 'order' }), ref: 'SM-24813', amt: 980, tm: SM.date('2026-12-08') },
   ]
 
   return (

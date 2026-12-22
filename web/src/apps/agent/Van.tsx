@@ -8,7 +8,7 @@ import { dirOptions } from '../../sm/directories'
 import { ScreenHeader } from '../shop/ScreenHeader'
 import { TAB_H } from '../shop/order'
 import { unitN } from '../shop/units'
-import { vehicle } from './role'
+import { vanText, vehicle } from './role'
 import { acceptReturns, backKey, handInReturns, returnsState, stops, vanCells, vanLoad, type Back } from './courierData'
 
 /** /agent/courier/van: how full the van is, what lies in each cell, what goes back to the warehouse.
@@ -30,13 +30,13 @@ export function Van({ onOpen }: { onOpen: (id: string) => void }) {
       <ScreenHeader title={L('Машина', 'Көлік', 'Van')} />
       <div className="flex-1 pb-6">
         <div className="mx-4 mt-3 rounded-2xl bg-white p-4">
-          <b className="block text-[17px] font-semibold">{v.plate}</b>
+          <b className="block text-[17px] font-semibold">{v.plate || vanText()}</b>
           <span className="block text-[13px] text-muted">{v.model}</span>
           <div className="mt-3 flex justify-between gap-3 text-[14px]">
             <span className="text-muted">{L('Загрузка', 'Жүктеме', 'Load')}</span>
             <b className="font-medium">{SM.num(kg)} / {SM.num(v.kg)} {kgText}</b>
           </div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-canvas"><div className="h-full rounded-full bg-brand" style={{ width: `${Math.min(100, (100 * kg) / v.kg)}%` }} /></div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-canvas"><div className="h-full rounded-full bg-brand" style={{ width: `${Math.min(100, (100 * kg) / (v.kg || 1))}%` }} /></div>
         </div>
 
         <Title>{L('Ячейки', 'Ұяшықтар', 'Cells')}</Title>

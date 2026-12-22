@@ -7,6 +7,7 @@ import { toast, Toaster } from '../ui/Toast'
 import { ShopApp } from '../apps/shop/ShopApp'
 import { HOME, role, setRole, signedIn, type Role } from '../apps/agent/role'
 import { AgentApp } from '../apps/agent/AgentApp'
+import { AdminApp } from '../apps/admin/AdminApp'
 
 type AppId = 'shop' | 'agent' | 'admin'
 const APPS: { id: AppId; icon: string; label: () => string }[] = [
@@ -27,6 +28,7 @@ export function DemoShell() {
     SM.reset(); setResetKey(k => k + 1)
     if (app === 'shop') nav('/shop/welcome')
     if (app === 'agent') nav('/agent')
+    if (app === 'admin') nav('/admin')
     toast(L('Демо-данные сброшены', 'Демо-деректер қалпына келтірілді', 'Demo data reset'))
   }
 
@@ -58,12 +60,12 @@ export function DemoShell() {
           ))}
         </div>
       </header>
-      <main className="flex flex-1 justify-center p-8">
+      <main className={`flex flex-1 ${app === 'admin' ? '' : 'justify-center p-8'}`}>
         <Routes>
           <Route path="/" element={<Navigate to="/shop/welcome" replace />} />
           <Route path="/shop/*" element={<ShopApp key={resetKey} />} />
           <Route path="/agent/*" element={<div className="flex flex-col items-center gap-5"><RoleSwitch /><AgentApp key={resetKey} /></div>} />
-          <Route path="/admin/*" element={<NotYet />} />
+          <Route path="/admin/*" element={<AdminApp key={resetKey} />} />
           <Route path="*" element={<Navigate to="/shop/welcome" replace />} />
         </Routes>
       </main>
@@ -89,15 +91,6 @@ function RoleSwitch() {
           <Icon name={icon} size={16} className="text-muted" />{label}
         </button>
       ))}
-    </div>
-  )
-}
-
-function NotYet() {
-  return (
-    <div className="m-auto flex flex-col items-center gap-3 text-center text-muted">
-      <Icon name="layers" size={40} />
-      <p className="max-w-xs text-sm">{L('Это приложение ещё переносится в React.', 'Бұл қосымша әлі React-қа көшірілуде.', 'This app is still being ported to React.')}</p>
     </div>
   )
 }

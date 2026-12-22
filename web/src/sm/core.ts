@@ -76,11 +76,18 @@ SM.badge = (s, extra) => { const st = SM.D.statuses[s]; return `<span class="bad
 /* ================= СОСТОЯНИЕ (общее для всех трёх приложений) =================
    Динамика (корзина, новые заказы, статусы, прогресс акций, лента ИИ-агента)
    хранится в localStorage, чтобы заказ из мобилки или от агента сразу появлялся в админке. */
-const KEY = 'sauda.state.v4';
+const KEY = 'sauda.state.v5';
 const defaults = () => ({
   cart: [],                 // [{pid, dist, qty, src}]
   orders: [],               // новые заказы, созданные в демо (поверх SM.D.orders)
   status: {},               // переопределения статусов сгенерированных заказов: {orderId: status}
+  histBy: {},               // кто сменил статус: {orderId: {erp:'auto', cancelled:'admin', ...}}
+  edits: {},                // изменённый админом состав сгенерированных заказов: {orderId: {items, total}}
+  editLog: {},              // правки админа: {orderId: [{tm, k: 'qty' | 'to'}]}
+  to: {},                   // куда везти заказ, копия точки: {orderId: {id, ru, kk, en, addr, area, note}}
+  cancelWhy: {},            // причина отмены из справочника: {orderId: reasonId}
+  refunds: {},              // вернуть клиенту по предоплаченным заказам: {orderId: ₸}
+  adRole: 'admin',          // роль в админке (React): см. apps/admin/access.ts
   hist: {},                 // время каждого шага заказа: {orderId: {new:'10:02', erp:'10:03', ...}}
   promo: {},                // доп. прогресс акций: {promoId: +n}
   paid: {},                 // оплаченные долги: {debtId: {tm, amt, how}}
@@ -111,8 +118,11 @@ const defaults = () => ({
   tickets: [],              // билеты розыгрышей магазина
   sold: {},                 // забронировано у заводов демо-заказами: {pid: qty}
   resv: [],                 // брони у заводов: {order, pid, qty, f, tm}
-  po: {},                   // сводные заказы заводам: {factoryId: 'hh:mm'}
-  recv: {},                 // ночная приёмка: {inboundId: {scan:{pid:qty}, done}}
+  pos: {},                  // сводные заказы производителям с приёмкой: {poId: заказ} — см. apps/admin/supply/supplyData.ts
+  pick: {},                 // сборка заказов: {orderId: {date, start, by, got, done}} — apps/admin/picking/pickState.ts
+  moves: [],                // списания, пересчёты, перемещения на складе — apps/admin/stock/stockData.ts
+  cells: {},                // новая ячейка товара: {pid: 'A-03-1'}
+  vans: {},                 // машины, изменённые или добавленные в админке: {vanId: машина} — apps/admin/delivery/loadData.ts
   load: {},                 // заказы в машинах: {orderId: {veh, cell, tm}}
   settle: {},               // взаиморасчёт курьера: {orderId: {how, amount, ret, tm}}
   backs: [],                // возвраты, сданные кладовщику: {tm, keys, ok}
@@ -127,7 +137,9 @@ SM.persist = () => localStorage.setItem(KEY, JSON.stringify(SM.S));   // сох�
 SM.reset = () => { localStorage.removeItem(KEY); SM.S = defaults(); SM.emit('state'); };
 
 /* Все заказы = сгенерированные + созданные в демо, со статусами-переопределениями */
-SM.orders = () => SM.S.orders.concat(SM.D.orders.map(afterReturn)).map(o => (SM.S.status[o.id] ? Object.assign({}, o, { status: SM.S.status[o.id] }) : o));
+SM.orders = () => SM.S.orders.concat(SM.D.orders.map(edited).map(afterReturn)).map(o => (SM.S.status[o.id] ? Object.assign({}, o, { status: SM.S.status[o.id] }) : o));
+/* сгенерированный заказ, в котором админ изменил количество */
+const edited = o => (SM.S.edits[o.id] ? Object.assign({}, o, SM.S.edits[o.id]) : o);
 /* сгенерированный заказ с возвратом при доставке: состав и сумма — по принятому (созданные в демо меняет сам SM.deliver) */
 const afterReturn = o => {
   const se = SM.S.settle && SM.S.settle[o.id]; if (!se || !se.retSum) return o;
@@ -135,6 +147,8 @@ const afterReturn = o => {
   return Object.assign({}, o, { items, total: o.total - se.retSum });
 };
 SM.order = id => SM.orders().find(o => o.id === id);
+/* ячейка товара на складе с учётом перемещений */
+SM.cellOf = pid => SM.S.cells[pid] || SM.prod(pid).cell;
 SM.promoProgress = pr => (pr.progress || 0) + (SM.S.promo[pr.id] || 0);
 
 /* Корзина */

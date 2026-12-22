@@ -8,14 +8,15 @@ import { toast } from '../../ui/Toast'
 import { ScreenHeader } from './ScreenHeader'
 import { Row } from './CartScreen'
 import { unitN } from './units'
-import { StatusPill, etaOf } from './Orders'
+import { StatusPill, deliveredOn, etaOf } from './Orders'
+import { streetOf, toOf } from './orderPoint'
 import { STAR, WriteReview } from './ProductReviews'
 import { myRating } from './reviewData'
 
 const STEP_IC = ['receipt', 'check-c', 'box', 'truck', 'home']
 
 /** /shop/orders/:id — status + tracker, items, payment and totals.
- *  Bottom: «Повторить заказ»; «Отменить» only while the order is still new (confirm sheet). */
+ *  Bottom: «Повторить заказ»; «Отменить» until picking starts (confirm sheet). */
 export function OrderDetail({ id, onBack, onCart, onOpen }: { id: string; onBack: () => void; onCart: () => void; onOpen: (pid: string) => void }) {
   const SM = useSM()
   const o = SM.order(id)
@@ -26,6 +27,7 @@ export function OrderDetail({ id, onBack, onCart, onOpen }: { id: string; onBack
   const flow: string[] = SM.FLOW
   const si = flow.indexOf(o.status)
   const cancelled = o.status === 'cancelled', delivered = o.status === 'delivered'
+  const canCancel = ['new', 'erp'].includes(o.status) // until picking starts
   const ps = SM.payState(o)
   const toPay = o.total - (o.cb || 0)
   const cbE = o.cbEarn != null ? o.cbEarn : SM.cbEarnOf(o)
@@ -36,7 +38,7 @@ export function OrderDetail({ id, onBack, onCart, onOpen }: { id: string; onBack
     : o.status === 'shipping' ? L('Курьер в пути', 'Курьер жолда', 'Courier on the way')
     : label(o.status)
   const sub = cancelled ? `${SM.date(o.date)}, ${o.time}`
-    : delivered ? `${SM.date(SM.hist(o.id).delivered ? SM.TODAY : SM.addDays(o.date, 2))}`
+    : delivered ? `${SM.date(deliveredOn(SM, o))}`
     : `${L('Доставка', 'Жеткізу', 'Delivery')} ${etaOf(SM, o)}`
 
   const repeat = () => {
@@ -45,7 +47,9 @@ export function OrderDetail({ id, onBack, onCart, onOpen }: { id: string; onBack
     onCart()
   }
   const cancel = () => {
-    SM.setStatus(o.id, 'cancelled', 'shop'); setAskCancel(false)
+    setAskCancel(false)
+    if (!canCancel) return
+    SM.setStatus(o.id, 'cancelled', 'shop')
     toast(L('Заказ отменён', 'Тапсырыс жойылды', 'Order cancelled'))
   }
 
@@ -68,7 +72,7 @@ export function OrderDetail({ id, onBack, onCart, onOpen }: { id: string; onBack
               const done = i < si || delivered, cur = i === si && !delivered
               return (
                 <div key={s} className="flex flex-1 items-center last:flex-none">
-                  <span title={label(s)} className={`grid size-9 shrink-0 place-items-center rounded-full transition-colors ${done ? 'bg-[#1E9E4A] text-white' : cur ? 'bg-brand text-white ring-4 ring-brand/15' : 'bg-canvas text-[#A5A7AD]'}`}>
+                  <span role="img" aria-label={label(s)} className={`grid size-9 shrink-0 place-items-center rounded-full transition-colors ${done ? 'bg-[#1E9E4A] text-white' : cur ? 'bg-brand text-white ring-4 ring-brand/15' : 'bg-canvas text-[#A5A7AD]'}`}>
                     <Icon name={STEP_IC[i]} size={17} stroke={2} />
                   </span>
                   {i < flow.length - 1 && <span className={`mx-1 h-[3px] flex-1 rounded-full ${i < si || delivered ? 'bg-[#1E9E4A]' : 'bg-canvas'}`} />}
@@ -123,6 +127,13 @@ export function OrderDetail({ id, onBack, onCart, onOpen }: { id: string; onBack
         })}
       </section>
 
+      {/* where it goes */}
+      <section className="mx-4 mt-3 rounded-2xl bg-white p-4">
+        <span className="block text-[13px] text-muted">{L('Адрес доставки', 'Жеткізу мекенжайы', 'Delivery address')}</span>
+        <b className="block text-[15px] font-semibold">{SM.nm(SM.tx(toOf(o)))}</b>
+        <span className="block text-[13px] text-muted">{streetOf(toOf(o))}</span>
+      </section>
+
       {/* payment */}
       <section className="mx-4 mt-3 rounded-2xl bg-white p-4 text-[14px]">
         <Row k={L('Оплата', 'Төлем', 'Payment')} v={SM.tx(SM.D.pays[o.pay]) || o.pay} />
@@ -142,20 +153,20 @@ export function OrderDetail({ id, onBack, onCart, onOpen }: { id: string; onBack
 
       <div className="sticky bottom-0 z-10 mt-auto flex flex-col gap-1 border-t border-line bg-white/95 px-4 pb-7 pt-3 backdrop-blur">
         <Button onClick={repeat}><Icon name="repeat" size={18} />{L('Повторить заказ', 'Тапсырысты қайталау', 'Order again')}</Button>
-        {o.status === 'new' && (
+        {canCancel && (
           <button type="button" onClick={() => setAskCancel(true)} className="h-10 text-[14px] font-semibold text-[#D92D20]">{L('Отменить заказ', 'Тапсырыстан бас тарту', 'Cancel order')}</button>
         )}
       </div>
 
       {rate && <WriteReview p={SM.prod(rate.pid)} initial={rate.n} onClose={() => setRate(null)} />}
 
-      {askCancel && (
+      {askCancel && canCancel && (
         <Sheet title={L('Отменить заказ?', 'Тапсырыстан бас тарту керек пе?', 'Cancel the order?')} onClose={() => setAskCancel(false)}
           footer={<div className="flex gap-2">
             <Button variant="outline" onClick={() => setAskCancel(false)}>{L('Нет', 'Жоқ', 'No')}</Button>
             <Button className="!bg-[#FF3B30] hover:!bg-[#E0352B]" onClick={cancel}>{L('Отменить', 'Бас тарту', 'Cancel')}</Button>
           </div>}>
-          <p className="pb-2 text-center text-[14px] leading-5 text-muted">{L(`Заказ ${o.id} на ${SM.money(toPay)} будет отменён, бронь у производителя снимется.`, `${o.id} тапсырысы жойылады.`, `Order ${o.id} for ${SM.money(toPay)} will be cancelled and the reservation released.`)}</p>
+          <p className="pb-2 text-center text-[14px] leading-5 text-muted">{L(`Заказ ${o.id} на ${SM.money(toPay)} будет отменён, бронь снимется.`, `${SM.money(toPay)} сомасындағы ${o.id} тапсырысы жойылады, бронь алынады.`, `Order ${o.id} for ${SM.money(toPay)} will be cancelled and the reservation released.`)}{o.pay === 'kaspi' && ` ${L('Оплату вернём.', 'Төлемді қайтарамыз.', 'Your payment will be refunded.')}`}</p>
         </Sheet>
       )}
     </div>

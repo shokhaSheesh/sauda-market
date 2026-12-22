@@ -11,7 +11,10 @@ export const setRole = (r: Role) => { SM.S.agRole = r; SM.save() }
 export const HOME: Record<Role, string> = { agent: '/agent', courier: '/agent/courier' }
 
 export const courier = () => SM.D.couriers.find((c: { id: string }) => c.id === SM.D.courierMe)
-export const vehicle = () => SM.D.vehicles.find((v: { id: string }) => v.id === courier().veh)
+/** The van this courier drives (set in the admin panel); an empty one if there is none. */
+export const vehicle = () => SM.vehicles().find((v: { courier: string }) => v.courier === SM.D.courierMe) ?? { id: '', plate: '', model: '', kg: 0, cells: 0 }
+/** «318 ARM 02 · Hyundai HD-78» */
+export const vanText = (): string => { const v = vehicle(); return v.id ? `${v.plate} · ${v.model}` : L('Машина не назначена', 'Көлік тағайындалмаған', 'No van assigned') }
 
 /** The signed-in person for a role: name, one-line subtitle, phone. */
 export function me(r: Role = role()) {
@@ -19,8 +22,8 @@ export function me(r: Role = role()) {
     const a = SM.agent()
     return { name: SM.nm(a.name) as string, sub: `${L('Агент Sauda', 'Sauda агенті', 'Sauda agent')} · ${SM.nm(a.zone)}`, phone: a.phone as string }
   }
-  const c = courier(), v = vehicle()
-  return { name: SM.nm(c.name) as string, sub: `${L('Доставщик', 'Курьер', 'Courier')} · ${v.plate} · ${v.model}`, phone: c.phone as string }
+  const c = courier()
+  return { name: SM.nm(c.name) as string, sub: `${L('Доставщик', 'Курьер', 'Courier')} · ${vanText()}`, phone: c.phone as string }
 }
 
 /** Who staff call (demo; set in the admin panel later). */

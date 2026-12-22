@@ -21,8 +21,15 @@ export function StatusPill({ s }: { s: string }) {
   return <span className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold leading-none" style={{ background: bg, color: fg }}>{SM.status(s)}</span>
 }
 
-/** «18–19 дек»: expected delivery window, 2–3 days after the order date. */
+/** Day the order was delivered (demo orders from past days have no saved date: two days after the order). */
+export function deliveredOn(SM: any, o: any): string {
+  const d = addDays(o.date, 2)
+  return SM.hist(o.id).delivered || d > SM.TODAY ? SM.TODAY : d
+}
+
+/** «18–19 дек»: expected delivery window, 2–3 days after the order date; «сегодня» once the van has left. */
 export function etaOf(SM: any, o: any) {
+  if (o.status === 'shipping') return L('сегодня', 'бүгін', 'today')
   const a = SM.date(addDays(o.date, 2)), b = SM.date(addDays(o.date, 3))
   const [da, ma] = a.split(' '), [db, mb] = b.split(' ')
   return ma === mb ? `${da}–${db} ${mb}` : `${a} – ${b}`

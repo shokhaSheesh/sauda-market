@@ -1,12 +1,14 @@
 import { SM } from '../../sm'
 import { L } from '../../sm/useSM'
+import { toOf } from '../shop/orderPoint'
 import { vehicle } from './role'
 
 /* ---- route: delivered stops as they happened, then the shortest way through the rest ---- */
 type Geo = [number, number]
-const geoOf = (shop: string): Geo => {
-  if (SM.D.geo[shop]) return SM.D.geo[shop]
-  const h = [...shop].reduce((t, c) => t * 31 + c.charCodeAt(0), 7) // demo: a stable point in the city for other shops
+const geoOf = (o: any): Geo => {
+  const id = toOf(o).id // the order's delivery point
+  if (SM.D.geo[id]) return SM.D.geo[id]
+  const h = [...id].reduce((t, c) => t * 31 + c.charCodeAt(0), 7) // demo: a stable point in the city for other points
   return [43.21 + (h % 80) / 1000, 76.83 + (h % 113) / 1000]
 }
 /** Road distance in km: the straight line plus a third for streets. */
@@ -18,10 +20,10 @@ function shortest(from: Geo, orders: any[]): any[] {
   const rest = orders.slice()
   let way: any[] = [], at = from
   while (rest.length) {
-    const near = rest.reduce((b, o) => (kmBetween(at, geoOf(o.shop)) < kmBetween(at, geoOf(b.shop)) ? o : b))
-    rest.splice(rest.indexOf(near), 1); way.push(near); at = geoOf(near.shop)
+    const near = rest.reduce((b, o) => (kmBetween(at, geoOf(o)) < kmBetween(at, geoOf(b)) ? o : b))
+    rest.splice(rest.indexOf(near), 1); way.push(near); at = geoOf(near)
   }
-  const len = (w: any[]) => w.reduce((r, o) => ({ km: r.km + kmBetween(r.at, geoOf(o.shop)), at: geoOf(o.shop) }), { km: 0, at: from }).km
+  const len = (w: any[]) => w.reduce((r, o) => ({ km: r.km + kmBetween(r.at, geoOf(o)), at: geoOf(o) }), { km: 0, at: from }).km
   for (let better = true; better;) {
     better = false
     for (let i = 0; i < way.length - 1; i++) for (let j = i + 1; j < way.length; j++) {
@@ -36,14 +38,14 @@ function shortest(from: Geo, orders: any[]): any[] {
 export type Stop = { o: any; n: number; km: number; min: number; eta: string }
 
 export function stops(): Stop[] {
-  const all: any[] = SM.vehOrders(vehicle().id)
+  const all = myOrders()
   const happened = Object.keys(SM.S.settle)
   const done = all.filter(o => o.status === 'delivered').sort((a, b) => happened.indexOf(a.id) - happened.indexOf(b.id))
   const left = all.filter(o => o.status !== 'delivered')
   const res: Stop[] = []
   let at: Geo = SM.D.geo.wh, t = START
   const go = (o: any) => {
-    const g = geoOf(o.shop), km = kmBetween(at, g), min = Math.max(2, Math.round(km * PER_KM))
+    const g = geoOf(o), km = kmBetween(at, g), min = Math.max(2, Math.round(km * PER_KM))
     t += min
     const r = Math.ceil(t / 5) * 5
     res.push({ o, n: res.length + 1, km, min, eta: `${String(Math.floor(r / 60)).padStart(2, '0')}:${String(r % 60).padStart(2, '0')}` })
@@ -56,9 +58,12 @@ export function stops(): Stop[] {
 export const stopOf = (id: string) => stops().find(s => s.o.id === id)
 export const kmText = (km: number) => `${km.toFixed(1).replace('.', L(',', ',', '.'))} ${L('км', 'км', 'km')}`
 
+/** My orders. The courier sees them once the warehouse has sent the van. */
+export const myOrders = (): any[] => SM.vehOrders(vehicle().id).filter((o: any) => ['shipping', 'delivered'].includes(o.status))
+
 /** The cell in the van where the order lies. */
 export const cellOf = (o: any): number => (SM.loadOf(o.id) || {}).cell ?? 0
-export const isMine = (o: any): boolean => (SM.loadOf(o.id) || {}).veh === vehicle().id
+export const isMine = (o: any): boolean => myOrders().some(x => x.id === o.id)
 
 /** Cash, card and Kaspi QR are taken at the door; transfers and remote Kaspi payments are not. */
 export const collects = (o: any): boolean => SM.ONDELIV.includes(o.pay)
@@ -118,13 +123,10 @@ export function orderLines(o: any): Line[] {
 }
 
 /* ---- van ---- */
-const KG = 9 // demo: average weight of one pack
-const packs = (o: any): number => o.items.reduce((t: number, i: any) => t + i.qty, 0)
-
 /** A returned product line that is physically in the van. */
 export type Back = { o: any; pid: string; n: number; why: string }
 /** Every return of the day. «Недовоз» never was in the van, so it isn't here. */
-const allBack = (): Back[] => SM.vehOrders(vehicle().id).filter((o: any) => o.status === 'delivered')
+const allBack = (): Back[] => myOrders().filter(o => o.status === 'delivered')
   .flatMap((o: any) => orderLines(o).flatMap(l => (l.ret ?? []).filter(r => r.why !== 'short').map(r => ({ o, pid: l.i.pid, n: r.n, why: r.why }))))
 export const backKey = (r: Back) => `${r.o.id}/${r.pid}/${r.why}`
 
@@ -155,13 +157,13 @@ export function acceptReturns() {
 }
 
 /** Weight in the van now: orders still to deliver plus returns not handed in. */
-export const vanLoad = (): number => KG * (SM.vehOrders(vehicle().id).filter((o: any) => o.status === 'shipping').reduce((t: number, o: any) => t + packs(o), 0)
-  + returnsState().inVan.reduce((t, r) => t + r.n, 0))
+export const vanLoad = (): number => Math.round(myOrders().filter(o => o.status === 'shipping').reduce((t, o) => t + SM.kgOfOrder(o), 0)
+  + returnsState().inVan.reduce((t, r) => t + r.n * SM.kgOf(r.pid), 0))
 
 /** Every cell with its order; a cell reused after a delivery shows the order that is in it now. */
 export function vanCells(): { n: number; o?: any }[] {
   const at: Record<number, any> = {}
-  for (const o of SM.vehOrders(vehicle().id)) { const c = cellOf(o); if (!at[c] || at[c].status === 'delivered') at[c] = o }
+  for (const o of myOrders()) { const c = cellOf(o); if (!at[c] || at[c].status === 'delivered') at[c] = o }
   return Array.from({ length: Math.max(vehicle().cells, ...Object.keys(at).map(Number)) }, (_, i) => ({ n: i + 1, o: at[i + 1] }))
 }
 

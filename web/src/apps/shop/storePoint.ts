@@ -1,9 +1,14 @@
 import { SM } from '../../sm'
+import { areaInText, districtOf } from '../../sm/directories'
 
 /** Store points (delivery addresses) of the signed-in shop.
  *  On first use the demo points (SM.D.me.points) are copied into SM.S.points, so they can be edited and deleted.
  *  A new point, or a changed address, waits for the agent's check (`pending`). */
-export type StorePoint = { id: string; ru: string; kk: string; en: string; addr: string; note?: string; pending?: boolean }
+export type StorePoint = { id: string; ru: string; kk: string; en: string; addr: string; area?: string; note?: string; pending?: boolean }
+
+/** District of a point; points saved before the field existed take it from the demo data, the address or the shop. */
+export const areaOf = (p: StorePoint): string =>
+  p.area || SM.D.me.points.find((x: StorePoint) => x.id === p.id)?.area || areaInText(p.addr) || districtOf(SM.D.me.shop)
 
 const list = (): StorePoint[] =>
   (SM.S.points ||= [...SM.D.me.points.map((p: StorePoint) => ({ ...p })), ...(SM.S.myPoints || [])])   // myPoints: points added before edit/delete existed
@@ -18,16 +23,16 @@ export const curPoint = (): StorePoint =>
 
 export const setPoint = (id: string) => { SM.S.point = id; SM.save() }
 
-export const addPoint = (name: string, addr: string, note: string) => {
-  list().push({ id: 'np' + Date.now(), ru: name, kk: name, en: name, addr, note, pending: true })
+export const addPoint = (name: string, area: string, addr: string, note: string) => {
+  list().push({ id: 'np' + Date.now(), ru: name, kk: name, en: name, area, addr, note, pending: true })
   SM.save()
 }
 
 /** Name or courier note change applies at once; a new address goes back to the agent for a check. */
-export const editPoint = (id: string, name: string, addr: string, note: string) => {
+export const editPoint = (id: string, name: string, area: string, addr: string, note: string) => {
   const p = pointById(id); if (!p) return
-  const moved = p.addr !== addr
-  Object.assign(p, { ru: name, kk: name, en: name, addr, note, pending: p.pending || moved })
+  const moved = p.addr !== addr || areaOf(p) !== area
+  Object.assign(p, { ru: name, kk: name, en: name, area, addr, note, pending: p.pending || moved })
   SM.save()
   return moved
 }

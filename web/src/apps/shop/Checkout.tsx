@@ -9,6 +9,7 @@ import { Row } from './CartScreen'
 import { unitN } from './units'
 import { SELLER, cartPromos, cartSummary, deliverySlot, linesWord } from './order'
 import { allPoints, curPoint } from './storePoint'
+import { setTo } from './orderPoint'
 import { PointSheet } from './StorePoints'
 
 type Pay = 'now' | 'card' | 'qr' | 'kaspi' | 'transfer' | 'factor'
@@ -55,8 +56,8 @@ export function Checkout({ onBack, onDone, onAddPoint }: { onBack: () => void; o
   }
 
   const place = () => {
-    const made = SM.placeOrder(c.items, { pay, src: c.items[0].src, cb: { [SELLER]: cbUse }, fTerm: { [SELLER]: term } })
-    if (note.trim()) made.forEach((o: any) => { o.note = note.trim(); o.point = point })
+    const made = SM.placeOrder(c.items, { pay, src: c.items.some((i: any) => i.src === 'chat') ? 'chat' : 'app', cb: { [SELLER]: cbUse }, fTerm: { [SELLER]: term } })
+    made.forEach((o: any) => { setTo(o.id, pt); if (note.trim()) o.note = note.trim() })
     SM.S.cart = SM.S.cart.filter((x: any) => x.dist !== SELLER); SM.save()
     onDone(made.map((o: any) => o.id))
   }

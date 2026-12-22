@@ -250,7 +250,7 @@ SM.D.debts = [
   { id:'db1', shop:'s1', dist:'d2', order:'SM-24791', amount:412000, issued:'2026-12-04', due:'2026-12-18', terms:14 },
   { id:'db2', shop:'s1', dist:'d1', order:'SM-24802', amount:184500, issued:'2026-12-06', due:'2026-12-20', terms:14 },
   { id:'db3', shop:'s1', dist:'d4', order:'SM-24688', amount:96000,  issued:'2026-11-13', due:'2026-12-13', terms:30 },
-  { id:'db4', shop:'s1', dist:'d3', order:'SM-24810', amount:57000,  issued:'2026-12-09', due:'2027-01-08', terms:30 }
+  { id:'db4', shop:'s1', dist:'d3', order:'SM-24798', amount:57000,  issued:'2026-12-09', due:'2027-01-08', terms:30 }
 ];
 
 /* ---------- Тарифы платформы ---------- */
@@ -285,7 +285,7 @@ SM.D.agentChats = [
     msgs:[
       { from:'ai', ru:'Айгерим, добрый день! По продажам из кассы молоко Ақ Қар у вас закончится завтра к обеду, а привоз — через день. Оформить 6 блоков, как в прошлый раз?', kk:'Айгерім, қайырлы күн! Кассадағы сатылым бойынша Ақ Қар сүті ертең түске қарай бітеді, ал жеткізу — бір күннен кейін. Өткен жолғыдай 6 блок рәсімдейін бе?', en:'Hi Aigerim! Based on your till data, Ak Kar milk runs out tomorrow around noon, and delivery takes a day. Shall I place 6 cases like last time?' },
       { from:'shop', ru:'Да, и кефира 4 добавь', kk:'Иә, айраннан 4 қос', en:'Yes, and add 4 kefir' },
-      { from:'ai', ru:'Готово: молоко 3,2% — 6 блоков, кефир 2,5% — 4 блока. Итого 53 280 ₸, отсрочка 14 дней. Заказ SM-24833 ушёл в 1С, привезём завтра до 12:00.', kk:'Дайын: сүт 3,2% — 6 блок, айран 2,5% — 4 блок. Барлығы 53 280 ₸, 14 күн кейінге қалдыру. SM-24833 тапсырысы 1С-ке жіберілді, ертең 12:00-ге дейін жеткіземіз.', en:'Done: milk 3.2% — 6 cases, kefir 2.5% — 4 cases. Total ₸53,280, 14-day deferral. Order SM-24833 is in 1C, delivery tomorrow before 12:00.' }
+      { from:'ai', ru:'Готово: молоко 3,2% — 6 блоков, кефир 2,5% — 4 блока. Итого 53 280 ₸, отсрочка 14 дней. Заказ SM-24826 ушёл в 1С, привезём завтра до 12:00.', kk:'Дайын: сүт 3,2% — 6 блок, айран 2,5% — 4 блок. Барлығы 53 280 ₸, 14 күн кейінге қалдыру. SM-24826 тапсырысы 1С-ке жіберілді, ертең 12:00-ге дейін жеткіземіз.', en:'Done: milk 3.2% — 6 cases, kefir 2.5% — 4 cases. Total ₸53,280, 14-day deferral. Order SM-24826 is in 1C, delivery tomorrow before 12:00.' }
     ] },
   { id:'c2', shop:'s3', ch:'telegram', status:'ordered', amount:312000, time:'08:40',
     msgs:[
@@ -552,6 +552,7 @@ SM.D.distsExtra = [
   ];
   /* склад: адресное хранение по зонам */
   D.wh = { name: { ru: 'Склад Sauda · Алматы, Илийский тракт, 7', kk: 'Sauda қоймасы · Алматы, Іле тас жолы, 7', en: 'Sauda warehouse · Almaty, Ili highway 7' },
+    racks: 6, shelves: 3,   /* стеллажей в зоне и полок на стеллаже */
     zones: [
       { id: 'A', c: '#1D5BE8', t: { ru: 'Напитки и вода', kk: 'Сусындар мен су', en: 'Drinks and water' } },
       { id: 'B', c: '#0EA5E9', t: { ru: 'Холодная зона +2…+6 °C', kk: 'Салқын аймақ +2…+6 °C', en: 'Cold zone +2…+6 °C' } },
@@ -576,17 +577,10 @@ SM.D.distsExtra = [
   /* примерные координаты (широта, долгота) склада и точек маршрута нашего доставщика — для порядка доставок */
   D.geo = { wh: [43.245, 76.790], s1: [43.222, 76.845], s2: [43.240, 76.915], s5: [43.234, 76.955], s8: [43.200, 76.770], s10: [43.275, 76.900], s13: [43.315, 76.915] };
   D.vehicles = [
-    { id: 'v1', plate: '512 KZA 02', model: 'Isuzu NQR · реф', cells: 10, kg: 3500, courier: 'c1', zone: { ru: 'Алмалинский, Бостандыкский', kk: 'Алмалы, Бостандық', en: 'Almaly, Bostandyk' } },
-    { id: 'v2', plate: '318 ARM 02', model: 'Hyundai HD-78', cells: 10, kg: 4500, courier: 'c2', zone: { ru: 'Ауэзовский, Наурызбайский', kk: 'Әуезов, Наурызбай', en: 'Auezov, Nauryzbay' } },
-    { id: 'v3', plate: '640 DNS 02', model: 'ГАЗель NEXT', cells: 8, kg: 1500, courier: 'c3', zone: { ru: 'Медеуский, Турксибский', kk: 'Медеу, Түрксіб', en: 'Medeu, Turksib' } },
-    { id: 'v4', plate: '204 ERB 02', model: 'Isuzu NQR · реф', cells: 10, kg: 3500, courier: 'c4', zone: { ru: 'Жетысуский, пригород', kk: 'Жетісу, қала маңы', en: 'Zhetysu, suburbs' } }];
-  /* ночные машины от заводов на приёмку (с 01:00 до 06:00) */
-  D.inbound = [
-    { id: 'IN-1218-1', factory: 'd5', truck: '087 TMK 02', eta: '01:40', st: 'done', lines: [['p22', 120], ['p24', 60], ['p18', 40], ['p20', 24]], short: {} },
-    { id: 'IN-1218-2', factory: 'd1', truck: '455 ELM 02', eta: '02:30', st: 'arrived', lines: [['p06', 300], ['p07', 160], ['p09', 120], ['p10', 80], ['p11', 60]], short: { p09: 4 } },
-    { id: 'IN-1218-3', factory: 'd2', truck: '731 AZN 02', eta: '03:50', st: 'way', lines: [['p01', 240], ['p02', 120], ['p05', 90]], short: {} }];
-  /* брони других магазинов на сегодня — основа сводного заказа заводам */
-  D.resv0 = { p01: 64, p02: 22, p03: 12, p05: 18, p06: 120, p07: 40, p09: 48, p10: 26, p11: 12, p13: 9, p16: 14, p18: 12, p20: 6, p22: 30, p24: 16, p26: 8, p28: 6, p30: 10 };
+    { id: 'v1', plate: '512 KZA 02', model: 'Isuzu NQR', cells: 10, kg: 3500, courier: 'c1', cool: true, areas: ['almaly', 'bostandyk'] },
+    { id: 'v2', plate: '318 ARM 02', model: 'Hyundai HD-78', cells: 10, kg: 4500, courier: 'c2', cool: true, areas: ['auezov', 'nauryzbay'] },
+    { id: 'v3', plate: '640 DNS 02', model: 'ГАЗель NEXT', cells: 8, kg: 1500, courier: 'c3', cool: false, areas: ['medeu', 'turksib'] },
+    { id: 'v4', plate: '204 ERB 02', model: 'Isuzu NQR', cells: 10, kg: 3500, courier: 'c4', cool: true, areas: ['zhetysu', 'suburb'] }];
   /* сборка: заказы прошлых дней в машинах (ячейки) */
   ['SM-24803', 'SM-24836'].forEach(id => { const o = D.orders.find(x => x.id === id); if (o) o.status = 'shipping'; });
   D.load0 = {};
@@ -601,4 +595,53 @@ SM.D.distsExtra = [
     D.orders.unshift({ id, shop, dist: 'sm', items, total: items.reduce((t, x) => t + x.qty * x.price, 0), status: 'shipping', src: 'app', pay, date: '2026-12-15', time: '1' + (i + 1) + ':20', erpNo: 'ЗК-10' + (8840 + i) });
     D.load0[id] = { veh: 'v2', cell: cellN.v2 + 1 + i };
   });
+  /* заказы подтверждаются автоматически, поэтому старые «новые» уже подтверждены */
+  D.orders.forEach(o => { if (o.status === 'new') o.status = 'erp'; });
+  /* район магазина (справочник districts) — совпадает с районами машин */
+  D.areaOf = { s1: 'auezov', s2: 'almaly', s3: 'almaly', s4: 'almaly', s5: 'medeu', s6: 'medeu', s7: 'bostandyk', s8: 'nauryzbay', s9: 'bostandyk', s10: 'zhetysu', s11: 'medeu', s12: 'suburb', s13: 'zhetysu', s14: 'bostandyk', s15: 'almaly', s16: 'bostandyk' };
+  /* источники, которые реально бывают: приложение, ИИ-заказ (чат, голос, фото, файл) и агент за клиента */
+  D.sources = {
+    app:  { ru: 'Приложение', kk: 'Қосымша', en: 'App' },
+    chat: { ru: 'ИИ-заказ', kk: 'ЖИ-тапсырыс', en: 'AI order' },
+    rep:  { ru: 'Агент', kk: 'Агент', en: 'Agent' } };
+  D.orders.forEach(o => { if (!D.sources[o.src]) o.src = ['reorder', 'photo'].includes(o.src) ? 'chat' : 'app'; });
+  /* магазин подключается только по QR агента, поэтому агент есть у каждого */
+  Object.assign(D.activatedBy, {
+    s3: { agent: 'a2', date: '2026-05-28' }, s4: { agent: 'a2', date: '2026-06-09' }, s6: { agent: 'a2', date: '2026-06-20' }, s8: { agent: 'a5', date: '2026-09-22' },
+    s10: { agent: 'a4', date: '2026-09-09' }, s11: { agent: 'a2', date: '2026-10-01' }, s12: { agent: 'a4', date: '2026-10-18' }, s13: { agent: 'a4', date: '2026-11-04' }, s14: { agent: 'a2', date: '2026-11-20' } });
+  /* точки доставки: у остальных магазинов одна точка — их адрес */
+  D.me.points[0].area = 'auezov'; D.me.points[1].area = 'auezov';
+  const pt = (id, n, addr, area) => ({ id, ru: n, kk: n, en: n, addr, area });
+  D.points = {
+    s9: [pt('s9', 'Самал 24 — Фурманова', 'ул. Фурманова, 240', 'bostandyk'), pt('s9b', 'Самал 24 — Самал-1', 'мкр. Самал-1, 12', 'medeu')],
+    s10: [pt('s10', 'Арман — Рыскулова', 'ул. Рыскулова, 21', 'zhetysu'), pt('s10b', 'Арман — Кабдолова', 'ул. Кабдолова, 4', 'auezov'), pt('s10c', 'Арман — Айнабулак', 'мкр. Айнабулак-2, 17', 'zhetysu')] };
+  D.geo.pt1 = D.geo.s1; D.geo.pt2 = [43.226, 76.830];
+  /* Даты демо-заказов — по реальному пути товара: сегодняшние ждут отсечки, вчерашние заказаны у производителей и едут на склад,
+     позавчерашние приняты, их собирают и везут; всё, что раньше, доставлено или отменено. Номера идут по времени. */
+  (function () {
+    const two = n => String(n).padStart(2, '0'), hm = m => two(Math.floor(m / 60)) + ':' + two(m % 60);
+    const van = ['SM-24841', 'SM-24842', 'SM-24843', 'SM-24844'];   // загрузка нашего доставщика: номера не меняем
+    const gen = D.orders.filter(o => !van.includes(o.id)).sort((a, b) => a.id.localeCompare(b.id));
+    const today = gen.filter(o => o.date === SM.TODAY); today.forEach(o => { o.status = 'erp'; });
+    const rest = gen.filter(o => !today.includes(o));
+    const old = rest.filter(o => ['delivered', 'cancelled'].includes(o.status)), out = rest.filter(o => ['picking', 'shipping'].includes(o.status)), sent = rest.filter(o => o.status === 'erp');
+    const put = (o, n, date, time) => { const id = 'SM-' + n; if (D.load0[o.id]) { const l = D.load0[o.id]; delete D.load0[o.id]; moved.push([id, l]); } Object.assign(o, { id, date, time }); };
+    const moved = [];
+    const day = n => SM.TODAY.slice(0, 8) + two(+SM.TODAY.slice(8) - n);
+    const first = 24841 - out.length - old.length;
+    old.forEach((o, k) => { const n = old.length - 1 - k; put(o, first + k, day(3 + Math.floor(n / 2)), hm(n % 2 ? 560 + k * 7 : 830 + k * 9)); });
+    out.forEach((o, k) => put(o, 24841 - out.length + k, day(2), hm(485 + k * 14)));
+    van.forEach(id => { D.orders.find(o => o.id === id).date = day(2); });
+    sent.forEach((o, k) => put(o, 24845 + k, day(1), hm(610 + k * 47)));
+    today.sort((a, b) => a.time.localeCompare(b.time)).forEach((o, k) => put(o, 24845 + sent.length + k, SM.TODAY, o.time));
+    moved.forEach(([id, l]) => { D.load0[id] = l; });
+    D.orders.sort((a, b) => b.id.localeCompare(a.id));
+    /* три машины уже вернулись: их заказы доставлены сегодня; в пути только машина нашего доставщика */
+    D.orders.forEach(o => { if (o.status === 'shipping' && D.load0[o.id].veh !== 'v2') { o.status = 'delivered';
+      if (o.pay === 'transfer') D.debts.push({ id: 'db-' + o.id, shop: o.shop, dist: 'sm', order: o.id, amount: o.total, issued: SM.TODAY, due: '2026-12-19', terms: 3 }); } });
+  })();
+  /* вес одной упаковки, кг (брутто) */
+  const KG = { p01: 6.3, p02: 9.4, p03: 6.3, p04: 12.5, p05: 12.4, p06: 6.3, p07: 9.3, p08: 12.8, p09: 12.6, p10: 9.4, p11: 3.5, p12: 2.4, p13: 2.3, p14: 6.4, p15: 5.6, p16: 2.5, p17: 2.6, p18: 6.6, p19: 2.8, p20: 2.9,
+    p21: 6.8, p22: 20.3, p23: 25.2, p24: 19, p25: 20.2, p26: 10.6, p27: 6.4, p28: 12.7, p29: 12.6, p30: 10.4 };
+  D.products.forEach(p => { p.kg = KG[p.id]; });
 })();

@@ -164,13 +164,13 @@ SM.setStatus = (id, s, by) => {
   const ex = SM.S.orders.find(x => x.id === id);
   if (ex) { ex.status = s; ex.fresh = false; if (s !== 'cancelled' && !ex.erpNo) ex.erpNo = SM.erpNo(ex); }
   else SM.S.status[id] = s;
-  stamp(id, s); mark('st:' + s);
+  stamp(id, s); (SM.S.histBy[id] = SM.S.histBy[id] || {})[s] = by; mark('st:' + s);
   const o = SM.order(id); const sh = SM.shop(o.shop), d = SM.dist(o.dist); const mine = o.shop === ME();
   const who = by === 'shop' ? sh.name : by === 'admin' ? 'Sauda' : d.name;
   const toShop = (ic, t, dd, go) => { if (mine) SM.notify('shop', { ic, t, d: dd, go: go || ['order', id] }); };
   if (s === 'erp') toShop('check-c', TL(() => L('Заказ подтверждён', 'Тапсырыс расталды', 'Order confirmed') + ' · ' + id), TL(() => SM.nm(d.name) + ' · ' + L('доставка', 'жеткізу', 'delivery') + ' ' + SM.date(SM.addDays(SM.TODAY, d.delivery))));
   if (s === 'picking') toShop('box', TL(() => L('Заказ собирают на складе', 'Тапсырыс қоймада жиналуда', 'Your order is being picked') + ' · ' + id), TL(() => SM.nm(d.name)));
-  if (s === 'shipping') toShop('truck', TL(() => L('Заказ в пути', 'Тапсырыс жолда', 'Order on the way') + ' · ' + id), TL(() => L('Курьер', 'Курьер', 'Courier') + ' ' + SM.nm(SM.courierOf(o).name) + ' · ' + L('приедет через ~40 минут', '~40 минуттан кейін', 'arriving in ~40 min')));
+  if (s === 'shipping') toShop('truck', TL(() => L('Заказ в пути', 'Тапсырыс жолда', 'Order on the way') + ' · ' + id), TL(() => L('Курьер', 'Курьер', 'Courier') + ' ' + SM.nm(SM.courierOf(o).name) + ' · ' + L('привезёт сегодня', 'бүгін жеткізеді', 'arrives today')));
   if (s === 'delivered') {
     const terms = SM.DEFER[o.pay];
     if (terms && !SM.debtOfOrder(id)) {
@@ -289,10 +289,9 @@ SM.agentCampaign = () => {
 
 
 /* ================= ОСТАТКИ: живые, обновляются каждые 4 секунды ================= */
-/* остаток = на складе (+ ночная приёмка) − брони демо-заказов − продажи других магазинов (тик от времени, одинаков во всех вкладках) */
+/* остаток = у производителей − брони демо-заказов − продажи других магазинов (тик от времени, одинаков во всех вкладках) */
 const RATE = { p01: .9, p02: .4, p03: .2, p05: .3, p06: 1.2, p07: .4, p09: .7, p10: .3, p13: .2, p14: .25, p16: .3, p18: .2, p22: .4, p26: .2, p30: .2 };
-SM.recvQty = pid => Object.keys(SM.S.recv).reduce((t, k) => { const r = SM.S.recv[k]; return t + (r.done && r.scan[pid] ? r.scan[pid] : 0); }, 0);
-SM.stkBase = pid => { const p = SM.prod(pid); return (p && p.offers[0] ? p.offers[0].stock : 0) + SM.recvQty(pid); };
+SM.stkBase = pid => { const p = SM.prod(pid); return (p && p.offers[0] ? p.offers[0].stock : 0); };
 SM.stkTick = pid => { const r = RATE[pid] || 0; if (!r) return 0; const n = Math.floor((Date.now() - (SM.S.t0 || Date.now())) / 4000 * r); return pid === 'p14' ? n : Math.min(n, Math.floor(SM.stkBase(pid) * .3)); };
 SM.stk = pid => Math.max(0, SM.stkBase(pid) - (SM.S.sold[pid] || 0) - SM.stkTick(pid));
 SM.inStock = p => { p = typeof p === 'string' ? SM.prod(p) : p; return !!p && SM.stk(p.id) >= ((p.offers[0] || {}).minQty || 1); };
@@ -311,33 +310,16 @@ SM.reserve = o => {
   SM.log('Sauda', TL(() => L('бронь у заводов', 'зауыттарда бронь', 'reserved at factories') + ` · ${o.id} · ` + Object.keys(fs).map(f => SM.nm(SM.fac(f).name) + ' (' + fs[f] + ')').join(', ')), 'lock');
 };
 SM.unreserve = o => { if (!o) return; SM.S.resv.filter(r => r.order === o.id).forEach(r => { SM.S.sold[r.pid] = Math.max(0, (SM.S.sold[r.pid] || 0) - r.qty); }); SM.S.resv = SM.S.resv.filter(r => r.order !== o.id); };
-/* сводный заказ заводу: брони других магазинов за день + брони демо */
-SM.poLines = f => { const m = {}; SM.D.products.filter(p => p.factory === f).forEach(p => { const q = (SM.D.resv0[p.id] || 0); if (q) m[p.id] = q; });
-  SM.S.resv.filter(r => r.f === f).forEach(r => { m[r.pid] = (m[r.pid] || 0) + r.qty; }); return Object.keys(m).map(pid => ({ pid, qty: m[pid], price: SM.prod(pid).offers[0].price })); };
-SM.poSum = f => SM.poLines(f).reduce((t, l) => t + l.qty * l.price, 0);
-SM.poSend = f => { if (SM.S.po[f]) return; SM.S.po[f] = now(); mark('po');
-  SM.log('Sauda', TL(() => L('сводный заказ отправлен в 1С завода', 'жиынтық тапсырыс зауыт 1С-іне жіберілді', 'consolidated order sent to the factory 1C') + ` · ${SM.nm(SM.fac(f).name)} · ${SM.poLines(f).length} ${L('поз.', 'поз.', 'lines')} · ${SM.money(SM.poSum(f))}`), 'send'); SM.save(); };
-/* ночная приёмка сканером */
-SM.inb = id => SM.D.inbound.find(x => x.id === id);
-SM.recvOf = id => SM.S.recv[id] || (SM.inb(id).st === 'done' ? { scan: Object.fromEntries(SM.inb(id).lines), done: '01:58', seed: 1 } : { scan: {} });
-SM.recvScan = id => { const ib = SM.inb(id); const r = SM.S.recv[id] = SM.S.recv[id] || { scan: {} }; if (r.done) return null;
-  const ln = ib.lines.find(([pid, q]) => (r.scan[pid] || 0) < q - (ib.short[pid] || 0)); if (!ln) return null;
-  const [pid, q] = ln; r.scan[pid] = q - (ib.short[pid] || 0); mark('scan'); SM.save(); return { pid, q: r.scan[pid], short: ib.short[pid] || 0 }; };
-SM.recvDone = id => { const ib = SM.inb(id); const r = SM.S.recv[id]; if (!r || r.done) return; r.done = now(); mark('recv');
-  const sh = Object.keys(ib.short); const f = SM.fac(ib.factory);
-  SM.log(SM.tx({ ru: 'Кладовщик', kk: 'Қоймашы', en: 'Storekeeper' }), TL(() => L('ночная приёмка завершена', 'түнгі қабылдау аяқталды', 'night receiving finished') + ` · ${SM.nm(f.name)} · ${Object.keys(r.scan).length} ${L('поз.', 'поз.', 'lines')}` + (sh.length ? ' · ' + L('акт расхождения', 'айырмашылық актісі', 'discrepancy report') + ': ' + sh.map(pid => SM.pname(pid) + ' −' + ib.short[pid]).join(', ') : '')), 'check-c');
-  SM.save(); };
-/* распределение по машинам: район магазина → машина, следующая свободная ячейка */
+/* сводные заказы производителям и приёмка — apps/admin/supply/supplyData.ts */
+/* машины: демо-данные и то, что изменила админка */
+SM.vehicles = () => SM.D.vehicles.map(v => SM.S.vans[v.id] || v).concat(Object.values(SM.S.vans).filter(v => !SM.D.vehicles.some(x => x.id === v.id)));
+/* заказ в машине: {veh, cell}; загрузка и отправка — apps/admin/delivery/loadData.ts */
 SM.loadOf = id => SM.S.load[id] || SM.D.load0[id] || null;
 SM.vehOrders = v => SM.orders().filter(o => { const l = SM.loadOf(o.id); return l && l.veh === v && o.status !== 'cancelled'; });
-SM.courierOf = o => { const l = SM.loadOf(o.id); const v = SM.D.vehicles.find(x => x.id === (l ? l.veh : SM.D.vehOf[o.shop] || 'v1')); return SM.D.couriers.find(c => c.id === v.courier); };
-SM.loadOne = id => { const o = SM.order(id); if (!o || SM.loadOf(id)) return SM.loadOf(id); const v = SM.D.vehOf[o.shop] || 'v1';
-  const used = SM.vehOrders(v).filter(x => x.status !== 'delivered').map(x => SM.loadOf(x.id).cell); let c = 1; while (used.includes(c)) c++;
-  SM.S.load[id] = { veh: v, cell: c, tm: now() }; mark('load'); return SM.S.load[id]; };
-SM.loadAuto = () => { const os = SM.orders().filter(o => o.status === 'picking' && !SM.loadOf(o.id)); os.forEach(o => SM.loadOne(o.id));
-  if (os.length) SM.log(SM.tx({ ru: 'Логист', kk: 'Логист', en: 'Dispatcher' }), TL(() => L('распределил заказы по машинам', 'тапсырыстарды көліктерге бөлді', 'assigned orders to vehicles') + ': ' + os.length), 'truck');
-  SM.save(); return os.length; };
-SM.ship = id => { SM.loadOne(id); SM.setStatus(id, 'shipping', 'admin'); };
+SM.courierOf = o => { const l = SM.loadOf(o.id), v = l && SM.vehicles().find(x => x.id === l.veh); return (v && SM.D.couriers.find(c => c.id === v.courier)) || { id: '', name: '', phone: '' }; };
+/* вес заказа: упаковки × вес упаковки */
+SM.kgOf = pid => SM.prod(pid).kg || 0;
+SM.kgOfOrder = o => o.items.reduce((t, i) => t + i.qty * SM.kgOf(i.pid), 0);
 /* доставка: приёмка на планшете (подпись), возвраты, взаиморасчёт */
 SM.retSum = (o, ret) => Object.keys(ret || {}).reduce((t, pid) => { const it = o.items.find(i => i.pid === pid && !i.gift); return t + (it ? it.price * ret[pid] : 0); }, 0);
 SM.deliver = (id, d) => {
@@ -400,7 +382,7 @@ SM.agentOrder = (vid, items, pay) => {
 };
 SM.agentRegister = d => {
   const id = 's' + (17 + (SM.S.leadsNew || []).length);
-  const sh = { id, name: d.name, legal: d.legal, bin: d.bin, type: d.type || 'shop', city: 'Алматы', district: d.addr, owner: d.owner, phone: d.phone,
+  const sh = { id, name: d.name, legal: d.legal, bin: d.bin, type: d.type || 'shop', city: 'Алматы', area: d.area, district: d.addr, owner: d.owner, phone: d.phone,
     pos: d.pos || null, since: null, limit: 400000, gmv: 0, orders: 0, last: null, channel: 'rep', score: 0, points: 1, lead: true, fresh: true };
   SM.S.leadsNew = (SM.S.leadsNew || []).concat(sh);
   mark('lead');

@@ -6,10 +6,10 @@ import { Button } from '../../ui/Button'
 import { ScreenHeader } from '../shop/ScreenHeader'
 import { fmtPhone } from '../shop/login/PhoneNumber'
 import { Select } from '../../ui/Select'
-import { dirOptions } from '../../sm/directories'
+import { areaInText, dirOptions } from '../../sm/directories'
 import { lookupBin, type BinResult } from './registry'
 
-const EMPTY = { name: '', legal: '', addr: '', owner: '', phone: '', type: '', pos: '' }
+const EMPTY = { name: '', legal: '', area: '', addr: '', owner: '', phone: '', type: '', pos: '' }
 
 /** /agent/clients/new: BIN → registry lookup + duplicate check → the rest of the outlet's details → saved as my client. */
 export function ClientNew({ onBack, onOpen, onCreated }: { onBack: () => void; onOpen: (id: string) => void; onCreated: (id: string) => void }) {
@@ -25,17 +25,17 @@ export function ClientNew({ onBack, onOpen, onCreated }: { onBack: () => void; o
     if (bin.length !== 12) return
     const t = setTimeout(() => {
       const r = lookupBin(bin)
-      if (r.kind === 'found') { const { name, legal, addr, owner, type } = r.company; setF({ ...EMPTY, name, legal, addr, owner, type }) }
+      if (r.kind === 'found') { const { name, legal, addr, owner, type } = r.company; setF({ ...EMPTY, name, legal, area: areaInText(addr), addr, owner, type }) }
       setRes(r)
     }, 700)
     return () => clearTimeout(t)
   }, [bin])
 
   const canFill = res?.kind === 'found' || res?.kind === 'unknown'
-  const ready = canFill && [f.name, f.legal, f.addr, f.owner, f.type, f.pos].every(x => x.trim()) && f.phone.length === 10
+  const ready = canFill && [f.name, f.legal, f.area, f.addr, f.owner, f.type, f.pos].every(x => x.trim()) && f.phone.length === 10
   const save = () => {
     if (!ready) return
-    const { sh } = SM.agentRegister({ bin, name: f.name.trim(), legal: f.legal.trim(), addr: f.addr.trim(), owner: f.owner.trim(), phone: '+7 ' + fmtPhone(f.phone), type: f.type, pos: f.pos === 'none' ? null : f.pos === 'other' ? L('другая', 'басқа', 'other') : f.pos })
+    const { sh } = SM.agentRegister({ bin, name: f.name.trim(), legal: f.legal.trim(), area: f.area, addr: f.addr.trim(), owner: f.owner.trim(), phone: '+7 ' + fmtPhone(f.phone), type: f.type, pos: f.pos === 'none' ? null : f.pos === 'other' ? L('другая', 'басқа', 'other') : f.pos })
     onCreated(sh.id)
   }
   return (
@@ -62,6 +62,7 @@ export function ClientNew({ onBack, onOpen, onCreated }: { onBack: () => void; o
           <div className="mt-3 space-y-3">
             <Field label={L('Юрлицо', 'Заңды тұлға', 'Legal entity')} value={f.legal} onChange={set('legal')} />
             <Field label={L('Название точки', 'Нүкте атауы', 'Outlet name')} value={f.name} onChange={set('name')} />
+            <Select label={L('Район', 'Аудан', 'District')} value={f.area} options={dirOptions('districts')} onPick={set('area')} />
             <Field label={L('Адрес', 'Мекенжай', 'Address')} value={f.addr} onChange={set('addr')} />
             <Field label={L('Владелец', 'Иесі', 'Owner')} value={f.owner} onChange={set('owner')} />
             <Field label={L('Телефон владельца', 'Иесінің телефоны', 'Owner’s phone')} value={fmtPhone(f.phone)} numeric prefix="+7" placeholder="700 000 00 00"
