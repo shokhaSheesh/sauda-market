@@ -343,7 +343,7 @@ SM.retSum = (o, ret) => Object.keys(ret || {}).reduce((t, pid) => { const it = o
 SM.deliver = (id, d) => {
   const o = SM.order(id); if (!o || o.status === 'delivered') return;
   const ret = d.ret || {}; const rs = SM.retSum(o, ret); const ex = SM.S.orders.find(x => x.id === id);
-  const due = SM.toPay(o) - rs;
+  const due = Math.max(0, SM.toPay(o) - rs);
   SM.S.settle[id] = { how: d.how || o.pay, amount: SM.ONDELIV.includes(d.how || o.pay) ? due : 0, ret, retSum: rs, tm: now(), sign: !!d.sign, by: SM.D.courierMe };
   if (rs && ex) { ex.items.forEach(i => { if (ret[i.pid] && !i.gift) i.qty = Math.max(0, i.qty - ret[i.pid]); }); ex.items = ex.items.filter(i => i.qty > 0); ex.total = ex.items.reduce((t, i) => t + i.qty * i.price, 0); }
   if (ex && d.how && d.how !== ex.pay && SM.ONDELIV.includes(d.how) && SM.ONDELIV.includes(ex.pay)) ex.pay = d.how;

@@ -17,6 +17,13 @@ const DIRECTORIES = {
     same('Webkassa'), same('ReKassa'), same('Kaspi POS'), same('iiko'), same('R-Keeper'), same('Poster'), same('1С:Розница'),
     { id: 'other', n: { ru: 'Другая', kk: 'Басқа', en: 'Other' } },
   ] as DirItem[],
+  returnReasons: [
+    { id: 'broken', n: { ru: 'Брак или повреждение', kk: 'Ақау немесе зақым', en: 'Damaged' } },
+    { id: 'short', n: { ru: 'Недовоз', kk: 'Кем жеткізілді', en: 'Short delivery' } },
+    { id: 'wrong', n: { ru: 'Не тот товар', kk: 'Басқа тауар', en: 'Wrong item' } },
+    { id: 'expiry', n: { ru: 'Срок годности', kk: 'Жарамдылық мерзімі', en: 'Expiry date' } },
+    { id: 'refused', n: { ru: 'Клиент передумал', kk: 'Клиент айнып қалды', en: 'Client changed their mind' } },
+  ] as DirItem[],
 }
 
 /** Options of a directory in the current language: [id, label]. */

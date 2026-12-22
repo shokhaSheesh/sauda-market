@@ -16,6 +16,8 @@ import { NotificationsView } from '../shop/Notifications'
 import { readStaff, staffNotifs } from './staffNotifs'
 import { CourierHome } from './CourierHome'
 import { Delivery } from './Delivery'
+import { DeliveryItems } from './DeliveryItems'
+import { Handover } from './Handover'
 import { ClientNew } from './ClientNew'
 import { VisitCalendar } from './VisitCalendar'
 import { HOME, role, signedIn, signIn, signOut, roleByPhone, demoPhones, type Role } from './role'
@@ -31,7 +33,7 @@ import { SmsCode } from '../shop/login/SmsCode'
  *   visits:  /agent?d=YYYY-MM-DD (a day of this week) · /agent/calendar?d= (every visit)
  *   visit:   /agent/visit/:id (GPS → QR → training → first order → finish)
  *   clients: /agent/clients (?stage=lead|train|live&q=) · /agent/clients/new · /agent/clients/:id (?qr=1 opens the owner's QR) · /agent/clients/:id/orders
- *   delivery: /agent/courier/:id · /agent/courier/:id/handover (next phase) */
+ *   delivery: /agent/courier/:id · /agent/courier/:id/items · /agent/courier/:id/handover (goods → signature → payment) */
 
 /** Agent + courier app. Screens are added here as they are ported from prototype/js/agent.js. */
 export function AgentApp() {
@@ -81,7 +83,8 @@ export function AgentApp() {
             {/* courier */}
             <Route path="courier" element={<CourierHome onOpen={id => nav(`/agent/courier/${id}`)} onAccept={id => nav(`/agent/courier/${id}/handover`)} onProfile={() => nav('/agent/profile')} onBell={() => nav('/agent/notifications')} />} />
             <Route path="courier/:id" element={<DeliveryRoute />} />
-            <Route path="courier/:id/handover" element={<Soon title={L('Передача заказа', 'Тапсырысты беру', 'Hand-over')} onBack={() => nav(-1)} />} />
+            <Route path="courier/:id/items" element={<ItemsRoute />} />
+            <Route path="courier/:id/handover" element={<HandoverRoute />} />
             <Route path="courier/van" element={<Soon title={L('Машина', 'Көлік', 'Van')} />} />
             <Route path="courier/cash" element={<Soon title={L('Касса смены', 'Ауысым кассасы', 'Shift cash')} />} />
             {/* both */}
@@ -125,11 +128,28 @@ function useBack(fallback: string) {
   return () => (key === 'default' ? nav(fallback, { replace: true }) : nav(-1))
 }
 
-/** /agent/courier/:id */
+/** /agent/courier/:id. Right after a hand-over, back leads to the list, not to the order as it was before. */
 function DeliveryRoute() {
   const { id = '' } = useParams()
   const nav = useNavigate()
-  return <Delivery id={id} onBack={useBack('/agent/courier')} onAccept={() => nav(`/agent/courier/${id}/handover`)} />
+  const { state } = useLocation()
+  const back = useBack('/agent/courier')
+  const list = () => nav('/agent/courier')
+  return <Delivery id={id} onBack={state?.finished ? list : back} onClose={list}
+    onItems={() => nav(`/agent/courier/${id}/items`)} onAccept={() => nav(`/agent/courier/${id}/handover`)} />
+}
+
+/** /agent/courier/:id/items */
+function ItemsRoute() {
+  const { id = '' } = useParams()
+  return <DeliveryItems id={id} onBack={useBack(`/agent/courier/${id}`)} />
+}
+
+/** /agent/courier/:id/handover; when finished, the order page takes its place in the history */
+function HandoverRoute() {
+  const { id = '' } = useParams()
+  const nav = useNavigate()
+  return <Handover id={id} onBack={useBack(`/agent/courier/${id}`)} onDone={() => nav(`/agent/courier/${id}`, { replace: true, state: { finished: true } })} />
 }
 
 /** /agent/notifications (both roles) */

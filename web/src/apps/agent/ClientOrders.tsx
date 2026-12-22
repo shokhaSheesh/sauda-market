@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router'
 import { useSM, L } from '../../sm/useSM'
 import { Icon } from '../../ui/Icon'
 import { EmptyState } from '../../ui/EmptyState'
-import { ProductImg } from '../../ui/ProductImg'
+import { ProductThumb } from '../../ui/ProductThumb'
 import { Sheet } from '../../ui/Sheet'
 import { monthTitle } from '../../ui/MonthCalendar'
 import { ScreenHeader } from '../shop/ScreenHeader'
@@ -104,7 +104,7 @@ export function OrderSheet({ o, onClose }: { o: any; onClose: () => void }) {
           const p = SM.prod(i.pid)
           return (
             <div key={i.pid + (i.gift ? 'g' : '')} className="flex items-center gap-3 py-3">
-              <ProductImg p={p} className="size-12 shrink-0 rounded-lg" />
+              <ProductThumb p={p} />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 text-[14px] leading-snug">{SM.pname(p)}</span>
                 <span className="block text-[13px] text-muted">{unitN(p.unit, i.qty)}{i.gift ? '' : ` × ${SM.money(i.price)}`}</span>

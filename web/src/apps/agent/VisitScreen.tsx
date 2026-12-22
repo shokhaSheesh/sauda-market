@@ -4,7 +4,7 @@ import { Icon } from '../../ui/Icon'
 import { Qr } from '../../ui/Brand'
 import { Button } from '../../ui/Button'
 import { Sheet } from '../../ui/Sheet'
-import { ProductImg } from '../../ui/ProductImg'
+import { ProductThumb } from '../../ui/ProductThumb'
 import { toast } from '../../ui/Toast'
 import { ScreenHeader } from '../shop/ScreenHeader'
 import { SELLER } from '../shop/order'
@@ -252,7 +252,7 @@ function FirstOrder({ r }: { r: Visit }) {
       <div className="mx-4 rounded-2xl bg-white px-4 pb-4">
         {lines.map(({ pid, p, of, q }) => (
           <div key={pid} className="flex items-center gap-3 border-b border-line py-3">
-            <ProductImg p={p} className="size-12 shrink-0 rounded-lg" />
+            <ProductThumb p={p} />
             <div className="min-w-0 flex-1">
               <b className="line-clamp-2 text-[14px] font-medium leading-snug">{SM.pname(p)}</b>
               <span className="text-[12.5px] text-muted">{SM.money(of.price)} / {SM.unit(p.unit)}</span>

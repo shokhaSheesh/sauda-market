@@ -573,6 +573,8 @@ SM.D.distsExtra = [
   const tp = D.trainSteps.find(t => t.id === 'pay');
   tp.t = { ru: 'Оплата при получении и бонусы', kk: 'Алғанда төлеу және бонустар', en: 'Pay on delivery and bonuses' };
   tp.d = { ru: 'Наличные, карта, Kaspi QR, перевод; рейтинг и баллы', kk: 'Қолма-қол, карта, Kaspi QR, аударым; рейтинг және ұпай', en: 'Cash, card, Kaspi QR, transfer; rating and points' };
+  /* примерные координаты (широта, долгота) склада и точек маршрута нашего доставщика — для порядка доставок */
+  D.geo = { wh: [43.245, 76.790], s1: [43.222, 76.845], s2: [43.240, 76.915], s5: [43.234, 76.955], s8: [43.200, 76.770], s10: [43.275, 76.900], s13: [43.315, 76.915] };
   D.vehicles = [
     { id: 'v1', plate: '512 KZA 02', model: 'Isuzu NQR · реф', cells: 10, kg: 3500, courier: 'c1', zone: { ru: 'Алмалинский, Бостандыкский', kk: 'Алмалы, Бостандық', en: 'Almaly, Bostandyk' } },
     { id: 'v2', plate: '318 ARM 02', model: 'Hyundai HD-78', cells: 10, kg: 4500, courier: 'c2', zone: { ru: 'Ауэзовский, Наурызбайский', kk: 'Әуезов, Наурызбай', en: 'Auezov, Nauryzbay' } },
@@ -591,7 +593,7 @@ SM.D.distsExtra = [
   const cellN = {}; D.orders.filter(o => o.status === 'shipping').forEach(o => { const v = D.vehOf[o.shop] || 'v1'; cellN[v] = (cellN[v] || 0) + 1; D.load0[o.id] = { veh: v, cell: cellN[v] }; });
   /* утренняя загрузка машины нашего доставщика: ещё 4 заказа на сегодня */
   [['SM-24841', 's5', 'now', [['p01', 40], ['p09', 24]]],
-   ['SM-24842', 's10', 'card', [['p06', 90], ['p13', 14]]],
+   ['SM-24842', 's10', 'card', [['p06', 30], ['p13', 6], ['p01', 12], ['p02', 10], ['p03', 10], ['p05', 8], ['p08', 6], ['p09', 6], ['p12', 5], ['p20', 2], ['p26', 2], ['p28', 2]]],
    ['SM-24843', 's13', 'kaspi', [['p01', 50], ['p20', 6], ['p06', 30]]],
    ['SM-24844', 's2', 'now', [['p09', 36], ['p20', 8], ['p26', 6]]]
   ].forEach(([id, shop, pay, its], i) => {

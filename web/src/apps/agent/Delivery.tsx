@@ -1,15 +1,16 @@
 import { useSM, L } from '../../sm/useSM'
 import { Button } from '../../ui/Button'
-import { ProductImg } from '../../ui/ProductImg'
+import { Icon } from '../../ui/Icon'
 import { ScreenHeader } from '../shop/ScreenHeader'
 import { STATUS_C } from '../shop/Orders'
-import { unitN } from '../shop/units'
 import { ContactButtons } from './ContactButtons'
-import { Cell } from './CourierHome'
-import { cellOf, collects, isMine, payNote, toCollect } from './courierData'
+import { StopNo } from './CourierHome'
+import { ItemRow, SHORT } from './DeliveryItems'
+import { cellOf, collects, isMine, orderLines, payNote, stopOf, toCollect } from './courierData'
 
-/** /agent/courier/:id: where it goes, what to take, what is in it. The hand-over starts from the pinned button. */
-export function Delivery({ id, onBack, onAccept }: { id: string; onBack: () => void; onAccept: () => void }) {
+/** /agent/courier/:id: where it goes, what to take, what is in it. The hand-over starts from the pinned button;
+ *  once delivered: the result, returns, signature; «Готово» goes back to the list. */
+export function Delivery({ id, onBack, onItems, onAccept, onClose }: { id: string; onBack: () => void; onItems: () => void; onAccept: () => void; onClose: () => void }) {
   const SM = useSM()
   const o = SM.order(id)
   if (!o || !isMine(o)) return (
@@ -21,6 +22,8 @@ export function Delivery({ id, onBack, onAccept }: { id: string; onBack: () => v
   const sh = SM.shop(o.shop)
   const done = o.status === 'delivered'
   const se = SM.S.settle[id]
+  const lines = orderLines(o)
+  const stop = stopOf(id)
   const rows: [string, string][] = done && se ? [
     [L('Время', 'Уақыты', 'Time'), se.tm],
     ...(se.amount ? [[L('Получено', 'Алынды', 'Collected'), `${SM.money(se.amount)} · ${SM.tx(SM.D.pays[se.how])}`] as [string, string]] : [[L('Оплата', 'Төлем', 'Payment'), payNote(o)] as [string, string]]),
@@ -32,11 +35,11 @@ export function Delivery({ id, onBack, onAccept }: { id: string; onBack: () => v
       <div className="flex-1 pb-6">
         <div className="mx-4 mt-3 rounded-2xl bg-white p-4">
           <div className="flex items-center gap-3">
-            <Cell n={cellOf(o)} done={done} />
+            <StopNo n={stop?.n ?? 0} done={done} />
             <div className="min-w-0 flex-1">
               <b className="block text-[17px] font-semibold leading-snug">{SM.nm(sh.name)}</b>
               <span className="block text-[13px] leading-snug text-muted">{SM.nm(sh.district)}</span>
-              <span className="mt-0.5 block text-[13px]" style={{ color: (STATUS_C[o.status] || STATUS_C.new)[1] }}>{SM.status(o.status)}{!done && ` · ${L('ячейка', 'ұяшық', 'cell')} ${cellOf(o)}`}</span>
+              <span className="mt-0.5 block text-[13px]" style={{ color: (STATUS_C[o.status] || STATUS_C.new)[1] }}>{SM.status(o.status)}{!done && stop && ` · ${stop.eta} · ${L('ячейка', 'ұяшық', 'cell')} ${cellOf(o)}`}</span>
             </div>
           </div>
           <div className="mt-3 flex justify-between gap-3 border-t border-line pt-3 text-[14px]"><span className="text-muted">{L('Владелец', 'Иесі', 'Owner')}</span><b className="font-medium">{SM.nm(sh.owner || '—')}</b></div>
@@ -46,6 +49,7 @@ export function Delivery({ id, onBack, onAccept }: { id: string; onBack: () => v
         {rows.length > 0 ? (
           <div className="mx-4 mt-3 divide-y divide-line rounded-2xl bg-white px-4 py-1">
             {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-3 py-2.5 text-[14px]"><span className="text-muted">{k}</span><b className="font-medium">{v}</b></div>)}
+            {se.sig && <div className="flex items-center justify-between gap-3 py-2.5 text-[14px]"><span className="text-muted">{L('Подпись', 'Қолы', 'Signature')}</span><img src={se.sig} alt="" className="h-14" /></div>}
           </div>
         ) : (
           <div className="mx-4 mt-3 flex items-center justify-between gap-3 rounded-2xl bg-white p-4">
@@ -55,20 +59,22 @@ export function Delivery({ id, onBack, onAccept }: { id: string; onBack: () => v
           </div>
         )}
 
-        <h3 className="px-4 pb-2 pt-5 text-[17px] font-bold tracking-[-0.2px]">{L('Товары', 'Тауарлар', 'Items')} · {o.items.length}</h3>
+        <h3 className="px-4 pb-2 pt-5 text-[17px] font-bold tracking-[-0.2px]">{L('Товары', 'Тауарлар', 'Items')} · {lines.length}</h3>
         <div className="mx-4 divide-y divide-line rounded-2xl bg-white px-4">
-          {o.items.map((i: any) => {
-            const p = SM.prod(i.pid)
-            return (
-              <div key={i.pid + (i.gift ? 'g' : '')} className="flex items-center gap-3 py-3">
-                <ProductImg p={p} className="size-12 shrink-0 rounded-lg" />
-                <span className="line-clamp-2 min-w-0 flex-1 text-[14px] leading-snug">{SM.pname(p)}{i.gift && <span className="text-[#16A34A]"> · {L('подарок', 'сыйлық', 'gift')}</span>}</span>
-                <b className="shrink-0 text-[15px] font-semibold">{unitN(p.unit, i.qty)}</b>
-              </div>
-            )
-          })}
+          {lines.slice(0, SHORT).map(l => <ItemRow key={l.i.pid + (l.i.gift ? 'g' : '')} {...l} />)}
+          {lines.length > SHORT && (
+            <button type="button" onClick={onItems} className="flex h-[50px] w-full items-center justify-between text-[15px] font-medium text-brand">
+              {L('Все товары', 'Барлық тауар', 'All items')} · {lines.length}<Icon name="chev-r" size={18} />
+            </button>
+          )}
+          <div className="flex justify-between py-3.5 text-[15px]"><span className="text-muted">{se?.retSum ? L('Принято на сумму', 'Қабылданған сома', 'Accepted total') : L('Сумма заказа', 'Тапсырыс сомасы', 'Order total')}</span><b className="font-semibold">{SM.money(o.total)}</b></div>
         </div>
       </div>
+      {done && (
+        <div className="sticky bottom-0 bg-canvas/95 px-4 pb-7 pt-3 backdrop-blur">
+          <Button onClick={onClose}>{L('Готово', 'Дайын', 'Done')}</Button>
+        </div>
+      )}
       {o.status === 'shipping' && (
         <div className="sticky bottom-0 bg-canvas/95 px-4 pb-7 pt-3 backdrop-blur">
           <Button onClick={onAccept}>{L('Передать заказ', 'Тапсырысты беру', 'Hand over the order')}</Button>

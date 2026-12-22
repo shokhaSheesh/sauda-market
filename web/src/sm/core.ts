@@ -125,7 +125,13 @@ SM.persist = () => localStorage.setItem(KEY, JSON.stringify(SM.S));   // сох�
 SM.reset = () => { localStorage.removeItem(KEY); SM.S = defaults(); SM.emit('state'); };
 
 /* Все заказы = сгенерированные + созданные в демо, со статусами-переопределениями */
-SM.orders = () => SM.S.orders.concat(SM.D.orders).map(o => (SM.S.status[o.id] ? Object.assign({}, o, { status: SM.S.status[o.id] }) : o));
+SM.orders = () => SM.S.orders.concat(SM.D.orders.map(afterReturn)).map(o => (SM.S.status[o.id] ? Object.assign({}, o, { status: SM.S.status[o.id] }) : o));
+/* сгенерированный заказ с возвратом при доставке: состав и сумма — по принятому (созданные в демо меняет сам SM.deliver) */
+const afterReturn = o => {
+  const se = SM.S.settle && SM.S.settle[o.id]; if (!se || !se.retSum) return o;
+  const items = o.items.map(i => (i.gift || !se.ret[i.pid] ? i : Object.assign({}, i, { qty: i.qty - se.ret[i.pid] }))).filter(i => i.qty > 0);
+  return Object.assign({}, o, { items, total: o.total - se.retSum });
+};
 SM.order = id => SM.orders().find(o => o.id === id);
 SM.promoProgress = pr => (pr.progress || 0) + (SM.S.promo[pr.id] || 0);
 
