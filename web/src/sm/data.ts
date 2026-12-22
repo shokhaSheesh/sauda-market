@@ -589,4 +589,14 @@ SM.D.distsExtra = [
   ['SM-24803', 'SM-24836'].forEach(id => { const o = D.orders.find(x => x.id === id); if (o) o.status = 'shipping'; });
   D.load0 = {};
   const cellN = {}; D.orders.filter(o => o.status === 'shipping').forEach(o => { const v = D.vehOf[o.shop] || 'v1'; cellN[v] = (cellN[v] || 0) + 1; D.load0[o.id] = { veh: v, cell: cellN[v] }; });
+  /* утренняя загрузка машины нашего доставщика: ещё 4 заказа на сегодня */
+  [['SM-24841', 's5', 'now', [['p01', 40], ['p09', 24]]],
+   ['SM-24842', 's10', 'card', [['p06', 90], ['p13', 14]]],
+   ['SM-24843', 's13', 'kaspi', [['p01', 50], ['p20', 6], ['p06', 30]]],
+   ['SM-24844', 's2', 'now', [['p09', 36], ['p20', 8], ['p26', 6]]]
+  ].forEach(([id, shop, pay, its], i) => {
+    const items = its.map(([pid, qty]) => ({ pid, qty, price: D.products.find(p => p.id === pid).offers[0].price }));
+    D.orders.unshift({ id, shop, dist: 'sm', items, total: items.reduce((t, x) => t + x.qty * x.price, 0), status: 'shipping', src: 'app', pay, date: '2026-12-15', time: '1' + (i + 1) + ':20', erpNo: 'ЗК-10' + (8840 + i) });
+    D.load0[id] = { veh: 'v2', cell: cellN.v2 + 1 + i };
+  });
 })();

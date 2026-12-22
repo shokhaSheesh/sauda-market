@@ -14,6 +14,8 @@ import { ClientOrders } from './ClientOrders'
 import { Plan, PlanHistory, Rating } from './Plan'
 import { NotificationsView } from '../shop/Notifications'
 import { readStaff, staffNotifs } from './staffNotifs'
+import { CourierHome } from './CourierHome'
+import { Delivery } from './Delivery'
 import { ClientNew } from './ClientNew'
 import { VisitCalendar } from './VisitCalendar'
 import { HOME, role, signedIn, signIn, signOut, roleByPhone, demoPhones, type Role } from './role'
@@ -29,7 +31,7 @@ import { SmsCode } from '../shop/login/SmsCode'
  *   visits:  /agent?d=YYYY-MM-DD (a day of this week) · /agent/calendar?d= (every visit)
  *   visit:   /agent/visit/:id (GPS → QR → training → first order → finish)
  *   clients: /agent/clients (?stage=lead|train|live&q=) · /agent/clients/new · /agent/clients/:id (?qr=1 opens the owner's QR) · /agent/clients/:id/orders
- * Coming next: /agent/courier/:orderId */
+ *   delivery: /agent/courier/:id · /agent/courier/:id/handover (next phase) */
 
 /** Agent + courier app. Screens are added here as they are ported from prototype/js/agent.js. */
 export function AgentApp() {
@@ -77,7 +79,9 @@ export function AgentApp() {
             <Route path="plan/history" element={<PlanHistoryRoute />} />
             <Route path="plan/rating" element={<RatingRoute />} />
             {/* courier */}
-            <Route path="courier" element={<Soon title={L('Доставки', 'Жеткізу', 'Deliveries')} />} />
+            <Route path="courier" element={<CourierHome onOpen={id => nav(`/agent/courier/${id}`)} onAccept={id => nav(`/agent/courier/${id}/handover`)} onProfile={() => nav('/agent/profile')} onBell={() => nav('/agent/notifications')} />} />
+            <Route path="courier/:id" element={<DeliveryRoute />} />
+            <Route path="courier/:id/handover" element={<Soon title={L('Передача заказа', 'Тапсырысты беру', 'Hand-over')} onBack={() => nav(-1)} />} />
             <Route path="courier/van" element={<Soon title={L('Машина', 'Көлік', 'Van')} />} />
             <Route path="courier/cash" element={<Soon title={L('Касса смены', 'Ауысым кассасы', 'Shift cash')} />} />
             {/* both */}
@@ -119,6 +123,13 @@ function useBack(fallback: string) {
   const nav = useNavigate()
   const { key } = useLocation()
   return () => (key === 'default' ? nav(fallback, { replace: true }) : nav(-1))
+}
+
+/** /agent/courier/:id */
+function DeliveryRoute() {
+  const { id = '' } = useParams()
+  const nav = useNavigate()
+  return <Delivery id={id} onBack={useBack('/agent/courier')} onAccept={() => nav(`/agent/courier/${id}/handover`)} />
 }
 
 /** /agent/notifications (both roles) */
