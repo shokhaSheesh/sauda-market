@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router'
 import { useSM, L } from '../../sm/useSM'
 import { PhoneFrame } from '../../shell/PhoneFrame'
 import { Icon } from '../../ui/Icon'
@@ -7,6 +7,7 @@ import { ScreenHeader } from '../shop/ScreenHeader'
 import { AgentTabBar, AGENT_TABS } from './AgentTabBar'
 import { AgentProfile } from './AgentProfile'
 import { RouteHome } from './RouteHome'
+import { VisitScreen } from './VisitScreen'
 import { HOME, role, setRole, signedIn, signIn, signOut, roleByPhone, demoPhones, type Role } from './role'
 import { StaffWelcome } from './login/StaffWelcome'
 import { PhoneNumber, fmtPhone } from '../shop/login/PhoneNumber'
@@ -17,7 +18,8 @@ import { SmsCode } from '../shop/login/SmsCode'
  *   agent:   /agent (route) · /agent/clients · /agent/new · /agent/plan
  *   courier: /agent/courier (deliveries) · /agent/courier/van · /agent/courier/cash
  *   both:    /agent/profile (role switch in the demo)
- * Coming next: /agent/visit/:id · /agent/clients/:id · /agent/courier/:orderId */
+ *   visit:   /agent/visit/:id (GPS → QR → training → first order → finish)
+ * Coming next: /agent/clients/:id · /agent/courier/:orderId */
 
 /** Agent + courier app. Screens are added here as they are ported from prototype/js/agent.js. */
 export function AgentApp() {
@@ -55,7 +57,7 @@ export function AgentApp() {
           <Routes>
             {/* agent */}
             <Route index element={r === 'courier' ? <Navigate to={HOME.courier} replace /> : <RouteHome onVisit={id => nav(`/agent/visit/${id}`)} onProfile={() => nav('/agent/profile')} />} />
-            <Route path="visit/:id" element={<Soon title={L('Визит', 'Сапар', 'Visit')} onBack={() => nav(-1)} />} />
+            <Route path="visit/:id" element={<VisitRoute onDone={() => nav('/agent')} />} />
             <Route path="clients" element={<Soon title={L('Мои клиенты', 'Менің клиенттерім', 'My clients')} />} />
             <Route path="new" element={<Soon title={L('Новая точка', 'Жаңа нүкте', 'New outlet')} />} />
             <Route path="plan" element={<Soon title={L('План и бонус', 'Жоспар және бонус', 'Plan & bonus')} />} />
@@ -93,6 +95,12 @@ function StaffPhone({ value, onChange, onBack, onNext }: { value: string; onChan
         </div>
       </>} />
   )
+}
+
+/** /agent/visit/:id */
+function VisitRoute({ onDone }: { onDone: () => void }) {
+  const { id = '' } = useParams()
+  return <VisitScreen key={id} id={id} onBack={onDone} onFinished={onDone} />
 }
 
 /** Placeholder for tabs whose screen comes in the next phases. */

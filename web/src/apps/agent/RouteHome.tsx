@@ -2,15 +2,15 @@ import { useSM, L } from '../../sm/useSM'
 import { Icon } from '../../ui/Icon'
 import { toast } from '../../ui/Toast'
 import { me, initials } from './role'
-import { route, vState, GOAL, VSTATE, agentStats, syncedAt, syncRoute, type Visit } from './agentData'
+import { route, vState, nextVisit, distanceTo, useStartVisit, GOAL, VSTATE, agentStats, syncedAt, syncRoute, type Visit } from './agentData'
 
-/** Agent home: who + today's numbers, drawn route map, visit timeline. Tapping a visit opens it. */
+/** Agent home: who + today's numbers, the next visit to go to, the day's timeline. Tapping a visit opens it. */
 export function RouteHome({ onVisit, onProfile }: { onVisit: (id: string) => void; onProfile: () => void }) {
   const SM = useSM()
   const p = me('agent')
   const k = agentStats()
   const rs = route()
-  const next = rs.find(r => vState(r) !== 'done')
+  const next = nextVisit()
 
   const kpis: [string, string][] = [
     [`${k.visitsDone}/${k.visits}`, L('визиты сегодня', 'бүгінгі сапар', 'visits today')],
@@ -46,6 +46,8 @@ export function RouteHome({ onVisit, onProfile }: { onVisit: (id: string) => voi
         </div>
       </div>
 
+      <NextCard r={next} onOpen={onVisit} />
+
       {/* section title + sync */}
       <div className="flex items-end justify-between px-4 pb-2.5 pt-5">
         <h2 className="text-[20px] font-bold tracking-[-0.3px]">{L('Маршрут на сегодня', 'Бүгінгі маршрут', 'Today’s route')}</h2>
@@ -54,8 +56,6 @@ export function RouteHome({ onVisit, onProfile }: { onVisit: (id: string) => voi
           <Icon name="refresh" size={14} />{L('обновлено', 'жаңартылды', 'updated')} {syncedAt()}
         </button>
       </div>
-
-      <RouteMap rs={rs} nextId={next?.id} onPick={onVisit} />
 
       {/* timeline */}
       <div className="mx-4 mt-2 overflow-hidden rounded-2xl bg-white">
@@ -96,38 +96,45 @@ function VisitRow({ r, n, last, isNext, onClick }: { r: Visit; n: number; last: 
   )
 }
 
-/** Drawn city map (no tiles): streets, a dashed route through the visits, numbered pins coloured by state. */
-function RouteMap({ rs, nextId, onPick }: { rs: Visit[]; nextId?: string; onPick: (id: string) => void }) {
-  const P = [[36, 112], [104, 58], [168, 118], [226, 64], [290, 116], [326, 50], [76, 140], [258, 26]]
-  const at = (i: number) => P[i % P.length]
+/** The visit to go to now: where, why, how far. Start (GPS check), call the owner, open 2GIS. */
+function NextCard({ r, onOpen }: { r?: Visit; onOpen: (id: string) => void }) {
+  const SM = useSM()
+  const { checking, start } = useStartVisit()
+  if (!r) return (
+    <div className="mx-4 mt-4 flex items-center gap-3 rounded-2xl bg-white p-4">
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#16A34A]/10 text-[#16A34A]"><Icon name="check" size={20} stroke={2.4} /></span>
+      <div>
+        <b className="block text-[16px] font-semibold">{L('Маршрут пройден', 'Маршрут аяқталды', 'Route complete')}</b>
+        <span className="text-[13px] text-muted">{L('Все визиты на сегодня завершены', 'Бүгінгі барлық сапар аяқталды', 'All of today’s visits are done')}</span>
+      </div>
+    </div>
+  )
+  const sh = SM.shop(r.shop)
+  const working = vState(r) === 'work'
+  const v = SM.S.visits[r.id]
+  const busy = checking === r.id
   return (
-    <div className="mx-4 overflow-hidden rounded-2xl bg-white">
-      <svg viewBox="0 0 358 160" className="block w-full" role="img" aria-label={L('Карта маршрута', 'Маршрут картасы', 'Route map')}>
-        <rect width="358" height="160" fill="#EEF2F8" />
-        <path d="M0 0h358v160H0z" fill="url(#blocks)" opacity=".6" />
-        <defs>
-          <pattern id="blocks" width="44" height="44" patternUnits="userSpaceOnUse"><rect x="4" y="4" width="36" height="36" rx="4" fill="#E3E9F3" /></pattern>
-        </defs>
-        <g stroke="#fff" strokeLinecap="round">
-          <path d="M0 88H358M0 30H358" strokeWidth="10" />
-          <path d="M132 0V160M262 0V160" strokeWidth="10" />
-          <path d="M0 140C90 130 150 150 358 128" strokeWidth="6" fill="none" />
-        </g>
-        <path d="M300 0c-10 40 30 60 58 70v-70z" fill="#D7EBD9" />
-        <polyline points={rs.map((_, i) => at(i).join(',')).join(' ')} fill="none" stroke="#1D5BE8" strokeWidth="2.5" strokeDasharray="5 6" strokeLinecap="round" />
-        {rs.map((r, i) => {
-          const [x, y] = at(i)
-          const vs = vState(r)
-          const isNext = r.id === nextId
-          return (
-            <g key={r.id} transform={`translate(${x} ${y})`} onClick={() => onPick(r.id)} className="cursor-pointer">
-              {isNext && <circle r="17" fill="#1D5BE8" opacity=".18" />}
-              <circle r="11" fill={VSTATE[vs].dot} stroke="#fff" strokeWidth="3" />
-              <text y="4" textAnchor="middle" fontSize="10" fontWeight="800" fill="#fff">{i + 1}</text>
-            </g>
-          )
-        })}
-      </svg>
+    <div className="mx-4 mt-4 rounded-2xl bg-white p-4">
+      <span className={`text-[13px] font-semibold ${working ? 'text-[#D97706]' : 'text-brand'}`}>
+        {working ? `${L('Идёт визит', 'Сапар жүруде', 'Visit in progress')} · ${L('с', 'бастап', 'since')} ${v.start}` : `${L('Следующий визит', 'Келесі сапар', 'Next visit')} · ${r.time}`}
+      </span>
+      <button type="button" onClick={() => onOpen(r.id)} className="mt-1 block w-full text-left">
+        <b className="block truncate text-[18px] font-bold tracking-[-0.2px]">{SM.nm(sh.name)}</b>
+        <span className="block truncate text-[13px] text-muted">{SM.nm(sh.district)}</span>
+        <span className="mt-1 block text-[13px]">{GOAL[r.goal]()}<span className="text-muted"> · {distanceTo(r)}</span></span>
+      </button>
+      <div className="mt-3.5 flex gap-2">
+        <button type="button" disabled={busy}
+          onClick={() => (working ? onOpen(r.id) : start(r.id, () => onOpen(r.id)))}
+          className="flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] bg-brand text-[15px] font-semibold text-white hover:bg-brand-600 disabled:opacity-70">
+          <Icon name={working ? 'arrow-r' : 'map'} size={17} />
+          {busy ? L('Проверяем GPS…', 'GPS тексеру…', 'Checking GPS…') : working ? L('Продолжить визит', 'Сапарды жалғастыру', 'Continue visit') : L('Начать визит', 'Сапарды бастау', 'Start visit')}
+        </button>
+        <button type="button" aria-label="2GIS" onClick={() => toast(L('Открываем маршрут в 2ГИС', '2ГИС-те маршрут ашылуда', 'Opening the route in 2GIS'))}
+          className="grid size-11 place-items-center rounded-[10px] bg-canvas text-ink hover:bg-line"><Icon name="route" size={19} /></button>
+        <a href={`tel:${(sh.phone || '').replace(/[^+\d]/g, '')}`} aria-label={L('Позвонить', 'Қоңырау шалу', 'Call')}
+          className="grid size-11 place-items-center rounded-[10px] bg-canvas text-ink hover:bg-line"><Icon name="phone" size={19} /></a>
+      </div>
     </div>
   )
 }
