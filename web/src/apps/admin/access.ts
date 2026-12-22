@@ -15,13 +15,18 @@ export const roleName = (r: AdminRole): string => ({
 
 /** edit = works in it, view = only looks. A role that isn't listed doesn't see the page. */
 type Access = Partial<Record<AdminRole, 'edit' | 'view'>>
-export type PageId = 'orders' | 'clients' | 'supply' | 'receiving' | 'stock' | 'moves' | 'picking' | 'returns' | 'loading' | 'deliveries' | 'couriers' | 'vehicles' | 'cash'
+export type PageId = 'orders' | 'clients' | 'agents' | 'visits' | 'plans' | 'supply' | 'receiving' | 'stock' | 'moves' | 'picking' | 'returns' | 'loading' | 'deliveries' | 'couriers' | 'vehicles' | 'cash'
 type Page = { id: PageId; icon: string; label: () => string; access: Access }
 
 export const GROUPS: { label: () => string; pages: Page[] }[] = [
   { label: () => L('Продажи', 'Сатылым', 'Sales'), pages: [
     { id: 'orders', icon: 'receipt', label: () => L('Заказы', 'Тапсырыстар', 'Orders'), access: { admin: 'edit', agents: 'view', logist: 'view', store: 'view', cashier: 'view' } },
     { id: 'clients', icon: 'store', label: () => L('Клиенты', 'Клиенттер', 'Clients'), access: { admin: 'edit', agents: 'edit', logist: 'view', cashier: 'view' } },
+  ] },
+  { label: () => L('Работа с агентами', 'Агенттермен жұмыс', 'Field team'), pages: [
+    { id: 'agents', icon: 'user', label: () => L('Агенты', 'Агенттер', 'Agents'), access: { admin: 'edit', agents: 'edit' } },
+    { id: 'visits', icon: 'calendar', label: () => L('Визиты', 'Сапарлар', 'Visits'), access: { admin: 'edit', agents: 'edit' } },
+    { id: 'plans', icon: 'star', label: () => L('Планы и бонусы', 'Жоспар мен бонус', 'Plans and bonuses'), access: { admin: 'edit', agents: 'edit' } },
   ] },
   { label: () => L('Склад', 'Қойма', 'Warehouse'), pages: [
     { id: 'supply', icon: 'building', label: () => L('Заказы на завод', 'Зауыт тапсырысы', 'Factory orders'), access: { admin: 'edit', store: 'edit', logist: 'view' } },

@@ -4,6 +4,7 @@ import { Icon } from '../../ui/Icon'
 import { Sheet } from '../../ui/Sheet'
 import { Button } from '../../ui/Button'
 import { ScreenHeader } from '../shop/ScreenHeader'
+import { zoneOf } from './agentData'
 import { MANAGER, SUPPORT, initials, me, role, courier, vehicle } from './role'
 
 const LANGS = [['ru', 'Русский'], ['kk', 'Қазақша'], ['en', 'English']] as const
@@ -100,8 +101,7 @@ export function ProfileDetails({ onBack }: { onBack: () => void }) {
     [L('Телефон', 'Телефон', 'Phone'), p.phone],
     [L('Должность', 'Лауазымы', 'Position'), r === 'agent' ? L('Агент', 'Агент', 'Agent') : L('Доставщик', 'Курьер', 'Courier')],
     ...(r === 'agent' ? [
-      [L('Город', 'Қала', 'City'), SM.nm(a.city)],
-      [L('Зона', 'Аймақ', 'Area'), SM.nm(a.zone)],
+      [L('Районы', 'Аудандар', 'Districts'), zoneOf(a)],
       [L('Работает с', 'Жұмыс бастады', 'Since'), SM.date(a.since, true)],
     ] : [
       [L('Машина', 'Көлік', 'Van'), vehicle().model],

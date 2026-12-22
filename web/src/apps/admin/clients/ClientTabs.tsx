@@ -3,11 +3,13 @@ import { Link, useNavigate } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { Dialog } from '../../../ui/Dialog'
 import { ProductThumb } from '../../../ui/ProductThumb'
-import { GOAL, VSTATE, vState, type Visit } from '../../agent/agentData'
-import { visitsOf } from '../../agent/clientData'
+import { allVisits, GOAL, recOf, vState, type Visit } from '../../agent/agentData'
 import { allOrdersOf } from '../../agent/orderHistory'
 import { cbMoves, type CbMove } from '../../shop/cbMoves'
 import { unitN } from '../../shop/units'
+import { agentName } from '../agents/agentsData'
+import { stateCls, stateText } from '../agents/Visits'
+import { canSee } from '../access'
 import { STATUS_CLS, STATUSES } from '../orders/orderData'
 import { ExcelList } from '../ui/Excel'
 import { AmountFilter, ClearFilters, FilterSelect, PeriodFilter, SearchBox } from '../ui/Filters'
@@ -124,19 +126,19 @@ export function ClientInvoices({ c }: { c: Client }) {
 
 export function ClientVisits({ c }: { c: Client }) {
   const SM = useSM()
-  const rows = [...visitsOf(c.id)].reverse(), order = (v: Visit): string => SM.S.visits[v.id]?.order ?? ''
+  const rows = allVisits().filter(v => v.shop === c.id).reverse(), order = (v: Visit): string => recOf(v)?.order ?? ''
   const columns: Column<Visit>[] = [
     { id: 'date', title: L('Дата', 'Күні', 'Date'), sort: v => v.date + v.time, cell: v => `${SM.date(v.date)}, ${v.time}` },
     { id: 'goal', title: L('Цель', 'Мақсаты', 'Goal'), cell: v => GOAL[v.goal]() },
-    { id: 'agent', title: L('Агент', 'Агент', 'Agent'), cell: () => SM.nm(SM.agent().name) },
-    { id: 'order', title: L('Заказ', 'Тапсырыс', 'Order'), cell: v => (order(v) ? <Link to={`/admin/orders/${order(v)}`} className="font-medium hover:text-brand">{order(v)}</Link> : none) },
-    { id: 'status', title: L('Статус', 'Күйі', 'Status'), cell: v => <span className={`font-medium ${VSTATE[vState(v)].cls}`}>{VSTATE[vState(v)].label()}</span> },
+    { id: 'agent', title: L('Агент', 'Агент', 'Agent'), cell: v => agentName(v.agent) },
+    { id: 'order', title: L('Заказ', 'Тапсырыс', 'Order'), cell: v => (order(v) ? <Link to={`/admin/orders/${order(v)}`} onClick={e => e.stopPropagation()} className="font-medium hover:text-brand">{order(v)}</Link> : none) },
+    { id: 'status', title: L('Статус', 'Күйі', 'Status'), cell: v => <span className={`font-medium ${stateCls(vState(v))}`}>{stateText(vState(v))}</span> },
   ]
   return (
     <>
       <div className="flex justify-end"><ExcelList name={`${L('Визиты', 'Сапарлар', 'Visits')} ${SM.nm(c.name)}`} rows={rows} columns={columns} cols={[
-        [L('Дата', 'Күні', 'Date'), v => `${v.date}T${v.time}`], [L('Цель', 'Мақсаты', 'Goal'), v => GOAL[v.goal]()], [L('Агент', 'Агент', 'Agent'), () => SM.nm(SM.agent().name)], [L('Заказ', 'Тапсырыс', 'Order'), order], [L('Статус', 'Күйі', 'Status'), v => VSTATE[vState(v)].label()]]} /></div>
-      <Table rows={rows} columns={columns} rowKey={v => v.id} empty={L('Визитов нет', 'Сапар жоқ', 'No visits')} />
+        [L('Дата', 'Күні', 'Date'), v => `${v.date}T${v.time}`], [L('Цель', 'Мақсаты', 'Goal'), v => GOAL[v.goal]()], [L('Агент', 'Агент', 'Agent'), v => agentName(v.agent)], [L('Заказ', 'Тапсырыс', 'Order'), order], [L('Статус', 'Күйі', 'Status'), v => stateText(vState(v))]]} /></div>
+      <Table rows={rows} columns={columns} rowKey={v => v.id} to={canSee('visits') ? v => `/admin/visits/${v.id}` : undefined} empty={L('Визитов нет', 'Сапар жоқ', 'No visits')} />
     </>
   )
 }

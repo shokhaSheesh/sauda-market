@@ -54,7 +54,7 @@ export function Clients() {
         <FilterSelect label={L('Район', 'Аудан', 'District')} value={get('area')} options={dirOptions('districts')} onPick={v => set({ area: v })} />
         <FilterSelect label={L('Тип точки', 'Нүкте түрі', 'Outlet type')} value={get('type')} options={dirOptions('outletTypes')} onPick={v => set({ type: v })} />
         <FilterSelect label={L('Уровень', 'Деңгей', 'Tier')} value={get('level')} options={SM.LEVELS.map((l: any): [string, string] => [l.id, SM.lvlName(l)])} onPick={v => set({ level: v })} />
-        <FilterSelect label={L('Агент', 'Агент', 'Agent')} value={get('agent')} options={SM.D.agents.map((a: any): [string, string] => [a.id, SM.nm(a.name)])} onPick={v => set({ agent: v })} />
+        <FilterSelect label={L('Агент', 'Агент', 'Agent')} value={get('agent')} options={SM.agents().map((a: any): [string, string] => [a.id, SM.nm(a.name)])} onPick={v => set({ agent: v })} />
         <AmountFilter min={min} max={max} onChange={(a, b) => set({ min: a, max: b })} />
         <FilterSelect label={L('Требует внимания', 'Назар аудару керек', 'Needs attention')} value={get('state')} options={[['pending', L('Новая точка на проверке', 'Жаңа нүкте тексерілуде', 'New point to check')], ['blocked', blockedText()]]} onPick={v => set({ state: v })} />
         <ClearFilters keys={['q', 'area', 'type', 'level', 'agent', 'min', 'max', 'state']} />

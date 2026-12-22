@@ -12,7 +12,7 @@ import { ContactButtons } from './ContactButtons'
 import { QrSheet } from './QrSheet'
 import { ScheduleSheet } from './ScheduleSheet'
 import { qrSeed } from './activation'
-import { GOAL, STARTER, cancelVisit, distanceTo, moveVisit, useStartVisit, visitById, vState, whenOf, type Visit } from './agentData'
+import { GOAL, STARTER, cancelVisit, distanceTo, moveVisit, recOf, useStartVisit, visitById, vState, whenOf, type Visit } from './agentData'
 
 /** One visit: GPS check-in → activation QR → training → first order → finish. Everything here reaches the client app. */
 export function VisitScreen({ id, onBack, onFinished }: { id: string; onBack: () => void; onFinished: () => void }) {
@@ -50,6 +50,7 @@ export function VisitScreen({ id, onBack, onFinished }: { id: string; onBack: ()
           <ActivationQr r={r} />
           <Training r={r} />
           <FirstOrder r={r} />
+          <Note r={r} />
         </>}
       </div>
 
@@ -76,7 +77,7 @@ export function VisitScreen({ id, onBack, onFinished }: { id: string; onBack: ()
         <Sheet title={L('Визит', 'Сапар', 'Visit')} onClose={() => setMenu(false)}>
           <div className="divide-y divide-line pb-3">
             <button type="button" onClick={() => { setMenu(false); setMoving(true) }} className="flex h-[52px] w-full items-center gap-3 text-[16px]"><Icon name="calendar" size={20} />{L('Перенести', 'Ауыстыру', 'Move')}</button>
-            {r.added && <button type="button" onClick={() => { cancelVisit(r.id); toast(L('Визит отменён', 'Сапар тоқтатылды', 'Visit cancelled')); onBack() }} className="flex h-[52px] w-full items-center gap-3 text-[16px] text-[#FF3B30]"><Icon name="trash" size={20} />{L('Отменить визит', 'Сапардан бас тарту', 'Cancel the visit')}</button>}
+            {r.added && !r.by && <button type="button" onClick={() => { cancelVisit(r.id); toast(L('Визит отменён', 'Сапар тоқтатылды', 'Visit cancelled')); onBack() }} className="flex h-[52px] w-full items-center gap-3 text-[16px] text-[#FF3B30]"><Icon name="trash" size={20} />{L('Отменить визит', 'Сапардан бас тарту', 'Cancel the visit')}</button>}
           </div>
         </Sheet>
       )}
@@ -280,14 +281,28 @@ function FirstOrder({ r }: { r: Visit }) {
   )
 }
 
+/** Comment for the manager; saved as it is typed. */
+function Note({ r }: { r: Visit }) {
+  const SM = useSM()
+  const v = SM.S.visits[r.id]
+  return (
+    <>
+      <Title>{L('Комментарий', 'Пікір', 'Comment')}</Title>
+      <textarea value={v.note ?? ''} rows={3} maxLength={300} onChange={e => { v.note = e.target.value; SM.save() }} aria-label={L('Комментарий', 'Пікір', 'Comment')} placeholder={L('Как прошёл визит (необязательно)', 'Сапар қалай өтті (міндетті емес)', 'How the visit went (optional)')}
+        className="mx-4 block w-[calc(100%-32px)] resize-none rounded-2xl border border-transparent bg-white px-4 py-3 text-[15px] outline-none placeholder:text-muted focus:border-brand" />
+    </>
+  )
+}
+
 /** Finished visit: when, training score, order, agent's note. */
 function Summary({ r }: { r: Visit }) {
   const SM = useSM()
-  const v = SM.S.visits[r.id]
+  const v = recOf(r)
   const n = SM.D.trainSteps.length
   const order = v?.order && SM.order(v.order)
   const rows: [string, string][] = [
     [L('Обучение', 'Оқыту', 'Training'), `${SM.vSteps(r)}/${n}`],
+    ...(v?.gps != null ? [['GPS', `${v.gps} ${L('м от точки', 'м нүктеден', 'm from the outlet')}`] as [string, string]] : []),
     ...(v?.start ? [[L('Начат', 'Басталды', 'Started'), v.start] as [string, string]] : []),
     ...(v?.done ? [[L('Завершён', 'Аяқталды', 'Finished'), v.done] as [string, string]] : []),
     ...(order ? [[L('Заказ', 'Тапсырыс', 'Order'), `${order.id} · ${SM.money(order.total)}`] as [string, string]] : []),
@@ -300,7 +315,7 @@ function Summary({ r }: { r: Visit }) {
         <div className="mt-2 divide-y divide-line">
           {rows.map(([k, val]) => <div key={k} className="flex justify-between py-2 text-[14px]"><span className="text-muted">{k}</span><b className="font-medium">{val}</b></div>)}
         </div>
-        {r.note != null && <p className="mt-1 text-[14px] leading-snug text-ink/80">{SM.tx(r.note)}</p>}
+        {v?.note && <p className="mt-1 text-[14px] leading-snug text-ink/80">{v.note}</p>}
       </div>
     </>
   )

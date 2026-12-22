@@ -5,7 +5,7 @@ import { Icon } from '../ui/Icon'
 import { Logo } from '../ui/Brand'
 import { toast, Toaster } from '../ui/Toast'
 import { ShopApp } from '../apps/shop/ShopApp'
-import { HOME, role, setCourier, setRole, signedIn, type Role } from '../apps/agent/role'
+import { HOME, role, setAgentMe, setCourier, setRole, signedIn, type Role } from '../apps/agent/role'
 import { AgentApp } from '../apps/agent/AgentApp'
 import { AdminApp } from '../apps/admin/AdminApp'
 
@@ -93,13 +93,14 @@ function RoleSwitch() {
         </button>
       ))}
     </div>
-    {cur === 'courier' && (
-      <div className="-mt-2 flex rounded-[10px] bg-black/5 p-0.5">
-        {SM.couriers().filter((c: any) => !c.off).map((c: any) => (
-          <button key={c.id} type="button" aria-pressed={SM.courierMe() === c.id} onClick={() => { setCourier(c.id); if (signedIn()) nav(HOME.courier) }}
-            className={`rounded-lg px-3 py-1.5 text-[13px] font-medium ${SM.courierMe() === c.id ? on : off}`}>{SM.nm(c.name)}</button>
-        ))}
-      </div>
-    )}
+    <div className="-mt-2 flex rounded-[10px] bg-black/5 p-0.5">
+      {(cur === 'courier' ? SM.couriers() : SM.agents()).filter((p: any) => !p.off).map((p: any) => {
+        const me = p.id === (cur === 'courier' ? SM.courierMe() : SM.agentMe())
+        return (
+          <button key={p.id} type="button" aria-pressed={me} onClick={() => { if (cur === 'courier') setCourier(p.id); else setAgentMe(p.id); if (signedIn()) nav(HOME[cur]) }}
+            className={`rounded-lg px-3 py-1.5 text-[13px] font-medium ${me ? on : off}`}>{SM.nm(p.name)}</button>
+        )
+      })}
+    </div>
   </>)
 }

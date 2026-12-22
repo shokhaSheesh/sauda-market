@@ -26,7 +26,7 @@ const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.im
 const rnd = (seed: number) => () => ((seed = Math.imul(seed ^ (seed >>> 15), 2246822507) ^ Math.imul(seed ^ (seed >>> 13), 3266489909)) >>> 0) / 4294967296
 
 function seeded(p: any): Review[] {
-  const r = rnd(hash(p.id)), shops = SM.D.shops.filter((s: any) => !s.lead && s.id !== 's1')
+  const r = rnd(hash(p.id)), shops = SM.D.shops.filter((s: any) => !s.lead && s.id !== 's1' && s.since < '2026-10-15')
   const n = 4 + Math.floor(r() * 4), out: Review[] = []
   for (let i = 0; i < n; i++) {
     const [rating, t] = TEXTS[Math.floor(r() * TEXTS.length)], s = shops[Math.floor(r() * shops.length)]

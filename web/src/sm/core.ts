@@ -139,6 +139,14 @@ const defaults = () => ({
   trips: {},                // последний рейс машины: {vanId: {out, back}}
   fails: {},                // не доставлено: {orderId: {tm, why, next, by, courier, veh, out, items}} — apps/admin/delivery/deliveryData.ts
   clients: {},              // клиенты, изменённые в админке: {shopId: {name, …, limit, agent, blocked}} — apps/admin/clients/clientsData.ts
+  agents: {},               // агенты, изменённые или добавленные в админке: {id: агент} — apps/admin/agents/agentsData.ts
+  agMe: null,               // чей телефон в демо: агент
+  onbBy: {},                // кто подключил магазин: {shopId: agentId}
+  visitMoves: {},           // перенесённые визиты: {visitId: {date, time, by, tm}}
+  visitOff: {},             // отменённые визиты: {visitId: {by, tm}}
+  plans: {},                // план подключений: {'2026-12': {agentId: n}}
+  bonusRates: [],           // новые ставки бонуса: {from, onboard, first}
+  bonusPaid: {},            // выплаченные бонусы: {'2026-11:a1': {date, by}}
   couriers: {},             // доставщики, изменённые или добавленные в админке: {id: доставщик}
   role: 'owner',            // роль в админке: owner | store
   onb: {},                  // подключённые агентом магазины: {shopId: 'hh:mm'}

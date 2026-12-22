@@ -65,7 +65,7 @@ export function Orders() {
         <FilterSelect label={L('Район', 'Аудан', 'District')} value={get('district')} options={dirOptions('districts')} onPick={v => set({ district: v })} />
         <FilterSelect label={L('Оплата', 'Төлем', 'Payment')} value={get('pay')} options={pays} onPick={v => set({ pay: v })} />
         <FilterSelect label={L('Производитель', 'Өндіруші', 'Producer')} value={get('producer')} options={names(SM.D.factories)} onPick={v => set({ producer: v })} />
-        <FilterSelect label={L('Агент', 'Агент', 'Agent')} value={get('agent')} options={names(SM.D.agents)} onPick={v => set({ agent: v })} />
+        <FilterSelect label={L('Агент', 'Агент', 'Agent')} value={get('agent')} options={names(SM.agents())} onPick={v => set({ agent: v })} />
         <ClearFilters keys={FILTERS} />
       </div>
       <Table rows={rows} columns={columns} rowKey={o => o.id} to={o => `/admin/orders/${o.id}`} empty={L('Заказов не найдено', 'Тапсырыс табылмады', 'No orders found')} />

@@ -5,24 +5,14 @@ import { Icon } from '../../ui/Icon'
 import { monthTitle } from '../../ui/MonthCalendar'
 import { Sheet } from '../../ui/Sheet'
 import { ScreenHeader } from '../shop/ScreenHeader'
-import { BONUS, agentStats, bonusOf, pastMonths, type MonthResult } from './agentData'
+import { agentStats, bonusOf, paidOf, pastMonths, ranking, ratesOf, thisMonth, type MonthResult, type Rank, type Rates } from './agentData'
 import { myClients, stageOf, type Stage } from './clientData'
 import { initials } from './role'
-
-type Rank = { id: string; name: string; zone: string; n: number; place: number; me: boolean }
-
-/** Agents by shops activated this month. */
-function ranking(): Rank[] {
-  return (SM.D.agents as any[])
-    .map(a => ({ id: a.id, name: SM.nm(a.name), zone: SM.nm(a.zone), n: a.onboarded + (a.id === SM.D.agentMe ? Object.keys(SM.S.onb).length : 0), me: a.id === SM.D.agentMe, place: 0 }))
-    .sort((a, b) => b.n - a.n)
-    .map((a, i) => ({ ...a, place: i + 1 }))
-}
 
 /** /agent/plan: this month's bonus and what it is made of, the activation plan, clients that can still bring a bonus, the ranking, past months. */
 export function Plan({ onClients, onRating, onHistory }: { onClients: (stage: Stage) => void; onRating: () => void; onHistory: () => void }) {
   useSM()
-  const k = agentStats()
+  const k = agentStats(), rates = ratesOf(thisMonth())
   const left = Math.max(0, k.plan - k.onboarded)
   const [y, m] = SM.TODAY.split('-').map(Number)
   const daysLeft = new Date(y, m, 0, 12).getDate() - Number(SM.TODAY.slice(8))
@@ -33,8 +23,8 @@ export function Plan({ onClients, onRating, onHistory }: { onClients: (stage: St
   const lead = count('lead'), train = count('train')
   // same two lines as in the bonus above: a new client brings both, one waiting for a first order brings the second
   const chances = ([
-    ['lead', L('Подключить', 'Қосу', 'Activate'), lead, BONUS.onboard],
-    [train ? 'train' : 'lead', L('Первые заказы', 'Алғашқы тапсырыстар', 'First orders'), lead + train, BONUS.first],
+    ['lead', L('Подключить', 'Қосу', 'Activate'), lead, rates.onboard],
+    [train ? 'train' : 'lead', L('Первые заказы', 'Алғашқы тапсырыстар', 'First orders'), lead + train, rates.first],
   ] as [Stage, string, number, number][]).filter(c => c[2] > 0)
   const months = pastMonths()
 
@@ -51,7 +41,7 @@ export function Plan({ onClients, onRating, onHistory }: { onClients: (stage: St
         <div className="mx-4 mt-3 rounded-2xl bg-white p-4">
           <span className="text-[14px] text-muted">{L('Бонус', 'Бонус', 'Bonus')} · {month}</span>
           <b className="mt-0.5 block text-[32px] font-bold leading-tight tracking-[-0.8px]">{SM.money(k.bonus)}</b>
-          <div className="mt-3 border-t border-line"><Breakdown onboarded={k.onboarded} first={k.first} rates={BONUS} /></div>
+          <div className="mt-3 border-t border-line"><Breakdown onboarded={k.onboarded} first={k.first} rates={rates} /></div>
         </div>
 
         {/* plan */}
@@ -60,10 +50,10 @@ export function Plan({ onClients, onRating, onHistory }: { onClients: (stage: St
             <span className="text-[15px] font-semibold">{L('План подключений', 'Қосу жоспары', 'Activation plan')}</span>
             <span className="text-[15px]"><b className="font-bold">{k.onboarded}</b><span className="text-muted"> / {k.plan}</span></span>
           </div>
-          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-canvas"><i className={`block h-full rounded-full ${left ? 'bg-brand' : 'bg-[#16A34A]'}`} style={{ width: `${Math.min(100, k.onboarded / k.plan * 100)}%` }} /></div>
+          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-canvas"><i className={`block h-full rounded-full ${left ? 'bg-brand' : 'bg-[#16A34A]'}`} style={{ width: `${Math.min(100, k.plan ? k.onboarded / k.plan * 100 : 0)}%` }} /></div>
           <p className={`mt-2 text-[13px] ${left ? 'text-muted' : 'text-[#16A34A]'}`}>
             {left ? L(`Осталось ${left} · ещё ${daysLeft} дн.`, `${left} қалды · тағы ${daysLeft} күн`, `${left} to go · ${daysLeft} days left`)
-              : L('План выполнен', 'Жоспар орындалды', 'Plan completed')}
+              : !k.plan ? L('План не задан', 'Жоспар қойылмаған', 'No plan set') : L('План выполнен', 'Жоспар орындалды', 'Plan completed')}
           </p>
         </div>
 
@@ -100,7 +90,7 @@ export function PlanHistory({ onBack }: { onBack: () => void }) {
   const cells: [string, string][] = [
     [SM.money(months.reduce((t, m) => t + bonusOf(m), 0)), L('бонусы', 'бонустар', 'bonuses')],
     [String(months.reduce((t, m) => t + m.onboarded, 0)), L('подключено', 'қосылды', 'activated')],
-    [`${months.filter(m => m.onboarded >= m.plan).length}/${months.length}`, L('план выполнен', 'жоспар орындалды', 'plans met')],
+    [`${months.filter(m => m.plan > 0 && m.onboarded >= m.plan).length}/${months.length}`, L('план выполнен', 'жоспар орындалды', 'plans met')],
   ]
   return (
     <div className="flex flex-col bg-canvas">
@@ -123,7 +113,8 @@ export function PlanHistory({ onBack }: { onBack: () => void }) {
 /** Month · activated of plan · bonus. A tap opens the month's breakdown. */
 function MonthList({ list }: { list: MonthResult[] }) {
   const [open, setOpen] = useState<MonthResult | null>(null)
-  const met = (m: MonthResult) => m.onboarded >= m.plan
+  const paid = open && paidOf(open.ym, SM.agentMe())
+  const met = (m: MonthResult) => m.plan > 0 && m.onboarded >= m.plan
   return (
     <>
       <div className="mx-4 divide-y divide-line overflow-hidden rounded-2xl bg-white">
@@ -148,6 +139,7 @@ function MonthList({ list }: { list: MonthResult[] }) {
           <div className="space-y-2.5 border-t border-line pb-4 pt-3 text-[15px]">
             <div className="flex justify-between"><span className="text-muted">{L('План подключений', 'Қосу жоспары', 'Activation plan')}</span><b className={`font-medium ${met(open) ? 'text-[#16A34A]' : ''}`}>{open.onboarded} / {open.plan}</b></div>
             <div className="flex justify-between"><span className="text-muted">{L('Место в рейтинге', 'Рейтингтегі орын', 'Place in the ranking')}</span><b className="font-medium">{open.place}</b></div>
+            <div className="flex justify-between"><span className="text-muted">{L('Выплата', 'Төлем', 'Payout')}</span><b className={`font-medium ${paid ? 'text-[#16A34A]' : ''}`}>{paid ? `${L('Выплачен', 'Төленді', 'Paid')} ${SM.date(paid.date)}` : L('Не выплачен', 'Төленбеген', 'Not paid yet')}</b></div>
           </div>
         </Sheet>
       )}
@@ -156,7 +148,7 @@ function MonthList({ list }: { list: MonthResult[] }) {
 }
 
 /** What the bonus is made of: count × rate = sum. */
-function Breakdown({ onboarded, first, rates }: { onboarded: number; first: number; rates: typeof BONUS }) {
+function Breakdown({ onboarded, first, rates }: { onboarded: number; first: number; rates: Rates }) {
   const parts: [string, number, number][] = [
     [L('Подключения', 'Қосылғандар', 'Activations'), onboarded, rates.onboard],
     [L('Первые заказы', 'Алғашқы тапсырыстар', 'First orders'), first, rates.first],

@@ -1,9 +1,10 @@
 import { SM } from '../../sm'
 import { L } from '../../sm/useSM'
+import { ownerOf } from './clientData'
 
 /* Shop activation by the agent's QR, shared by the agent app (shows the QR) and the shop app (scans it). */
 
-export const qrSeed = (shopId: string) => `${SM.D.agentMe}-${shopId}`
+export const qrSeed = (shopId: string) => `${ownerOf(shopId)}-${shopId}`
 
 /** Remember whose QR is on the agent's screen, so the shop app's scanner "reads" the same shop. */
 export function presentQr(shopId: string) {
@@ -17,14 +18,14 @@ export const scannedShop = (): string => (SM.S.qrShop && SM.isLead(SM.S.qrShop) 
 /** The owner scanned the QR and activated. Ticks install + sign-in if a visit to this shop is running. */
 export function activateShop(shopId: string) {
   if (!SM.isLead(shopId)) return
-  const at = SM.now(), name = SM.shop(shopId).name
-  SM.S.onb[shopId] = at; SM.S.flags['e:onboard'] = Date.now(); SM.S.qrShop = null
+  const by = ownerOf(shopId), at = SM.now(), name = SM.shop(shopId).name
+  SM.S.onb[shopId] = at; SM.S.onbBy[shopId] = by; SM.S.flags['e:onboard'] = Date.now(); SM.S.qrShop = null
   for (const r of SM.routeAll()) {
     const v = SM.S.visits[r.id]
     if (r.shop === shopId && v && !v.done) tickSignup(v)
   }
   SM.sdPush(SM.TL(() => L('магазин активирован по QR', 'дүкен QR арқылы белсендірілді', 'shop activated by QR') + ' · ' + SM.nm(name)))
-  SM.log(SM.agent().name, SM.TL(() => L('активировал магазин по QR', 'дүкенді QR арқылы белсендірді', 'activated a shop by QR') + ' · ' + SM.nm(name)), 'qr')
+  SM.log(SM.agent(by).name, SM.TL(() => L('активировал магазин по QR', 'дүкенді QR арқылы белсендірді', 'activated a shop by QR') + ' · ' + SM.nm(name)), 'qr')
   SM.save()
 }
 

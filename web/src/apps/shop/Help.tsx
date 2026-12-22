@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { useSM, L } from '../../sm/useSM'
 import { Icon } from '../../ui/Icon'
 import { ScreenHeader } from './ScreenHeader'
+import { ownerOf } from '../agent/clientData'
 import { cartSummary } from './order'
 
 /** /shop/help: the shop's agent (call / WhatsApp) and short answers to common questions. */
 export function Help({ onBack }: { onBack: () => void }) {
   const SM = useSM()
-  const ag = SM.agent()
+  const ag = SM.agent(ownerOf(SM.D.me.shop))
   const [open, setOpen] = useState<number | null>(null)
   const digits = String(ag.phone).replace(/\D/g, '')
 

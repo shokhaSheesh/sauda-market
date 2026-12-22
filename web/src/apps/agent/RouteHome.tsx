@@ -4,7 +4,7 @@ import { Icon } from '../../ui/Icon'
 import { toast } from '../../ui/Toast'
 import { dayTitle, weekday } from '../../ui/MonthCalendar'
 import { StaffHeader } from './StaffHeader'
-import { dayVisits, vState, nextVisit, distanceTo, useStartVisit, GOAL, agentStats, type Visit } from './agentData'
+import { dayVisits, vState, nextVisit, distanceTo, useStartVisit, GOAL, agentStats, zoneOf, type Visit } from './agentData'
 import { VisitList } from './VisitList'
 
 /** Agent home: who + today's numbers, the next visit to go to, the week with each day's visits (?d=). Tapping a visit opens it. */
@@ -24,7 +24,7 @@ export function RouteHome({ onVisit, onProfile, onBell, onCalendar }: { onBell: 
 
   return (
     <div className="min-h-full bg-canvas pb-6">
-      <StaffHeader role="agent" sub={SM.nm(SM.agent().zone)} kpis={kpis} onProfile={onProfile} onBell={onBell} />
+      <StaffHeader role="agent" sub={zoneOf(SM.agent())} kpis={kpis} onProfile={onProfile} onBell={onBell} />
 
       <NextCard r={next} onOpen={onVisit} />
 

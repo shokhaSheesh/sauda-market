@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useParams } from 'react-router'
+import { Link, Navigate, useParams } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { dirLabel, dirOptions } from '../../../sm/directories'
 import { Dialog } from '../../../ui/Dialog'
@@ -9,7 +9,7 @@ import { areaOf } from '../../shop/storePoint'
 import { streetOf } from '../../shop/orderPoint'
 import { staffRole } from '../../shop/Staff'
 import { team } from '../../shop/team'
-import { canEdit, roleName, type AdminRole } from '../access'
+import { canEdit, canSee, roleName, type AdminRole } from '../access'
 import { digits, phoneInput } from '../delivery/deliveryData'
 import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
 import { savedToast } from '../ui/QtyInput'
@@ -108,7 +108,7 @@ function Details({ c, f, put, err, edit }: { c: Client; f: Form; put: (p: Partia
           </Card>
         )}
         <Card>
-          <Info k={L('Агент', 'Агент', 'Agent')}>{ownerName(c.id)}</Info>
+          <Info k={L('Агент', 'Агент', 'Agent')}>{canSee('agents') ? <Link to={`/admin/agents/${ownerOf(c.id)}`} className="text-brand hover:underline">{ownerName(c.id)}</Link> : ownerName(c.id)}</Info>
           <Info k={L('Подключён', 'Қосылған', 'Connected')}>{!lead && activatedAt(c.id, true)}</Info>
           <Info k={L('Подключил', 'Қосқан', 'Connected by')}>{connectedBy(c.id)}</Info>
           {!lead && <>
@@ -151,8 +151,8 @@ function AgentDialog({ c, onClose }: { c: Client; onClose: () => void }) {
   return (
     <Dialog title={L('Сменить агента', 'Агентті ауыстыру', 'Change agent')} onClose={onClose}
       footer={<><Btn onClick={onClose}>{L('Отмена', 'Болдырмау', 'Cancel')}</Btn><Btn look="primary" disabled={!to || to === now} onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn></>}>
-      <RadioList label={L('Агент', 'Агент', 'Agent')} value={to} onPick={setTo} items={SM.D.agents.map((a: any) => ({ id: a.id, title: SM.nm(a.name), sub: a.id === now ? L('сейчас', 'қазір', 'now') : undefined }))} />
-      <p className="mt-3 text-[13px] text-muted">{L('Клиент исчезнет у прежнего агента вместе с запланированными визитами.', 'Клиент бұрынғы агенттен жоспарланған сапарларымен бірге алынады.', 'The previous agent loses the client and the visits planned to it.')}</p>
+      <RadioList label={L('Агент', 'Агент', 'Agent')} value={to} onPick={setTo} items={SM.agents().filter((a: any) => !a.off).map((a: any) => ({ id: a.id, title: SM.nm(a.name), sub: a.id === now ? L('сейчас', 'қазір', 'now') : undefined }))} />
+      <p className="mt-3 text-[13px] text-muted">{L('Клиент и запланированные визиты перейдут к новому агенту.', 'Клиент пен жоспарланған сапарлар жаңа агентке өтеді.', 'The client and the planned visits go to the new agent.')}</p>
     </Dialog>
   )
 }

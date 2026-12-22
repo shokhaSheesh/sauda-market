@@ -1,3 +1,5 @@
+import { zoneOf } from '../../agent/agentData'
+import { ownerOf } from '../../agent/clientData'
 import { useState } from 'react'
 import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
@@ -12,7 +14,7 @@ const Row = ({ k, v }: { k: string; v: string }) => (
 /** "Shop found": details the agent entered, then activate. */
 export function ShopFound({ onBack, onActivate }: { onBack: () => void; onActivate: () => void }) {
   const [id] = useState(scannedShop) // the shop whose QR the agent is showing
-  const sh = SM.shop(id); const ag = SM.agent('a1')
+  const sh = SM.shop(id); const ag = SM.agent(ownerOf(id))
   const initials = ag.name.split(' ').map((x: string) => x[0]).join('')
   return (
     <div className="flex min-h-full flex-col bg-white px-5 pb-6 pt-[58px]">
@@ -32,7 +34,7 @@ export function ShopFound({ onBack, onActivate }: { onBack: () => void; onActiva
       </div>
       <div className="mt-3 flex items-center gap-3 rounded-2xl border border-line p-4">
         <span className="grid size-10 place-items-center rounded-xl bg-brand-050 text-sm font-bold text-brand">{initials}</span>
-        <div><b className="block text-sm">{SM.nm(ag.name)}</b><div className="text-xs text-muted">{L('Агент Sauda · подключил вас', 'Sauda агенті · сізді қосты', 'Sauda agent · onboarded you')} · {SM.nm(ag.zone)}</div></div>
+        <div><b className="block text-sm">{SM.nm(ag.name)}</b><div className="text-xs text-muted">{L('Агент Sauda · подключил вас', 'Sauda агенті · сізді қосты', 'Sauda agent · onboarded you')} · {zoneOf(ag)}</div></div>
       </div>
       <div className="mt-auto pt-6">
         <p className="mb-3 text-center text-[11.5px] text-muted">{L('Активируя, вы принимаете оферту Sauda и согласие на обработку данных', 'Белсендіре отырып, Sauda офертасын және деректерді өңдеуге келісімді қабылдайсыз', 'By activating, you accept the Sauda offer and data processing consent')}</p>

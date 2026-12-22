@@ -347,7 +347,10 @@ SM.cashOf = cid => Object.values(SM.settles()).filter(x => x.by === cid).reduce(
 SM.feeOf = o => Math.round((o.items || []).reduce((t, i) => { const f = SM.fac((SM.prod(i.pid) || {}).factory); return t + i.qty * i.price * (f ? f.cb || f.commission : 5) / 100; }, 0));
 
 /* ================= АГЕНТ SAUDA: визит → обучение → первый заказ; всё уходит в Sales Doctor ================= */
-SM.agent = id => SM.D.agents.find(a => a.id === (id || SM.D.agentMe));
+SM.agents = () => SM.D.agents.map(a => SM.S.agents[a.id] || a).concat(Object.values(SM.S.agents).filter(a => !SM.D.agents.some(x => x.id === a.id)));
+/* агент, у которого в руках телефон */
+SM.agentMe = () => { const on = SM.agents().filter(a => !a.off); return (on.find(a => a.id === SM.S.agMe) || on.find(a => a.id === SM.D.agentMe) || on[0] || SM.D.agents[0]).id; };
+SM.agent = id => SM.agents().find(a => a.id === (id || SM.agentMe()));
 SM.sdPush = t => { SM.S.sd.unshift({ tm: now(), t }); SM.S.sd = SM.S.sd.slice(0, 40); };
 SM.routeAll = () => SM.D.route.concat(SM.S.routeNew || []);
 SM.routeOf = vid => SM.routeAll().find(r => r.id === vid);
@@ -357,7 +360,7 @@ SM.isLead = id => { const s = SM.shop(id); return !!(s && s.lead && !SM.S.onb[id
 const ag = () => SM.agent().name;
 SM.visitStart = vid => {
   const r = SM.routeOf(vid); if (!r || SM.S.visits[vid]) return; const sh = SM.shop(r.shop);
-  SM.S.visits[vid] = { start: now(), steps: {} }; mark('vstart');
+  SM.S.visits[vid] = { start: now(), steps: {}, gps: 18, agent: SM.agentMe() }; mark('vstart');
   SM.sdPush(TL(() => `POST /visits/check-in · ${SM.nm(ag())} → ${SM.nm(sh.name)} · GPS 18 ${L('м от точки', 'м нүктеден', 'm from the outlet')}`));
   SM.log(ag(), TL(() => L('начал визит', 'сапарды бастады', 'started a visit') + ` · ${SM.nm(sh.name)}`), 'map');
   SM.save();
@@ -370,7 +373,7 @@ SM.visitStep = (vid, sid) => {
 SM.visitEnd = vid => {
   const r = SM.routeOf(vid), v = SM.S.visits[vid]; if (!r || !v || v.done) return; const sh = SM.shop(r.shop);
   v.done = now(); const n = Object.keys(v.steps).length, tot = SM.D.trainSteps.length;
-  if (sh.lead && v.steps.install && v.steps.login && !SM.S.onb[sh.id]) { SM.S.onb[sh.id] = now(); mark('onboard'); }
+  if (sh.lead && v.steps.install && v.steps.login && !SM.S.onb[sh.id]) { SM.S.onb[sh.id] = now(); SM.S.onbBy[sh.id] = SM.agentMe(); mark('onboard'); }
   mark('vdone');
   SM.sdPush(TL(() => `POST /visits/${vid} · ${SM.nm(sh.name)} · ${L('обучение', 'оқыту', 'training')} ${n}/${tot}${v.order ? ' · ' + L('заказ', 'тапсырыс', 'order') + ' ' + v.order : ''}`));
   SM.log(ag(), TL(() => L('завершил визит', 'сапарды аяқтады', 'finished a visit') + ` · ${SM.nm(sh.name)} · ${L('обучение', 'оқыту', 'training')} ${n}/${tot}` + (SM.S.onb[sh.id] === v.done ? ' · ' + L('магазин подключён', 'дүкен қосылды', 'shop onboarded') : '')), 'check-c');
@@ -378,7 +381,7 @@ SM.visitEnd = vid => {
   SM.save();
 };
 SM.agentOrder = (vid, items, pay) => {
-  const r = SM.routeOf(vid); if (!r) return null; const v = SM.S.visits[vid] || (SM.S.visits[vid] = { start: now(), steps: {} });
+  const r = SM.routeOf(vid); if (!r) return null; const v = SM.S.visits[vid] || (SM.S.visits[vid] = { start: now(), steps: {}, agent: SM.agentMe() });
   const [o] = SM.placeOrder(items.map(i => ({ pid: i.pid, dist: 'sm', qty: i.qty, src: 'rep' })), { shop: r.shop, pay: pay || 'now', src: 'rep' });
   v.order = o.id; v.steps.order = v.steps.order || now(); mark('vorder');
   SM.sdPush(TL(() => `POST /orders · ${L('заказ агента', 'агент тапсырысы', 'agent order')} ${o.id} · ${SM.money(o.total)} → 1С`));
@@ -388,7 +391,7 @@ SM.agentOrder = (vid, items, pay) => {
 SM.agentRegister = d => {
   const id = 's' + (17 + (SM.S.leadsNew || []).length);
   const sh = { id, name: d.name, legal: d.legal, bin: d.bin, type: d.type || 'shop', city: 'Алматы', area: d.area, district: d.addr, owner: d.owner, phone: d.phone,
-    pos: d.pos || null, since: null, limit: 400000, gmv: 0, orders: 0, last: null, channel: 'rep', score: 0, points: 1, lead: true, fresh: true };
+    pos: d.pos || null, since: null, limit: 400000, gmv: 0, orders: 0, last: null, channel: 'rep', score: 0, points: 1, lead: true, fresh: true, agent: SM.agentMe() };
   SM.S.leadsNew = (SM.S.leadsNew || []).concat(sh);
   mark('lead');
   SM.sdPush(TL(() => `POST /outlets · ${L('новая точка', 'жаңа нүкте', 'new outlet')} ${SM.nm(sh.name)} · ${L('БИН', 'БСН', 'BIN')} ${sh.bin}`));

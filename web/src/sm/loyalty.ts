@@ -25,7 +25,7 @@ SM.CB = { cap: 20 };   // кешбеком можно оплатить до 20% 
 
 /* закупки за месяц: стартовые + доставленные в демо */
 const VOL0 = { s1: 1850000 };
-SM.vol0 = sid => VOL0[sid] != null ? VOL0[sid] : Math.round((SM.shop(sid).gmv || 0) * 0.42 / 1000) * 1000;
+SM.vol0 = sid => VOL0[sid] != null ? VOL0[sid] : SM.shop(sid).vol != null ? SM.shop(sid).vol : Math.round((SM.shop(sid).gmv || 0) * 0.42 / 1000) * 1000;
 SM.vol90 = sid => SM.vol0(sid) + SM.S.orders.filter(o => o.shop === sid && o.status === 'delivered').reduce((t, o) => t + o.total, 0);
 const lvlByVol = v => SM.LEVELS.slice().reverse().find(lv => v >= lv.from) || SM.LEVELS[0];
 SM.level = sid => lvlByVol(SM.vol90(sid || ME()));

@@ -29,6 +29,12 @@ import { ReturnPage } from './returns/ReturnPage'
 import { ReturnItems } from './returns/ReturnItems'
 import { Clients } from './clients/Clients'
 import { ClientPage } from './clients/ClientPage'
+import { Agents } from './agents/Agents'
+import { AgentPage } from './agents/AgentPage'
+import { Visits } from './agents/Visits'
+import { VisitWeek } from './agents/VisitWeek'
+import { VisitPage } from './agents/VisitPage'
+import { Plans } from './agents/Plans'
 import { Cash } from './cash/Cash'
 import { CashHistory } from './cash/CashHistory'
 import { CashPage } from './cash/CashPage'
@@ -56,6 +62,9 @@ import { CashPage } from './cash/CashPage'
  *   /admin/deliveries, /:id   couriers' day; one courier's route
  *   /admin/couriers, /new, /:id  courier accounts
  *   /admin/clients, /:id?tab=  shops: details, orders, cashback, invoices, visits
+ *   /admin/agents, /new, /:id?tab=  agents: account, clients, visits, results by month
+ *   /admin/visits, /week, /:id  agents' visits: list, week board, one visit
+ *   /admin/plans?ym=          connection plan, bonus and payout by month
  *   /admin/returns, /:id      goods clients gave back; counting them
  *   /admin/returns/items      every returned product and its status
  *   /admin/cash, /:id         couriers' cash today; accepting it
@@ -96,6 +105,13 @@ export function AdminApp() {
           <Route path="returns/items" element={<Guard page="returns"><ReturnItems /></Guard>} />
           <Route path="clients" element={<Guard page="clients"><Clients /></Guard>} />
           <Route path="clients/:id" element={<Guard page="clients"><ClientPage /></Guard>} />
+          <Route path="agents" element={<Guard page="agents"><Agents /></Guard>} />
+          <Route path="agents/new" element={<Guard page="agents" edit><AgentPage /></Guard>} />
+          <Route path="agents/:id" element={<Guard page="agents" edit><AgentPage /></Guard>} />
+          <Route path="visits" element={<Guard page="visits"><Visits /></Guard>} />
+          <Route path="visits/week" element={<Guard page="visits"><VisitWeek /></Guard>} />
+          <Route path="visits/:id" element={<Guard page="visits"><VisitPage /></Guard>} />
+          <Route path="plans" element={<Guard page="plans"><Plans /></Guard>} />
           <Route path="returns/:id" element={<Guard page="returns"><ReturnPage /></Guard>} />
           <Route path="cash" element={<Guard page="cash"><Cash /></Guard>} />
           <Route path="cash/history" element={<Guard page="cash"><CashHistory /></Guard>} />
