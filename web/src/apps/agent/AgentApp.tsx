@@ -5,24 +5,27 @@ import { PhoneFrame } from '../../shell/PhoneFrame'
 import { Icon } from '../../ui/Icon'
 import { ScreenHeader } from '../shop/ScreenHeader'
 import { AgentTabBar, AGENT_TABS } from './AgentTabBar'
-import { AgentProfile } from './AgentProfile'
+import { AgentProfile, ProfileDetails } from './AgentProfile'
 import { RouteHome } from './RouteHome'
 import { VisitScreen } from './VisitScreen'
 import { Clients } from './Clients'
 import { ClientCard } from './ClientCard'
 import { ClientOrders } from './ClientOrders'
+import { Plan, PlanHistory, Rating } from './Plan'
+import { NotificationsView } from '../shop/Notifications'
+import { readStaff, staffNotifs } from './staffNotifs'
 import { ClientNew } from './ClientNew'
 import { VisitCalendar } from './VisitCalendar'
-import { HOME, role, setRole, signedIn, signIn, signOut, roleByPhone, demoPhones, type Role } from './role'
+import { HOME, role, signedIn, signIn, signOut, roleByPhone, demoPhones, type Role } from './role'
 import { StaffWelcome } from './login/StaffWelcome'
 import { PhoneNumber, fmtPhone } from '../shop/login/PhoneNumber'
 import { SmsCode } from '../shop/login/SmsCode'
 
 /* URL map of the agent + courier app (mounted at /agent). One app, the role picks the workspace:
  *   sign-in: /agent/welcome · /agent/login/phone · /agent/login/sms (no sign-up: the phone number decides the role)
- *   agent:   /agent (route) · /agent/clients · /agent/plan
+ *   agent:   /agent (route) · /agent/clients · /agent/plan · /agent/plan/rating · /agent/plan/history
  *   courier: /agent/courier (deliveries) · /agent/courier/van · /agent/courier/cash
- *   both:    /agent/profile (role switch in the demo)
+ *   both:    /agent/notifications · /agent/profile (the demo role switch is above the phone, in DemoShell) · /agent/profile/details
  *   visits:  /agent?d=YYYY-MM-DD (a day of this week) · /agent/calendar?d= (every visit)
  *   visit:   /agent/visit/:id (GPS → QR → training → first order → finish)
  *   clients: /agent/clients (?stage=lead|train|live&q=) · /agent/clients/new · /agent/clients/:id (?qr=1 opens the owner's QR) · /agent/clients/:id/orders
@@ -38,7 +41,6 @@ export function AgentApp() {
   const tabRole: Role = pathname.startsWith('/agent/courier') ? 'courier' : pathname === '/agent/profile' ? r : 'agent'
   const showTabs = AGENT_TABS[tabRole].some(t => t.path === pathname)
 
-  const switchRole = (next: Role) => { setRole(next); nav(HOME[next]) }
   const [phone, setPhone] = useState('')
   const enter = (as: Role) => { signIn(as); nav(HOME[as], { replace: true }) }
   const isLogin = /^\/agent\/(welcome|login)/.test(pathname)
@@ -63,7 +65,7 @@ export function AgentApp() {
         <div className="flex flex-1 flex-col [&>*]:flex-1">
           <Routes>
             {/* agent */}
-            <Route index element={r === 'courier' ? <Navigate to={HOME.courier} replace /> : <RouteHome onVisit={id => nav(`/agent/visit/${id}`)} onProfile={() => nav('/agent/profile')} onCalendar={() => nav('/agent/calendar')} />} />
+            <Route index element={r === 'courier' ? <Navigate to={HOME.courier} replace /> : <RouteHome onVisit={id => nav(`/agent/visit/${id}`)} onProfile={() => nav('/agent/profile')} onBell={() => nav('/agent/notifications')} onCalendar={() => nav('/agent/calendar')} />} />
             <Route path="calendar" element={<CalendarRoute />} />
             <Route path="visit/:id" element={<VisitRoute onDone={() => nav('/agent')} />} />
             <Route path="clients" element={<Clients onOpen={id => nav(`/agent/clients/${id}`)} onAdd={() => nav('/agent/clients/new')} />} />
@@ -71,13 +73,17 @@ export function AgentApp() {
             <Route path="clients/:id" element={<ClientRoute />} />
             <Route path="clients/:id/orders" element={<ClientOrdersRoute />} />
             <Route path="new" element={<Navigate to="/agent/clients/new" replace />} />
-            <Route path="plan" element={<Soon title={L('План и бонус', 'Жоспар және бонус', 'Plan & bonus')} />} />
+            <Route path="plan" element={<Plan onClients={s => nav(`/agent/clients?stage=${s}`)} onRating={() => nav('/agent/plan/rating')} onHistory={() => nav('/agent/plan/history')} />} />
+            <Route path="plan/history" element={<PlanHistoryRoute />} />
+            <Route path="plan/rating" element={<RatingRoute />} />
             {/* courier */}
             <Route path="courier" element={<Soon title={L('Доставки', 'Жеткізу', 'Deliveries')} />} />
             <Route path="courier/van" element={<Soon title={L('Машина', 'Көлік', 'Van')} />} />
             <Route path="courier/cash" element={<Soon title={L('Касса смены', 'Ауысым кассасы', 'Shift cash')} />} />
             {/* both */}
-            <Route path="profile" element={<AgentProfile onRole={switchRole} onSignOut={() => { signOut(); setPhone(''); nav('/agent/welcome', { replace: true }) }} />} />
+            <Route path="profile" element={<AgentProfile onDetails={() => nav('/agent/profile/details')} onSignOut={() => { signOut(); setPhone(''); nav('/agent/welcome', { replace: true }) }} />} />
+            <Route path="notifications" element={<StaffNotifications />} />
+            <Route path="profile/details" element={<ProfileDetailsRoute />} />
             <Route path="*" element={<Navigate to={HOME[r]} replace />} />
           </Routes>
         </div>
@@ -113,6 +119,28 @@ function useBack(fallback: string) {
   const nav = useNavigate()
   const { key } = useLocation()
   return () => (key === 'default' ? nav(fallback, { replace: true }) : nav(-1))
+}
+
+/** /agent/notifications (both roles) */
+function StaffNotifications() {
+  const nav = useNavigate()
+  const rows = staffNotifs()
+  return <NotificationsView rows={rows} onRead={id => readStaff([id])} onReadAll={() => readStaff(rows.map(n => n.id))} onBack={useBack(HOME[role()])} onGo={to => nav(`/agent/${to}`)} />
+}
+
+/** /agent/profile/details */
+function ProfileDetailsRoute() {
+  return <ProfileDetails onBack={useBack('/agent/profile')} />
+}
+
+/** /agent/plan/history */
+function PlanHistoryRoute() {
+  return <PlanHistory onBack={useBack('/agent/plan')} />
+}
+
+/** /agent/plan/rating */
+function RatingRoute() {
+  return <Rating onBack={useBack('/agent/plan')} />
 }
 
 /** /agent/calendar */

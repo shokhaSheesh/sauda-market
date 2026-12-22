@@ -5,6 +5,7 @@ import { Icon } from '../ui/Icon'
 import { Logo } from '../ui/Brand'
 import { toast, Toaster } from '../ui/Toast'
 import { ShopApp } from '../apps/shop/ShopApp'
+import { HOME, role, setRole, signedIn, type Role } from '../apps/agent/role'
 import { AgentApp } from '../apps/agent/AgentApp'
 
 type AppId = 'shop' | 'agent' | 'admin'
@@ -61,12 +62,33 @@ export function DemoShell() {
         <Routes>
           <Route path="/" element={<Navigate to="/shop/welcome" replace />} />
           <Route path="/shop/*" element={<ShopApp key={resetKey} />} />
-          <Route path="/agent/*" element={<AgentApp key={resetKey} />} />
+          <Route path="/agent/*" element={<div className="flex flex-col items-center gap-5"><RoleSwitch /><AgentApp key={resetKey} /></div>} />
           <Route path="/admin/*" element={<NotYet />} />
           <Route path="*" element={<Navigate to="/shop/welcome" replace />} />
         </Routes>
       </main>
       <Toaster />
+    </div>
+  )
+}
+
+/** Demo only: one staff app, two roles. In real life the phone number decides the role. */
+function RoleSwitch() {
+  const nav = useNavigate()
+  const { pathname } = useLocation()
+  const cur: Role = pathname.startsWith('/agent/courier') ? 'courier' : role()
+  const roles: [Role, string, string][] = [
+    ['agent', 'users', L('Агент', 'Агент', 'Agent')],
+    ['courier', 'truck', L('Доставщик', 'Курьер', 'Courier')],
+  ]
+  return (
+    <div className="flex rounded-[10px] bg-black/5 p-0.5">
+      {roles.map(([id, icon, label]) => (
+        <button key={id} type="button" aria-pressed={cur === id} onClick={() => { setRole(id); if (signedIn()) nav(HOME[id]) }}
+          className={`flex items-center gap-2 rounded-lg px-4 py-1.5 text-[13px] font-semibold ${cur === id ? 'bg-white shadow-sm' : 'text-ink/70 hover:text-ink'}`}>
+          <Icon name={icon} size={16} className="text-muted" />{label}
+        </button>
+      ))}
     </div>
   )
 }

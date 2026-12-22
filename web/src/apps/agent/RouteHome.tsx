@@ -3,14 +3,13 @@ import { useSM, L } from '../../sm/useSM'
 import { Icon } from '../../ui/Icon'
 import { toast } from '../../ui/Toast'
 import { dayTitle, weekday } from '../../ui/MonthCalendar'
-import { me, initials } from './role'
+import { StaffHeader } from './StaffHeader'
 import { dayVisits, vState, nextVisit, distanceTo, useStartVisit, GOAL, agentStats, type Visit } from './agentData'
 import { VisitList } from './VisitList'
 
 /** Agent home: who + today's numbers, the next visit to go to, the week with each day's visits (?d=). Tapping a visit opens it. */
-export function RouteHome({ onVisit, onProfile, onCalendar }: { onVisit: (id: string) => void; onProfile: () => void; onCalendar: () => void }) {
+export function RouteHome({ onVisit, onProfile, onBell, onCalendar }: { onBell: () => void; onVisit: (id: string) => void; onProfile: () => void; onCalendar: () => void }) {
   const SM = useSM()
-  const p = me('agent')
   const k = agentStats()
   const [params, setParams] = useSearchParams()
   const day = params.get('d') ?? SM.TODAY
@@ -25,31 +24,7 @@ export function RouteHome({ onVisit, onProfile, onCalendar }: { onVisit: (id: st
 
   return (
     <div className="min-h-full bg-canvas pb-6">
-      {/* who + notifications + today's numbers */}
-      <div className="rounded-b-[22px] bg-white pb-4 pt-[54px]">
-        <div className="flex items-center gap-3 px-4 pt-2">
-          <button type="button" onClick={onProfile} aria-label={L('Профиль', 'Профиль', 'Profile')}
-            className="grid size-10 shrink-0 place-items-center rounded-full bg-brand/10 text-[14px] font-bold text-brand">{initials(p.name)}</button>
-          <div className="min-w-0 flex-1">
-            <b className="block truncate text-[17px] font-semibold">{p.name}</b>
-            <span className="block truncate text-[13px] text-muted">{SM.nm(SM.agent().zone)}</span>
-          </div>
-          <button type="button" aria-label={L('Уведомления', 'Хабарламалар', 'Notifications')}
-            onClick={() => toast(L('2 новых: руководитель добавил визит, склад загрузил машину', '2 жаңа: басшы сапар қосты, қойма көлікті тиеді', '2 new: your manager added a visit, the warehouse loaded the van'))}
-            className="relative grid size-10 place-items-center rounded-full hover:bg-canvas">
-            <Icon name="bell" size={22} />
-            <span className="absolute right-2 top-2 size-2 rounded-full bg-[#FF3B30] ring-2 ring-white" />
-          </button>
-        </div>
-        <div className="mx-4 mt-4 grid grid-cols-3 divide-x divide-line rounded-2xl bg-canvas py-3">
-          {kpis.map(([v, label]) => (
-            <div key={label} className="px-3 text-center">
-              <b className="block text-[19px] font-bold leading-tight tracking-[-0.3px]">{v}</b>
-              <span className="mt-0.5 block text-[12px] leading-tight text-muted">{label}</span>
-            </div>
-          ))}
-        </div>
-      </div>
+      <StaffHeader role="agent" sub={SM.nm(SM.agent().zone)} kpis={kpis} onProfile={onProfile} onBell={onBell} />
 
       <NextCard r={next} onOpen={onVisit} />
 

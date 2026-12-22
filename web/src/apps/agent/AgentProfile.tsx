@@ -2,73 +2,63 @@ import { useState } from 'react'
 import { useSM, L } from '../../sm/useSM'
 import { Icon } from '../../ui/Icon'
 import { Sheet } from '../../ui/Sheet'
-import { toast } from '../../ui/Toast'
 import { Button } from '../../ui/Button'
 import { ScreenHeader } from '../shop/ScreenHeader'
-import { me, initials, role, type Role } from './role'
+import { MANAGER, SUPPORT, initials, me, role, vehicle } from './role'
 
 const LANGS = [['ru', 'Русский'], ['kk', 'Қазақша'], ['en', 'English']] as const
+const tel = (phone: string) => 'tel:' + phone.replace(/[^+\d]/g, '')
 
-/** Profile (both roles): person card, role switch (demo), settings, sign out. */
-export function AgentProfile({ onRole, onSignOut }: { onRole: (r: Role) => void; onSignOut: () => void }) {
+/** Profile (both roles): person → own details, who to call, language, sign out. The role comes from the account (the demo switches it above the phone). */
+export function AgentProfile({ onDetails, onSignOut }: { onDetails: () => void; onSignOut: () => void }) {
   const SM = useSM()
   const [langOpen, setLangOpen] = useState(false)
   const [askOut, setAskOut] = useState(false)
   const r = role()
   const p = me(r)
-  const roles: [Role, string, string][] = [
-    ['agent', 'users', L('Агент', 'Агент', 'Agent')],
-    ['courier', 'truck', L('Доставщик', 'Курьер', 'Courier')],
-  ]
-  const rows: [string, string, string, () => void][] = [
-    ...(r === 'courier' ? [['scan', L('Планшет для приёмки', 'Қабылдау планшеті', 'Check-in tablet'), L('подключён', 'қосылған', 'connected'),
-      () => toast(L('Планшет подключён: подпись и оплата', 'Планшет қосылған: қолтаңба және төлем', 'Tablet connected: signature and payment'))]] as [string, string, string, () => void][] : []),
-    ['globe', L('Язык', 'Тіл', 'Language'), LANGS.find(l => l[0] === SM.lang)?.[1] ?? '', () => setLangOpen(true)],
-    ['phone', L('Поддержка Sauda', 'Sauda қолдауы', 'Sauda support'), '+7 727 355 00 00', () => { location.href = 'tel:+77273550000' }],
+  const calls: [string, string, string, string][] = [
+    ['user', L('Руководитель', 'Басшы', 'Manager'), SM.nm(MANAGER.name), MANAGER.phone],
+    ['chat', L('Поддержка Sauda', 'Sauda қолдауы', 'Sauda support'), SUPPORT, SUPPORT],
   ]
 
   return (
     <div className="min-h-full bg-canvas pb-8">
       <ScreenHeader title={L('Профиль', 'Профиль', 'Profile')} />
 
-      {/* person */}
-      <div className="flex items-center gap-3 bg-white px-4 pb-5 pt-2">
+      <button type="button" onClick={onDetails} className="flex w-full items-center gap-3 rounded-b-[22px] bg-white px-4 pb-5 pt-2 text-left">
         <span className="grid size-14 shrink-0 place-items-center rounded-full bg-brand/10 text-[18px] font-bold text-brand">{initials(p.name)}</span>
-        <div className="min-w-0">
-          <b className="block truncate text-[17px] font-semibold">{p.name}</b>
+        <span className="min-w-0 flex-1">
+          <b className="block truncate text-[18px] font-semibold">{p.name}</b>
           <span className="block truncate text-[13px] text-muted">{p.sub}</span>
-          <span className="block truncate text-[13px] text-muted">{p.phone}</span>
-        </div>
-      </div>
+        </span>
+        <Icon name="chev-r" size={18} className="shrink-0 text-muted" />
+      </button>
 
-      {/* role (demo: after sign-in the role comes from the account) */}
-      <h3 className="px-4 pb-2 pt-5 text-[13px] font-semibold uppercase tracking-wide text-muted">{L('Роль', 'Рөл', 'Role')}</h3>
-      <div className="mx-4 rounded-2xl bg-white p-1.5">
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-canvas p-1">
-          {roles.map(([id, ic, label]) => (
-            <button key={id} type="button" onClick={() => id !== r && onRole(id)} aria-pressed={id === r}
-              className={`flex h-10 items-center justify-center gap-2 rounded-[10px] text-[15px] font-semibold transition-colors ${id === r ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>
-              <Icon name={ic} size={17} />{label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <p className="px-4 pt-2 text-[13px] text-muted">{L('В демо роль переключается здесь.', 'Демода рөл осы жерде ауысады.', 'In the demo the role is switched here.')}</p>
-
-      {/* settings */}
-      <div className="mx-4 mt-4 overflow-hidden rounded-2xl bg-white">
-        {rows.map(([ic, label, value, onClick], i) => (
-          <button key={ic} type="button" onClick={onClick} className={`flex w-full items-center gap-3 px-4 py-3.5 text-left ${i ? 'border-t border-line' : ''}`}>
-            <Icon name={ic} size={20} className="text-muted" />
-            <span className="flex-1 text-[15px]">{label}</span>
-            <span className="truncate text-[14px] text-muted">{value}</span>
-            <Icon name="chev-r" size={18} className="shrink-0 text-muted" />
-          </button>
+      {/* who to call */}
+      <div className="mx-4 mt-4 divide-y divide-line overflow-hidden rounded-2xl bg-white">
+        {calls.map(([ic, label, value, phone]) => (
+          <a key={label} href={tel(phone)} className="flex items-center gap-3 px-4 py-3 hover:bg-canvas/60">
+            <Icon name={ic} size={21} className="shrink-0 text-muted" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px]">{label}</span>
+              <span className="block truncate text-[13px] text-muted">{value}</span>
+            </span>
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-050 text-brand"><Icon name="phone" size={17} /></span>
+          </a>
         ))}
       </div>
 
+      <div className="mx-4 mt-3 overflow-hidden rounded-2xl bg-white">
+        <button type="button" onClick={() => setLangOpen(true)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-canvas/60">
+          <Icon name="globe" size={21} className="shrink-0 text-muted" />
+          <span className="flex-1 text-[15px]">{L('Язык', 'Тіл', 'Language')}</span>
+          <span className="text-[14px] text-muted">{LANGS.find(l => l[0] === SM.lang)?.[1]}</span>
+          <Icon name="chev-r" size={18} className="shrink-0 text-muted" />
+        </button>
+      </div>
+
       <button type="button" onClick={() => setAskOut(true)}
-        className="mx-4 mt-4 w-[calc(100%-2rem)] rounded-2xl bg-white py-3.5 text-[15px] font-semibold text-[#FF3B30]">
+        className="mx-4 mt-3 w-[calc(100%-2rem)] rounded-2xl bg-white py-3.5 text-[15px] font-semibold text-[#FF3B30]">
         {L('Выйти', 'Шығу', 'Sign out')}
       </button>
 
@@ -84,19 +74,51 @@ export function AgentProfile({ onRole, onSignOut }: { onRole: (r: Role) => void;
 
       {langOpen && (
         <Sheet title={L('Язык', 'Тіл', 'Language')} onClose={() => setLangOpen(false)}>
-          <div className="overflow-hidden rounded-2xl bg-canvas">
-            {LANGS.map(([id, name], i) => (
+          <div className="divide-y divide-line pb-3">
+            {LANGS.map(([id, name]) => (
               <button key={id} type="button" onClick={() => { SM.setLang(id); setLangOpen(false) }}
-                className={`flex w-full items-center px-4 py-3.5 text-left text-[15px] ${i ? 'border-t border-line' : ''}`}>
+                className={`flex h-[52px] w-full items-center text-left text-[16px] ${SM.lang === id ? 'font-semibold text-brand' : ''}`}>
                 <span className="flex-1">{name}</span>
-                <span className={`grid size-[22px] place-items-center rounded-full border-2 ${SM.lang === id ? 'border-brand' : 'border-line'}`}>
-                  {SM.lang === id && <i className="size-3 rounded-full bg-brand" />}
-                </span>
+                {SM.lang === id && <Icon name="check" size={19} stroke={2.4} />}
               </button>
             ))}
           </div>
         </Sheet>
       )}
+    </div>
+  )
+}
+
+/** /agent/profile/details: what the office has on file. Read-only: staff accounts are managed in the admin panel. */
+export function ProfileDetails({ onBack }: { onBack: () => void }) {
+  const SM = useSM()
+  const r = role()
+  const p = me(r)
+  const a = SM.agent()
+  const rows: [string, string][] = [
+    [L('Имя', 'Аты-жөні', 'Name'), p.name],
+    [L('Телефон', 'Телефон', 'Phone'), p.phone],
+    [L('Должность', 'Лауазымы', 'Position'), r === 'agent' ? L('Агент', 'Агент', 'Agent') : L('Доставщик', 'Курьер', 'Courier')],
+    ...(r === 'agent' ? [
+      [L('Город', 'Қала', 'City'), SM.nm(a.city)],
+      [L('Зона', 'Аймақ', 'Area'), SM.nm(a.zone)],
+      [L('Работает с', 'Жұмыс бастады', 'Since'), SM.date(a.since, true)],
+    ] : [
+      [L('Машина', 'Көлік', 'Van'), vehicle().model],
+      [L('Госномер', 'Мемлекеттік нөмір', 'Plate'), vehicle().plate],
+    ]) as [string, string][],
+  ]
+  return (
+    <div className="flex flex-col bg-canvas">
+      <ScreenHeader title={L('Мои данные', 'Менің деректерім', 'My details')} onBack={onBack} />
+      <div className="flex-1 pb-8 pt-3">
+        <div className="mx-4 divide-y divide-line rounded-2xl bg-white px-4 py-1">
+          {rows.map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-4 py-3 text-[15px]"><span className="shrink-0 text-muted">{k}</span><b className="text-right font-medium">{v}</b></div>
+          ))}
+        </div>
+        <p className="px-4 pt-2.5 text-[13px] text-muted">{L('Изменить данные может руководитель', 'Деректерді басшы өзгерте алады', 'Your manager can change these')}</p>
+      </div>
     </div>
   )
 }

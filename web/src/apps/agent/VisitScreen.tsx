@@ -221,7 +221,7 @@ function FirstOrder({ r }: { r: Visit }) {
 
   if (placed) return (
     <>
-      <Title>{L('Первый заказ', 'Алғашқы тапсырыс', 'First order')}</Title>
+      <Title>{sh.lead ? L('Первый заказ', 'Алғашқы тапсырыс', 'First order') : L('Заказ', 'Тапсырыс', 'Order')}</Title>
       <div className="mx-4 flex items-center gap-3 rounded-2xl bg-white p-4">
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#16A34A]/10 text-[#16A34A]"><Icon name="receipt" size={19} /></span>
         <div className="min-w-0 flex-1">
@@ -248,7 +248,7 @@ function FirstOrder({ r }: { r: Visit }) {
 
   return (
     <>
-      <Title>{L('Первый заказ за клиента', 'Клиент атынан алғашқы тапсырыс', 'First order for the client')}</Title>
+      <Title>{sh.lead ? L('Первый заказ за клиента', 'Клиент атынан алғашқы тапсырыс', 'First order for the client') : L('Заказ за клиента', 'Клиент атынан тапсырыс', 'Order for the client')}</Title>
       <div className="mx-4 rounded-2xl bg-white px-4 pb-4">
         {lines.map(({ pid, p, of, q }) => (
           <div key={pid} className="flex items-center gap-3 border-b border-line py-3">

@@ -17,7 +17,15 @@ function ReadAllIcon() {
  *  Tapping a row marks it read and opens it; the double-check in the header reads everything. */
 export function Notifications({ onBack, onGo }: { onBack: () => void; onGo: (to: string) => void }) {
   useSM()
-  const rows = notifs()
+  return <NotificationsView rows={notifs()} onRead={markRead} onReadAll={markAllRead} onBack={onBack} onGo={onGo} />
+}
+
+export type Notif = { id: string; day: number; tm: string; t: string; d: string; to?: string; u: boolean }
+
+/** The list itself, shared with the agent/courier app. */
+export function NotificationsView({ rows, onRead, onReadAll, onBack, onGo }: {
+  rows: Notif[]; onRead: (id: string) => void; onReadAll: () => void; onBack: () => void; onGo: (to: string) => void
+}) {
   const unread = rows.filter(n => n.u).length
   const groups = ([
     [0, L('Сегодня', 'Бүгін', 'Today')],
@@ -29,7 +37,7 @@ export function Notifications({ onBack, onGo }: { onBack: () => void; onGo: (to:
     <div className="flex min-h-full flex-col bg-canvas pb-8">
       <ScreenHeader title={L('Уведомления', 'Хабарламалар', 'Notifications')} onBack={onBack}
         right={unread > 0 && (
-          <button onClick={() => { markAllRead(); toast(L('Все прочитаны', 'Барлығы оқылды', 'All read')) }}
+          <button onClick={() => { onReadAll(); toast(L('Все прочитаны', 'Барлығы оқылды', 'All read')) }}
             aria-label={L('Прочитать все', 'Барлығын оқу', 'Mark all read')}
             className="grid size-9 place-items-center rounded-full text-brand hover:bg-canvas"><ReadAllIcon /></button>
         )} />
@@ -41,7 +49,7 @@ export function Notifications({ onBack, onGo }: { onBack: () => void; onGo: (to:
           <h3 className="mx-4 mb-2 mt-5 text-[13px] font-semibold uppercase tracking-wide text-muted">{g.title}</h3>
           <div className="mx-4 overflow-hidden rounded-2xl bg-white">
             {g.items.map((n, i) => (
-              <button key={n.id} onClick={() => { if (n.u) markRead(n.id); if (n.to) onGo(n.to) }}
+              <button key={n.id} onClick={() => { if (n.u) onRead(n.id); if (n.to) onGo(n.to) }}
                 className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors ${n.u ? 'bg-brand-050/60' : ''} ${i ? 'border-t border-line' : ''}`}>
                 <span className="min-w-0 flex-1">
                   <b className={`block text-[15px] leading-snug ${n.u ? 'font-semibold' : 'font-medium'}`}>{n.t}</b>

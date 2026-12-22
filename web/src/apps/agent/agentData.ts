@@ -59,9 +59,18 @@ export function agentStats() {
   const rs = route()
   const visitsDone = rs.filter(r => vState(r) === 'done').length
   const onboarded = a.onboarded + Object.keys(SM.S.onb).length
-  const first = a.first + Object.values(SM.S.visits as Record<string, { order?: string }>).filter(v => v.order).length
+  // only a newly activated shop's order counts as a first order, once per shop
+  const first = a.first + new Set(visits().filter(r => SM.S.visits[r.id]?.order && SM.S.onb[r.shop]).map(r => r.shop)).size
   return { visitsDone, visits: rs.length, onboarded, plan: a.plan as number, first, bonus: onboarded * BONUS.onboard + first * BONUS.first }
 }
+
+/** Finished months of this agent, newest first (demo). Rates are stored per month: a later change must not rewrite past pay. */
+export type MonthResult = { ym: string; onboarded: number; plan: number; first: number; place: number; rates: typeof BONUS }
+export const pastMonths = (): MonthResult[] => ([
+  ['2026-11', 41, 40, 36, 1], ['2026-10', 38, 40, 33, 2], ['2026-09', 35, 35, 29, 2],
+  ['2026-08', 31, 35, 24, 3], ['2026-07', 24, 30, 19, 4], ['2026-06', 14, 20, 9, 5],
+] as [string, number, number, number, number][]).map(([ym, onboarded, plan, first, place]) => ({ ym, onboarded, plan, first, place, rates: BONUS }))
+export const bonusOf = (m: { onboarded: number; first: number; rates: typeof BONUS }) => m.onboarded * m.rates.onboard + m.first * m.rates.first
 
 /** The visit to do now: the one in progress, else the first not finished. */
 export const nextVisit = (): Visit | undefined => {

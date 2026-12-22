@@ -374,7 +374,7 @@ SM.D.pays = {
     }
     const total = items.reduce((s, x) => s + x.qty * x.price, 0);
     const daysAgo = Math.floor(i / 3);
-    const d = new Date('2026-12-16T00:00:00'); d.setDate(d.getDate() - daysAgo);
+    const d = new Date('2026-12-16T12:00:00Z'); d.setUTCDate(d.getUTCDate() - daysAgo);
     const hh = 8 + Math.floor(rnd() * 10), mm = Math.floor(rnd() * 60);
     let status = daysAgo === 0 ? pick(['new','erp','picking','new']) : daysAgo === 1 ? pick(['shipping','picking','delivered']) : pick(stList.filter(s => s !== 'new'));
     const shop = i < 6 && i % 2 === 0 ? 's1' : pick(shopIds);

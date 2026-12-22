@@ -23,6 +23,10 @@ export function me(r: Role = role()) {
   return { name: SM.nm(c.name) as string, sub: `${L('Доставщик', 'Курьер', 'Courier')} · ${v.plate} · ${v.model}`, phone: c.phone as string }
 }
 
+/** Who staff call (demo; set in the admin panel later). */
+export const MANAGER = { name: 'Асхат Тлеубаев', phone: '+7 701 330 45 60' }
+export const SUPPORT = '+7 727 355 00 00'
+
 export const initials = (name: string) => name.split(' ').map(x => x[0]).join('').slice(0, 2)
 
 /* ---- sign-in: staff accounts are created by the office, so there is no sign-up — phone + SMS only ---- */
