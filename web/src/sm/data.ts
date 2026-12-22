@@ -464,9 +464,20 @@ SM.D.distsExtra = [
     { id: 'v2', shop: 's15', time: '11:00', goal: 'onboard', st: 'plan' },
     { id: 'v3', shop: 's1',  time: '12:30', goal: 'train', st: 'plan' },
     { id: 'v4', shop: 's16', time: '14:00', goal: 'onboard', st: 'plan' },
-    { id: 'v5', shop: 's7',  time: '15:30', goal: 'revisit', st: 'plan' },
+    { id: 'v5', shop: 's2',  time: '15:30', goal: 'revisit', st: 'plan' },
     { id: 'v6', shop: 's5',  time: '17:00', goal: 'revisit', st: 'plan' }
   ];
+  /* визиты других дней: без date — сегодня */
+  const inv = n => ({ ru: 'Помогли с заказом на ' + n + ' ₸', kk: n + ' ₸ тапсырысқа көмектестік', en: 'Helped with an order for ₸' + n });
+  SM.D.route.push(
+    { id: 'p1', shop: 's2', date: '2026-12-14', time: '11:30', goal: 'revisit', st: 'done', note: inv('312 000') },
+    { id: 'p2', shop: 's5', date: '2026-12-15', time: '10:00', goal: 'revisit', st: 'done', note: inv('296 000') },
+    { id: 'p3', shop: 's1', date: '2026-12-15', time: '14:30', goal: 'revisit', st: 'done', note: inv('540 000') },
+    { id: 'f1', shop: 's9', date: '2026-12-17', time: '10:00', goal: 'revisit', st: 'plan' },
+    { id: 'f2', shop: 's5', date: '2026-12-17', time: '15:00', goal: 'train', st: 'plan' },
+    { id: 'f3', shop: 's1', date: '2026-12-18', time: '11:00', goal: 'revisit', st: 'plan' },
+    { id: 'f4', shop: 's2', date: '2026-12-21', time: '12:00', goal: 'revisit', st: 'plan' }
+  );
   /* чек-лист обучения магазина — одинаковый для всех агентов */
   SM.D.trainSteps = [
     { id: 'install', ic: 'phone',   t: { ru: 'Установить приложение Sauda', kk: 'Sauda қосымшасын орнату', en: 'Install the Sauda app' }, d: { ru: 'Ссылка в WhatsApp или QR-код', kk: 'WhatsApp сілтемесі не QR-код', en: 'WhatsApp link or QR code' } },
@@ -517,7 +528,7 @@ SM.D.distsExtra = [
   const AL = { s6: 'ул. Кабанбай батыра, 40', s8: 'мкр. Шугыла, 9', s10: 'ул. Рыскулова, 21', s13: 'мкр. Айнабулак-3, 50', s14: 'пр. Аль-Фараби, 55/2' };
   D.shops.forEach(s => { if (AL[s.id]) { s.city = 'Алматы'; s.district = AL[s.id]; } });
   D.vehOf = { s1: 'v2', s2: 'v1', s3: 'v1', s4: 'v1', s5: 'v3', s6: 'v3', s7: 'v1', s8: 'v2', s9: 'v1', s10: 'v4', s11: 'v3', s12: 'v4', s13: 'v4', s14: 'v1', s15: 'v1', s16: 'v1' };
-  D.activatedBy = { s1: { agent: 'a1', date: '2026-09-12' }, s5: { agent: 'a1', date: '2026-10-03' }, s9: { agent: 'a1', date: '2026-12-18' }, s7: { agent: 'a2', date: '2026-11-21' } };
+  D.activatedBy = { s1: { agent: 'a1', date: '2026-09-12' }, s5: { agent: 'a1', date: '2026-10-03' }, s9: { agent: 'a1', date: '2026-12-15' }, s2: { agent: 'a1', date: '2026-10-21' }, s7: { agent: 'a2', date: '2026-11-21' } };
   /* старые заказы — под новые способы оплаты и минимальный заказ */
   const PMAP = { delay14: 'transfer', delay30: 'card', consign: 'qr', now: 'now', kaspi: 'kaspi' };
   D.orders.forEach(o => {

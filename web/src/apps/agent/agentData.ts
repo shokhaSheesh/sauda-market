@@ -2,11 +2,39 @@ import { SM } from '../../sm'
 import { useState } from 'react'
 import { L } from '../../sm/useSM'
 import { toast } from '../../ui/Toast'
+import { tickSignup } from './activation'
 
-export type Visit = { id: string; shop: string; time: string; goal: 'onboard' | 'train' | 'revisit'; st: string; added?: boolean; note?: unknown }
+export type Visit = { id: string; shop: string; date: string; time: string; goal: 'onboard' | 'train' | 'revisit'; st: string; added?: boolean; note?: unknown }
 export type VState = 'plan' | 'work' | 'done'
 
-export const route = (): Visit[] => SM.routeAll()
+/** Every visit, past and planned, by date and time. A visit without a date is today's; moved ones use their new slot. */
+export const visits = (): Visit[] => SM.routeAll()
+  .map((r: any) => ({ ...r, date: r.date ?? SM.TODAY, ...(SM.S.visitMoves || {})[r.id] }))
+  .sort((a: Visit, b: Visit) => (a.date + a.time).localeCompare(b.date + b.time))
+export const dayVisits = (date: string): Visit[] => visits().filter(r => r.date === date)
+export const visitById = (id: string): Visit | undefined => visits().find(r => r.id === id)
+/** Today's route. */
+export const route = (): Visit[] => dayVisits(SM.TODAY)
+
+/** Half-hour slots of a day, 09:00–20:00; free = in the future (the demo clock says 9:41) and not taken by another visit. */
+export function daySlots(date: string, except?: string): { time: string; free: boolean }[] {
+  const taken = new Set(dayVisits(date).filter(r => r.id !== except).map(r => r.time))
+  return Array.from({ length: 23 }, (_, i) => `${String(9 + (i >> 1)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
+    .map(time => ({ time, free: !taken.has(time) && (date > SM.TODAY || time > '09:41') }))
+}
+/** «сегодня, 11:00» / «18 дек, 11:00» */
+export const whenOf = (r: Visit) => `${r.date === SM.TODAY ? L('сегодня', 'бүгін', 'today') : SM.date(r.date)}, ${r.time}`
+
+export function moveVisit(id: string, date: string, time: string) {
+  SM.S.visitMoves = { ...(SM.S.visitMoves || {}), [id]: { date, time } }
+  SM.save()
+}
+/** Only visits the agent planned can be cancelled; the manager's can only be moved. */
+export function cancelVisit(id: string) {
+  SM.S.routeNew = (SM.S.routeNew || []).filter((r: any) => r.id !== id)
+  SM.save()
+}
+
 export const vState = (r: Visit): VState => SM.vState(r)
 
 export const GOAL: Record<Visit['goal'], () => string> = {
@@ -35,14 +63,6 @@ export function agentStats() {
   return { visitsDone, visits: rs.length, onboarded, plan: a.plan as number, first, bonus: onboarded * BONUS.onboard + first * BONUS.first }
 }
 
-/** Last route sync time (demo). */
-export const syncedAt = (): string => (SM.S.sd[0] || {}).tm || '09:58'
-
-export const syncRoute = () => {
-  SM.sdPush(SM.TL(() => L('маршрут обновлён', 'маршрут жаңартылды', 'route refreshed')))
-  SM.save()
-}
-
 /** The visit to do now: the one in progress, else the first not finished. */
 export const nextVisit = (): Visit | undefined => {
   const rs = route()
@@ -57,16 +77,6 @@ export function distanceTo(r: Visit): string {
   return `${km.toFixed(1).replace('.', L(',', ',', '.'))} ${L('км', 'км', 'km')} · ${min} ${L('мин', 'мин', 'min')}`
 }
 
-/** Owner scanned the activation QR: install + sign-in ticked, the shop is activated in the client app. */
-export function qrScanned(id: string) {
-  const r = SM.routeOf(id); const v = SM.S.visits[id]; if (!r || !v) return
-  v.steps.install = v.steps.install || SM.now(); v.steps.login = v.steps.login || SM.now()
-  SM.S.onb[r.shop] = SM.now(); SM.S.flags['e:onboard'] = Date.now()
-  SM.sdPush(SM.TL(() => L('магазин активирован по QR', 'дүкен QR арқылы белсендірілді', 'shop activated by QR') + ' · ' + SM.nm(SM.shop(r.shop).name)))
-  SM.log(SM.agent().name, SM.TL(() => L('активировал магазин по QR', 'дүкенді QR арқылы белсендірді', 'activated a shop by QR') + ' · ' + SM.nm(SM.shop(r.shop).name)), 'qr')
-  SM.save()
-}
-
 /** Starter basket for the first order, by outlet type: [product id, packs]. */
 export const STARTER = (type: string): [string, number][] =>
   ['cafe', 'rest', 'hotel'].includes(type) ? [['p09', 20], ['p20', 4], ['p13', 5], ['p26', 6]] : [['p01', 30], ['p06', 40], ['p09', 20], ['p13', 5]]
@@ -79,6 +89,8 @@ export function useStartVisit() {
     setChecking(id)
     setTimeout(() => {
       SM.visitStart(id); setChecking(null)
+      const r = SM.routeOf(id)
+      if (r && SM.S.onb[r.shop]) { tickSignup(SM.S.visits[id]); SM.save() } // activated before the visit
       toast(L('Визит начат · GPS: 18 м от точки', 'Сапар басталды · GPS: нүктеден 18 м', 'Visit started · GPS: 18 m from the outlet'))
       then?.()
     }, 900)

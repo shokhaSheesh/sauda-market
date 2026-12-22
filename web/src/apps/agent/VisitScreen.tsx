@@ -1,19 +1,25 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useSM, L } from '../../sm/useSM'
 import { Icon } from '../../ui/Icon'
 import { Qr } from '../../ui/Brand'
+import { Button } from '../../ui/Button'
 import { Sheet } from '../../ui/Sheet'
 import { ProductImg } from '../../ui/ProductImg'
 import { toast } from '../../ui/Toast'
-import { beep } from '../../ui/beep'
 import { ScreenHeader } from '../shop/ScreenHeader'
 import { SELLER } from '../shop/order'
-import { GOAL, STARTER, distanceTo, qrScanned, useStartVisit, vState, type Visit } from './agentData'
+import { ContactButtons } from './ContactButtons'
+import { QrSheet } from './QrSheet'
+import { ScheduleSheet } from './ScheduleSheet'
+import { qrSeed } from './activation'
+import { GOAL, STARTER, cancelVisit, distanceTo, moveVisit, useStartVisit, visitById, vState, whenOf, type Visit } from './agentData'
 
 /** One visit: GPS check-in → activation QR → training → first order → finish. Everything here reaches the client app. */
 export function VisitScreen({ id, onBack, onFinished }: { id: string; onBack: () => void; onFinished: () => void }) {
   const SM = useSM()
-  const r: Visit | undefined = SM.routeOf(id)
+  const r = visitById(id)
+  const [menu, setMenu] = useState(false)
+  const [moving, setMoving] = useState(false)
   const { checking, start } = useStartVisit()
   if (!r) return (
     <div className="flex flex-col bg-canvas">
@@ -23,6 +29,7 @@ export function VisitScreen({ id, onBack, onFinished }: { id: string; onBack: ()
   )
   const v = SM.S.visits[r.id]
   const vs = vState(r)
+  const today = r.date === SM.TODAY
 
   const finish = () => {
     if (!v || !Object.keys(v.steps).length) { toast(L('Отметьте хотя бы один пункт обучения', 'Кем дегенде бір оқыту тармағын белгілеңіз', 'Tick at least one training item')); return }
@@ -33,7 +40,8 @@ export function VisitScreen({ id, onBack, onFinished }: { id: string; onBack: ()
 
   return (
     <div className="flex flex-col bg-canvas">
-      <ScreenHeader title={`${r.time} · ${GOAL[r.goal]()}`} onBack={onBack} />
+      <ScreenHeader title={`${today ? r.time : `${SM.date(r.date)}, ${r.time}`} · ${GOAL[r.goal]()}`} onBack={onBack}
+        right={vs === 'plan' && <button type="button" onClick={() => setMenu(true)} aria-label={L('Действия', 'Әрекеттер', 'Actions')} className="grid size-10 place-items-center rounded-full hover:bg-canvas"><Icon name="more" size={20} /></button>} />
       <div className="flex-1 pb-6">
         <Steps r={r} />
         {vs === 'done' && <Summary r={r} />}
@@ -47,7 +55,10 @@ export function VisitScreen({ id, onBack, onFinished }: { id: string; onBack: ()
 
       {vs !== 'done' && (
         <div className="sticky bottom-0 bg-canvas/95 px-4 pb-7 pt-3 backdrop-blur">
-          {vs === 'plan' ? <>
+          {vs === 'plan' && !today ? <>
+            <Button onClick={() => setMoving(true)}><Icon name="calendar" size={18} />{L('Перенести', 'Ауыстыру', 'Move')}</Button>
+            <p className="mt-2 text-center text-[12.5px] text-muted">{L('Начать можно в день визита', 'Сапар күні бастауға болады', 'You can start it on the day')} · {SM.date(r.date)}</p>
+          </> : vs === 'plan' ? <>
             <button type="button" disabled={checking === r.id} onClick={() => start(r.id)}
               className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[10px] bg-brand text-base font-semibold text-white hover:bg-brand-600 disabled:opacity-70">
               <Icon name="map" size={18} />{checking === r.id ? L('Проверяем GPS…', 'GPS тексеру…', 'Checking GPS…') : L('Начать визит', 'Сапарды бастау', 'Start visit')}
@@ -61,6 +72,18 @@ export function VisitScreen({ id, onBack, onFinished }: { id: string; onBack: ()
           )}
         </div>
       )}
+      {menu && (
+        <Sheet title={L('Визит', 'Сапар', 'Visit')} onClose={() => setMenu(false)}>
+          <div className="divide-y divide-line pb-3">
+            <button type="button" onClick={() => { setMenu(false); setMoving(true) }} className="flex h-[52px] w-full items-center gap-3 text-[16px]"><Icon name="calendar" size={20} />{L('Перенести', 'Ауыстыру', 'Move')}</button>
+            {r.added && <button type="button" onClick={() => { cancelVisit(r.id); toast(L('Визит отменён', 'Сапар тоқтатылды', 'Visit cancelled')); onBack() }} className="flex h-[52px] w-full items-center gap-3 text-[16px] text-[#FF3B30]"><Icon name="trash" size={20} />{L('Отменить визит', 'Сапардан бас тарту', 'Cancel the visit')}</button>}
+          </div>
+        </Sheet>
+      )}
+      {moving && <ScheduleSheet visit={r} onClose={() => setMoving(false)} onSave={(date, time) => {
+        moveVisit(r.id, date, time); setMoving(false)
+        toast(L('Визит перенесён', 'Сапар ауыстырылды', 'Visit moved') + ` · ${whenOf({ ...r, date, time })}`)
+      }} />}
     </div>
   )
 }
@@ -110,7 +133,6 @@ function ShopCard({ r }: { r: Visit }) {
     [L('Телефон', 'Телефон', 'Phone'), sh.phone || '—'],
     [L('Касса', 'Касса', 'Till'), sh.pos || L('нет', 'жоқ', 'none')],
   ]
-  const btn = 'flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-canvas text-[14px] font-medium hover:bg-line'
   return (
     <div className="mx-4 mt-3 rounded-2xl bg-white p-4">
       <div className="flex items-center gap-3">
@@ -129,10 +151,7 @@ function ShopCard({ r }: { r: Visit }) {
           <div key={k} className="flex justify-between gap-3 py-2 text-[14px]"><span className="text-muted">{k}</span><b className="truncate font-medium">{val}</b></div>
         ))}
       </div>
-      <div className="mt-2 flex gap-2">
-        <a href={`tel:${(sh.phone || '').replace(/[^+\d]/g, '')}`} className={btn}><Icon name="phone" size={16} />{L('Позвонить', 'Қоңырау', 'Call')}</a>
-        <button type="button" onClick={() => toast(L('Открываем маршрут в 2ГИС', '2ГИС-те маршрут ашылуда', 'Opening the route in 2GIS'))} className={btn}><Icon name="route" size={16} />2ГИС</button>
-      </div>
+      <ContactButtons phone={sh.phone} />
     </div>
   )
 }
@@ -143,12 +162,11 @@ function ActivationQr({ r }: { r: Visit }) {
   const [open, setOpen] = useState(false)
   const on = !!SM.S.onb[r.shop]
   if (!SM.isLead(r.shop) && !on) return null
-  const seed = `${SM.agent().id}-${r.shop}`
   return (
     <>
       <Title>{L('Активация', 'Белсендіру', 'Activation')}</Title>
       <button type="button" onClick={() => !on && setOpen(true)} className="mx-4 flex w-[calc(100%-32px)] items-center gap-3.5 rounded-2xl bg-white p-4 text-left">
-        <span className={`size-[72px] shrink-0 rounded-lg border border-line p-1 ${on ? 'opacity-40' : ''}`}><Qr seed={seed} size={64} /></span>
+        <span className={`size-[72px] shrink-0 rounded-lg border border-line p-1 ${on ? 'opacity-40' : ''}`}><Qr seed={qrSeed(r.shop)} size={64} /></span>
         <span className="min-w-0 flex-1">
           <b className="block text-[15px] font-semibold">{on ? L('Магазин активирован', 'Дүкен белсендірілді', 'Shop activated') : L('Покажите QR владельцу', 'QR-ды иесіне көрсетіңіз', 'Show the QR to the owner')}</b>
           <span className="mt-0.5 block text-[13px] leading-snug text-muted">
@@ -158,34 +176,8 @@ function ActivationQr({ r }: { r: Visit }) {
         </span>
         {on ? <Icon name="check-c" size={22} className="shrink-0 text-[#16A34A]" /> : <Icon name="chev-r" size={18} className="shrink-0 text-muted" />}
       </button>
-      {open && <QrSheet seed={seed} name={SM.nm(SM.shop(r.shop).name)} onScanned={() => qrScanned(r.id)} onClose={() => setOpen(false)} />}
+      {open && <QrSheet shopId={r.shop} onClose={() => setOpen(false)} />}
     </>
-  )
-}
-
-/** Big QR for the owner's camera. Demo: the scan "arrives" after ~3 s. */
-function QrSheet({ seed, name, onScanned, onClose }: { seed: string; name: string; onScanned: () => void; onClose: () => void }) {
-  const [done, setDone] = useState(false)
-  const cb = useRef(onScanned); cb.current = onScanned
-  useEffect(() => {
-    const t = setTimeout(() => { beep(); setDone(true); cb.current() }, 3000)
-    return () => clearTimeout(t)
-  }, [])
-  return (
-    <Sheet title={L('QR для активации', 'Белсендіру QR-ы', 'Activation QR')} onClose={onClose}
-      footer={done && <button type="button" onClick={onClose} className="h-[50px] w-full rounded-[10px] bg-brand text-base font-semibold text-white hover:bg-brand-600">{L('Готово', 'Дайын', 'Done')}</button>}>
-      <div className="flex flex-col items-center pb-2 pt-2 text-center">
-        <span className={`relative size-[230px] rounded-2xl border border-line p-3 transition-opacity ${done ? 'opacity-30' : ''}`}>
-          <Qr seed={seed} size={206} />
-          {done && <span className="absolute inset-0 grid place-items-center"><span className="grid size-16 place-items-center rounded-full bg-[#16A34A] text-white"><Icon name="check" size={34} stroke={3} /></span></span>}
-        </span>
-        <b className="mt-4 text-[17px] font-semibold">{done ? L('Отсканировано', 'Сканерленді', 'Scanned') : name}</b>
-        <p className="mt-1 max-w-[260px] text-[14px] text-muted">
-          {done ? L('Магазин активирован. Установка и вход отмечены в обучении.', 'Дүкен белсендірілді. Орнату мен кіру оқытуда белгіленді.', 'Shop activated. Install and sign-in are ticked in training.')
-            : L('Владелец открывает Sauda → «Войти по QR агента» и наводит камеру', 'Иесі Sauda → «Агент QR арқылы кіру» ашып, камераны бағыттайды', 'The owner opens Sauda → “Sign in with agent QR” and points the camera')}
-        </p>
-      </div>
-    </Sheet>
   )
 }
 

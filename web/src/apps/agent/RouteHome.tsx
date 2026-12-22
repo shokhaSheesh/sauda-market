@@ -1,15 +1,20 @@
+import { useSearchParams } from 'react-router'
 import { useSM, L } from '../../sm/useSM'
 import { Icon } from '../../ui/Icon'
 import { toast } from '../../ui/Toast'
+import { dayTitle, weekday } from '../../ui/MonthCalendar'
 import { me, initials } from './role'
-import { route, vState, nextVisit, distanceTo, useStartVisit, GOAL, VSTATE, agentStats, syncedAt, syncRoute, type Visit } from './agentData'
+import { dayVisits, vState, nextVisit, distanceTo, useStartVisit, GOAL, agentStats, type Visit } from './agentData'
+import { VisitList } from './VisitList'
 
-/** Agent home: who + today's numbers, the next visit to go to, the day's timeline. Tapping a visit opens it. */
-export function RouteHome({ onVisit, onProfile }: { onVisit: (id: string) => void; onProfile: () => void }) {
+/** Agent home: who + today's numbers, the next visit to go to, the week with each day's visits (?d=). Tapping a visit opens it. */
+export function RouteHome({ onVisit, onProfile, onCalendar }: { onVisit: (id: string) => void; onProfile: () => void; onCalendar: () => void }) {
   const SM = useSM()
   const p = me('agent')
   const k = agentStats()
-  const rs = route()
+  const [params, setParams] = useSearchParams()
+  const day = params.get('d') ?? SM.TODAY
+  const week = Array.from({ length: 7 }, (_, i) => SM.addDays(SM.TODAY, i) as string)
   const next = nextVisit()
 
   const kpis: [string, string][] = [
@@ -48,51 +53,28 @@ export function RouteHome({ onVisit, onProfile }: { onVisit: (id: string) => voi
 
       <NextCard r={next} onOpen={onVisit} />
 
-      {/* section title + sync */}
+      {/* the week ahead: pick a day; the full calendar has every visit */}
       <div className="flex items-end justify-between px-4 pb-2.5 pt-5">
-        <h2 className="text-[20px] font-bold tracking-[-0.3px]">{L('Маршрут на сегодня', 'Бүгінгі маршрут', 'Today’s route')}</h2>
-        <button type="button" onClick={() => { syncRoute(); toast(L('Маршрут и клиенты обновлены', 'Маршрут пен клиенттер жаңартылды', 'Route and clients updated')) }}
-          className="flex items-center gap-1 pb-0.5 text-[13px] text-muted hover:text-ink">
-          <Icon name="refresh" size={14} />{L('обновлено', 'жаңартылды', 'updated')} {syncedAt()}
+        <h2 className="text-[20px] font-bold tracking-[-0.3px]">{day === SM.TODAY ? L('Маршрут на сегодня', 'Бүгінгі маршрут', 'Today’s route') : dayTitle(day)}</h2>
+        <button type="button" onClick={onCalendar} className="flex items-center gap-1.5 pb-0.5 text-[14px] font-medium text-brand">
+          <Icon name="calendar" size={16} />{L('Все визиты', 'Барлық сапар', 'All visits')}
         </button>
       </div>
-
-      {/* timeline */}
-      <div className="mx-4 mt-2 overflow-hidden rounded-2xl bg-white">
-        {rs.map((r, i) => <VisitRow key={r.id} r={r} n={i + 1} last={i === rs.length - 1} isNext={r.id === next?.id} onClick={() => onVisit(r.id)} />)}
+      <div className="mx-4 mb-3 grid grid-cols-7 rounded-2xl bg-white p-1.5">
+        {week.map(d => {
+          const on = d === day
+          return (
+            <button key={d} type="button" aria-pressed={on} aria-label={dayTitle(d)} onClick={() => setParams(d === SM.TODAY ? {} : { d }, { replace: true })}
+              className={`flex flex-col items-center rounded-xl py-1.5 ${on ? 'bg-brand text-white' : 'hover:bg-canvas'}`}>
+              <span className={`text-[12px] ${on ? 'text-white/80' : 'text-muted'}`}>{weekday(d)}</span>
+              <b className="text-[16px] font-semibold leading-6 tabular-nums">{Number(d.slice(8))}</b>
+              <i className={`size-1 rounded-full ${dayVisits(d).length ? (on ? 'bg-white' : 'bg-brand') : ''}`} />
+            </button>
+          )
+        })}
       </div>
+      <VisitList list={dayVisits(day)} nextId={next?.id} onVisit={onVisit} />
     </div>
-  )
-}
-
-function VisitRow({ r, n, last, isNext, onClick }: { r: Visit; n: number; last: boolean; isNext: boolean; onClick: () => void }) {
-  const SM = useSM()
-  const sh = SM.shop(r.shop)
-  const vs = vState(r)
-  const st = VSTATE[vs]
-  return (
-    <button type="button" onClick={onClick} className={`flex w-full gap-3 px-4 text-left ${isNext ? 'bg-brand/[.04]' : ''}`}>
-      <span className={`w-11 shrink-0 pt-3.5 text-[14px] font-semibold tabular-nums ${vs === 'done' ? 'text-muted' : ''}`}>{r.time}</span>
-      {/* number on a vertical line */}
-      <span className="relative flex w-6 shrink-0 justify-center pt-3">
-        {!last && <i className="absolute bottom-0 top-3 w-px bg-line" />}
-        {n > 1 && <i className="absolute top-0 h-3 w-px bg-line" />}
-        <span className="relative grid size-6 place-items-center rounded-full text-[12px] font-bold text-white" style={{ background: st.dot }}>
-          {vs === 'done' ? <Icon name="check" size={13} stroke={3} /> : n}
-        </span>
-      </span>
-      <span className={`min-w-0 flex-1 py-3 ${last ? '' : 'border-b border-line'}`}>
-        <b className="block truncate text-[15px] font-semibold">{SM.nm(sh.name)}</b>
-        <span className="block truncate text-[13px] text-muted">{SM.nm(sh.district)}</span>
-        <span className="mt-1 block text-[13px]">
-          <span className="text-ink">{GOAL[r.goal]()}</span>
-          <span className="text-muted"> · </span>
-          <span className={st.cls}>{isNext && vs === 'plan' ? L('следующий', 'келесі', 'next') : st.label()}</span>
-          {r.added && <span className="text-brand"> · {L('новый', 'жаңа', 'new')}</span>}
-        </span>
-      </span>
-      <Icon name="chev-r" size={18} className="mt-4 shrink-0 text-muted" />
-    </button>
   )
 }
 

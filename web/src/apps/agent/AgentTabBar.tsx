@@ -10,7 +10,6 @@ export const AGENT_TABS: Record<Role, TabDef[]> = {
   agent: [
     { path: '/agent', icon: 'route', label: () => L('Маршрут', 'Маршрут', 'Route') },
     { path: '/agent/clients', icon: 'users', label: () => L('Клиенты', 'Клиенттер', 'Clients') },
-    { path: '/agent/new', icon: 'store', label: () => L('Новая точка', 'Жаңа нүкте', 'New outlet') },
     { path: '/agent/plan', icon: 'chart', label: () => L('План', 'Жоспар', 'Plan') },
     { path: '/agent/profile', icon: 'user', label: () => L('Профиль', 'Профиль', 'Profile') },
   ],

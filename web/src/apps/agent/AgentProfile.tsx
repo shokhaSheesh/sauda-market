@@ -16,14 +16,11 @@ export function AgentProfile({ onRole, onSignOut }: { onRole: (r: Role) => void;
   const [askOut, setAskOut] = useState(false)
   const r = role()
   const p = me(r)
-  const synced = (SM.S.sd[0] || {}).tm || '09:58'
   const roles: [Role, string, string][] = [
     ['agent', 'users', L('Агент', 'Агент', 'Agent')],
     ['courier', 'truck', L('Доставщик', 'Курьер', 'Courier')],
   ]
   const rows: [string, string, string, () => void][] = [
-    ['refresh', L('Данные', 'Деректер', 'Data'), `${L('синхронизировано', 'синхрондалды', 'synced')} ${synced}`,
-      () => toast(L('Маршрут и клиенты обновлены', 'Маршрут пен клиенттер жаңартылды', 'Route and clients updated'))],
     ...(r === 'courier' ? [['scan', L('Планшет для приёмки', 'Қабылдау планшеті', 'Check-in tablet'), L('подключён', 'қосылған', 'connected'),
       () => toast(L('Планшет подключён: подпись и оплата', 'Планшет қосылған: қолтаңба және төлем', 'Tablet connected: signature and payment'))]] as [string, string, string, () => void][] : []),
     ['globe', L('Язык', 'Тіл', 'Language'), LANGS.find(l => l[0] === SM.lang)?.[1] ?? '', () => setLangOpen(true)],

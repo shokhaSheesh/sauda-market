@@ -8,6 +8,11 @@ import { AgentTabBar, AGENT_TABS } from './AgentTabBar'
 import { AgentProfile } from './AgentProfile'
 import { RouteHome } from './RouteHome'
 import { VisitScreen } from './VisitScreen'
+import { Clients } from './Clients'
+import { ClientCard } from './ClientCard'
+import { ClientOrders } from './ClientOrders'
+import { ClientNew } from './ClientNew'
+import { VisitCalendar } from './VisitCalendar'
 import { HOME, role, setRole, signedIn, signIn, signOut, roleByPhone, demoPhones, type Role } from './role'
 import { StaffWelcome } from './login/StaffWelcome'
 import { PhoneNumber, fmtPhone } from '../shop/login/PhoneNumber'
@@ -15,11 +20,13 @@ import { SmsCode } from '../shop/login/SmsCode'
 
 /* URL map of the agent + courier app (mounted at /agent). One app, the role picks the workspace:
  *   sign-in: /agent/welcome · /agent/login/phone · /agent/login/sms (no sign-up: the phone number decides the role)
- *   agent:   /agent (route) · /agent/clients · /agent/new · /agent/plan
+ *   agent:   /agent (route) · /agent/clients · /agent/plan
  *   courier: /agent/courier (deliveries) · /agent/courier/van · /agent/courier/cash
  *   both:    /agent/profile (role switch in the demo)
+ *   visits:  /agent?d=YYYY-MM-DD (a day of this week) · /agent/calendar?d= (every visit)
  *   visit:   /agent/visit/:id (GPS → QR → training → first order → finish)
- * Coming next: /agent/clients/:id · /agent/courier/:orderId */
+ *   clients: /agent/clients (?stage=lead|train|live&q=) · /agent/clients/new · /agent/clients/:id (?qr=1 opens the owner's QR) · /agent/clients/:id/orders
+ * Coming next: /agent/courier/:orderId */
 
 /** Agent + courier app. Screens are added here as they are ported from prototype/js/agent.js. */
 export function AgentApp() {
@@ -56,10 +63,14 @@ export function AgentApp() {
         <div className="flex flex-1 flex-col [&>*]:flex-1">
           <Routes>
             {/* agent */}
-            <Route index element={r === 'courier' ? <Navigate to={HOME.courier} replace /> : <RouteHome onVisit={id => nav(`/agent/visit/${id}`)} onProfile={() => nav('/agent/profile')} />} />
+            <Route index element={r === 'courier' ? <Navigate to={HOME.courier} replace /> : <RouteHome onVisit={id => nav(`/agent/visit/${id}`)} onProfile={() => nav('/agent/profile')} onCalendar={() => nav('/agent/calendar')} />} />
+            <Route path="calendar" element={<CalendarRoute />} />
             <Route path="visit/:id" element={<VisitRoute onDone={() => nav('/agent')} />} />
-            <Route path="clients" element={<Soon title={L('Мои клиенты', 'Менің клиенттерім', 'My clients')} />} />
-            <Route path="new" element={<Soon title={L('Новая точка', 'Жаңа нүкте', 'New outlet')} />} />
+            <Route path="clients" element={<Clients onOpen={id => nav(`/agent/clients/${id}`)} onAdd={() => nav('/agent/clients/new')} />} />
+            <Route path="clients/new" element={<ClientNewRoute />} />
+            <Route path="clients/:id" element={<ClientRoute />} />
+            <Route path="clients/:id/orders" element={<ClientOrdersRoute />} />
+            <Route path="new" element={<Navigate to="/agent/clients/new" replace />} />
             <Route path="plan" element={<Soon title={L('План и бонус', 'Жоспар және бонус', 'Plan & bonus')} />} />
             {/* courier */}
             <Route path="courier" element={<Soon title={L('Доставки', 'Жеткізу', 'Deliveries')} />} />
@@ -97,10 +108,43 @@ function StaffPhone({ value, onChange, onBack, onNext }: { value: string; onChan
   )
 }
 
-/** /agent/visit/:id */
+/** Back to where the user came from; a direct link has no history, so it goes to `fallback`. */
+function useBack(fallback: string) {
+  const nav = useNavigate()
+  const { key } = useLocation()
+  return () => (key === 'default' ? nav(fallback, { replace: true }) : nav(-1))
+}
+
+/** /agent/calendar */
+function CalendarRoute() {
+  const nav = useNavigate()
+  return <VisitCalendar onBack={useBack('/agent')} onVisit={id => nav(`/agent/visit/${id}`)} />
+}
+
+/** /agent/visit/:id (opened from the route or from a client card) */
 function VisitRoute({ onDone }: { onDone: () => void }) {
   const { id = '' } = useParams()
-  return <VisitScreen key={id} id={id} onBack={onDone} onFinished={onDone} />
+  return <VisitScreen key={id} id={id} onBack={useBack('/agent')} onFinished={onDone} />
+}
+
+/** /agent/clients/:id */
+function ClientRoute() {
+  const { id = '' } = useParams()
+  const nav = useNavigate()
+  return <ClientCard key={id} id={id} onBack={useBack('/agent/clients')} onVisit={v => nav(`/agent/visit/${v}`)} onOrders={() => nav(`/agent/clients/${id}/orders`)} />
+}
+
+/** /agent/clients/:id/orders */
+function ClientOrdersRoute() {
+  const { id = '' } = useParams()
+  return <ClientOrders id={id} onBack={useBack(`/agent/clients/${id}`)} />
+}
+
+/** /agent/clients/new: after saving, the new client's card opens with the QR for the owner. */
+function ClientNewRoute() {
+  const nav = useNavigate()
+  return <ClientNew onBack={useBack('/agent/clients')} onOpen={id => nav(`/agent/clients/${id}`, { replace: true })}
+    onCreated={id => nav(`/agent/clients/${id}?qr=1`, { replace: true })} />
 }
 
 /** Placeholder for tabs whose screen comes in the next phases. */

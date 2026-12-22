@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
 import { Icon } from '../../../ui/Icon'
 import { BackButton, Button } from '../../../ui/Button'
+import { activateShop, scannedShop } from '../../agent/activation'
 
 const Row = ({ k, v }: { k: string; v: string }) => (
   <div className="flex justify-between gap-3 border-t border-line py-2 text-[13px]"><span className="text-muted">{k}</span><b className="text-right font-semibold">{v}</b></div>
@@ -9,7 +11,8 @@ const Row = ({ k, v }: { k: string; v: string }) => (
 
 /** "Shop found": details the agent entered, then activate. */
 export function ShopFound({ onBack, onActivate }: { onBack: () => void; onActivate: () => void }) {
-  const sh = SM.shop('s1'); const ag = SM.agent('a1')
+  const [id] = useState(scannedShop) // the shop whose QR the agent is showing
+  const sh = SM.shop(id); const ag = SM.agent('a1')
   const initials = ag.name.split(' ').map((x: string) => x[0]).join('')
   return (
     <div className="flex min-h-full flex-col bg-white px-5 pb-6 pt-[58px]">
@@ -33,7 +36,7 @@ export function ShopFound({ onBack, onActivate }: { onBack: () => void; onActiva
       </div>
       <div className="mt-auto pt-6">
         <p className="mb-3 text-center text-[11.5px] text-muted">{L('Активируя, вы принимаете оферту Sauda и согласие на обработку данных', 'Белсендіре отырып, Sauda офертасын және деректерді өңдеуге келісімді қабылдайсыз', 'By activating, you accept the Sauda offer and data processing consent')}</p>
-        <Button onClick={onActivate}>{L('Активировать магазин', 'Дүкенді белсендіру', 'Activate the shop')}</Button>
+        <Button onClick={() => { activateShop(id); onActivate() }}>{L('Активировать магазин', 'Дүкенді белсендіру', 'Activate the shop')}</Button>
       </div>
     </div>
   )

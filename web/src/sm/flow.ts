@@ -403,11 +403,9 @@ SM.agentRegister = d => {
   const sh = { id, name: d.name, legal: d.legal, bin: d.bin, type: d.type || 'shop', city: 'Алматы', district: d.addr, owner: d.owner, phone: d.phone,
     pos: d.pos || null, since: null, limit: 400000, gmv: 0, orders: 0, last: null, channel: 'rep', score: 0, points: 1, lead: true, fresh: true };
   SM.S.leadsNew = (SM.S.leadsNew || []).concat(sh);
-  const rid = 'vn' + SM.S.leadsNew.length;
-  SM.S.routeNew = (SM.S.routeNew || []).concat({ id: rid, shop: id, time: now(), goal: 'onboard', st: 'plan', added: 1 });
   mark('lead');
   SM.sdPush(TL(() => `POST /outlets · ${L('новая точка', 'жаңа нүкте', 'new outlet')} ${SM.nm(sh.name)} · ${L('БИН', 'БСН', 'BIN')} ${sh.bin}`));
   SM.sdPush(TL(() => `WhatsApp · ${L('приглашение в Sauda отправлено', 'Sauda-ға шақыру жіберілді', 'Sauda invite sent')} ${sh.phone}`));
   SM.log(ag(), TL(() => L('зарегистрировал новую точку', 'жаңа нүктені тіркеді', 'registered a new outlet') + ` · ${SM.nm(sh.name)}`), 'store');
-  SM.save(); return { sh, rid };
+  SM.save(); return { sh };
 };

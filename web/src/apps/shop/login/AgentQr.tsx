@@ -3,6 +3,7 @@ import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
 import { Icon } from '../../../ui/Icon'
 import { Qr } from '../../../ui/Brand'
+import { qrSeed, scannedShop } from '../../agent/activation'
 import { beep } from '../../../ui/beep'
 
 type Props = { onBack: () => void; onFound: () => void; onPhone: () => void }
@@ -44,7 +45,7 @@ export function AgentQr({ onBack, onFound, onPhone }: Props) {
       {/* scan frame */}
       <div className="relative z-10 mx-auto mt-24 size-[240px]">
         <span className={`absolute inset-6 grid place-items-center rounded-xl bg-white p-2 transition-opacity duration-300 ${found ? 'opacity-100' : 'opacity-80'}`}>
-          <Qr seed="a1-s1" size={150} />
+          <Qr seed={qrSeed(scannedShop())} size={150} />
         </span>
         <i className={round('left-0 top-0 rounded-tl-3xl border-b-0 border-r-0')} />
         <i className={round('right-0 top-0 rounded-tr-3xl border-b-0 border-l-0')} />

@@ -6,9 +6,7 @@ import { L } from '../../sm/useSM'
 export const SELLER = 'sm'
 export const TAB_H = 78 // tab bar height in px: the cart's sticky CTA sits right above it
 
-export const addDays = (iso: string, n: number) => {
-  const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10)
-}
+export const addDays = (iso: string, n: number): string => SM.addDays(iso, n)
 
 /** Delivery estimate: 2–3 days after the order (meeting 2026-12-18 [07:16]). e.g. «2–3 дня» · «18–19 дек». */
 export function deliverySlot() {
