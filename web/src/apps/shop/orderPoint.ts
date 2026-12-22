@@ -1,5 +1,6 @@
 import { SM } from '../../sm'
 import { districtOf } from '../../sm/directories'
+import { MAIN, whOfArea } from '../../sm/warehouses'
 import { allPoints, areaOf, type StorePoint } from './storePoint'
 
 /* Where an order goes. The point is copied into the order (SM.S.to), so editing or deleting it later doesn't change past orders.
@@ -22,3 +23,8 @@ export const setTo = (orderId: string, p: StorePoint) => { SM.S.to[orderId] = { 
 /** Street address without the district, which is shown on its own. */
 export const streetOf = (p: StorePoint): string => SM.nm(p.addr.replace(/^[^,]+ р-н,\s*/, ''))
 export const orderArea = (o: any): string => areaOf(toOf(o))
+
+/** Demo orders of past days were handled before there was a second warehouse. */
+const PAST = new Set<string>((SM.D.orders as any[]).filter(o => o.date < SM.TODAY || !['new', 'erp'].includes(o.status)).map(o => o.id))
+/** The warehouse that handles the order: by its district, and fixed once its goods are ordered from a factory. */
+export const whOf = (o: any): string => SM.S.orderWh[o.id] ?? (PAST.has(o.id) ? MAIN : whOfArea(orderArea(o)))

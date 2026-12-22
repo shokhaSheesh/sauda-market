@@ -217,7 +217,7 @@ function FirstOrder({ r }: { r: Visit }) {
   const SM = useSM()
   const sh = SM.shop(r.shop)
   const v = SM.S.visits[r.id]
-  const [qty, setQty] = useState<Record<string, number>>(() => Object.fromEntries(STARTER(sh.type)))
+  const [qty, setQty] = useState<Record<string, number>>(() => Object.fromEntries(STARTER(sh.type).filter(([pid]) => SM.inStock(pid))))
   const placed = v.order && SM.order(v.order)
 
   if (placed) return (
@@ -233,13 +233,13 @@ function FirstOrder({ r }: { r: Visit }) {
     </>
   )
 
-  const lines = Object.entries(qty).map(([pid, q]) => { const p = SM.prod(pid); const of = SM.bestOffer(p); return { pid, p, of, q } })
+  const lines = Object.entries(qty).map(([pid, q]) => { const p = SM.prod(pid); const of = SM.bestOffer(p, r.shop); return { pid, p, of, q } })
   const total = lines.reduce((t, l) => t + l.q * l.of.price, 0)
   const min = SM.dist(SELLER).minOrder as number
   const lack = Math.max(0, min - total)
   const step = (pid: string, d: number) => setQty(o => {
     const m = SM.bestOffer(SM.prod(pid)).minQty || 1
-    return { ...o, [pid]: Math.max(0, o[pid] + d * m) }
+    return { ...o, [pid]: Math.max(0, Math.min(SM.stk(pid), o[pid] + d * m)) }
   })
   const place = () => {
     const items = lines.filter(l => l.q > 0).map(l => ({ pid: l.pid, qty: l.q }))
@@ -256,7 +256,7 @@ function FirstOrder({ r }: { r: Visit }) {
             <ProductThumb p={p} />
             <div className="min-w-0 flex-1">
               <b className="line-clamp-2 text-[14px] font-medium leading-snug">{SM.pname(p)}</b>
-              <span className="text-[12.5px] text-muted">{SM.money(of.price)} / {SM.unit(p.unit)}</span>
+              <span className="text-[12.5px] text-muted">{of.old && <><s>{SM.money(of.old)}</s> </>}{SM.money(of.price)} / {SM.unit(p.unit)}</span>
             </div>
             <div className="flex h-9 shrink-0 items-center rounded-full bg-canvas">
               <button type="button" aria-label="−" onClick={() => step(pid, -1)} className="grid size-9 place-items-center text-ink"><Icon name="minus" size={16} /></button>

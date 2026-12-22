@@ -71,27 +71,15 @@ export function applyQty(id: string, qty: Record<string, number>, have?: Record<
     goods(o).forEach(i => { SM.S.sold[i.pid] = Math.max(0, (SM.S.sold[i.pid] || 0) + (qty[i.pid] ?? i.qty) - i.qty) })
     SM.S.resv = SM.S.resv.filter((r: any) => r.order !== id || qty[r.pid] !== 0)
       .map((r: any) => (r.order === id ? { ...r, qty: qty[r.pid] ?? r.qty } : r))
-    // promo progress and N+1 gifts, counted as when the order was placed
-    live.promo ||= {}
-    for (const pr of SM.promosAll()) {
-      if (pr.dist !== o.dist || pr.type === 'discount' || pr.type === 'bonus') continue
-      const mine = lines.filter(x => (pr.pids || []).includes(x.pid))
-      const n = pr.unit === 'money' ? total : mine.reduce((t, x) => t + x.qty, 0)
-      SM.S.promo[pr.id] = (SM.S.promo[pr.id] || 0) + n - (live.promo[pr.id] || 0)
-      live.promo[pr.id] = n
-      if (pr.type === 'nplus1') {
-        const free = Math.floor(n / pr.target)
-        gifts = gifts.filter((g: any) => g.gift !== pr.id)
-        if (free) gifts.push({ pid: pr.pids.find((p: string) => mine.some(x => x.pid === p)), qty: free, price: 0, gift: pr.id })
-      }
-    }
+    // N+1 gifts, by the promotions the order was placed with
+    if (live.n1) gifts = SM.giftsOf(lines, live.n1)
     if (live.cb && cb < live.cb) {
       SM.S.cb.unshift({ id: 'cb' + Date.now(), shop: o.shop, amt: live.cb - cb, kind: 'back', ref: id, tm: SM.now() })
       live.cb = cb
     }
     cap()
     Object.assign(live, { items: [...lines, ...gifts], total })
-  } else { cap(); SM.S.edits[id] = { items: [...lines, ...gifts], total } }
+  } else { if (o.n1) gifts = SM.giftsOf(lines, o.n1); cap(); SM.S.edits[id] = { items: [...lines, ...gifts], total } }
 
   const back = before - payable(SM.order(id))
   if (prepaid(o) && back > 0) SM.S.refunds[id] = (SM.S.refunds[id] || 0) + back

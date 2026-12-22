@@ -1,14 +1,17 @@
 import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
 import { dirLabel } from '../../../sm/directories'
-import { orderArea } from '../../shop/orderPoint'
+import { MAIN, whName } from '../../../sm/warehouses'
+import { orderArea, whOf } from '../../shop/orderPoint'
 import { adminRole } from '../access'
 import { pickState } from '../picking/pickData'
 import { stillInVan } from '../picking/pickState'
 import type { Cols } from '../ui/Excel'
 
-export type Van = { id: string; plate: string; model: string; kg: number; cells: number; cool: boolean; areas: string[]; courier: string; repair?: boolean }
+export type Van = { wh?: string; id: string; plate: string; model: string; kg: number; cells: number; cool: boolean; areas: string[]; courier: string; repair?: boolean }
 export const vans = (): Van[] => SM.vehicles()
+/** The warehouse the van loads at. */
+export const whOfVan = (v: Van): string => v.wh ?? MAIN
 export const vanById = (id: string): Van | undefined => vans().find(v => v.id === id)
 export const courierName = (v: Van): string => { const c = SM.couriers().find((x: any) => x.id === v.courier); return c ? SM.nm(c.name) : '' }
 export const areasText = (v: Van): string => v.areas.map(a => dirLabel('districts', a)).join(', ')
@@ -43,7 +46,7 @@ export const VAN: Record<VanState, { t: () => string; cls: string }> = {
 
 /** Vans in Excel. */
 export const vanCols = (): Cols<Van> => [
-  [L('Машина', 'Көлік', 'Van'), v => v.plate], [L('Модель', 'Моделі', 'Model'), v => v.model], [L('Доставщик', 'Курьер', 'Courier'), courierName], [L('Районы', 'Аудандар', 'Districts'), areasText],
+  [L('Машина', 'Көлік', 'Van'), v => v.plate], [L('Модель', 'Моделі', 'Model'), v => v.model], [L('Склад', 'Қойма', 'Warehouse'), v => whName(whOfVan(v))], [L('Доставщик', 'Курьер', 'Courier'), courierName], [L('Районы', 'Аудандар', 'Districts'), areasText],
   [L('Холод', 'Салқындатқыш', 'Cooling'), v => v.cool ? L('есть', 'бар', 'yes') : L('нет', 'жоқ', 'no')], [L('Грузоподъёмность, кг', 'Жүк көтергіштігі, кг', 'Capacity, kg'), v => v.kg], [L('Загрузка, кг', 'Жүктеме, кг', 'Load, kg'), v => Math.round(kgIn(v))],
   [L('Ячеек', 'Ұяшық', 'Cells'), v => v.cells], [L('Занято ячеек', 'Бос емес ұяшық', 'Cells used'), v => loaded(v).length + onRoad(v).length], [L('Статус', 'Күйі', 'Status'), v => VAN[vanState(v)].t()]]
 
@@ -52,7 +55,7 @@ export const vanCols = (): Cols<Van> => [
 export const waiting = (): any[] => SM.orders().filter((o: any) => o.status === 'picking' && pickState(o) === 'done' && !SM.loadOf(o.id) && !stillInVan(o))
   .sort((a: any, b: any) => (a.date + a.time).localeCompare(b.date + b.time))
 /** Milk, ice cream and frozen food travel in a cooled van. */
-export const needsCold = (o: any): boolean => o.items.some((i: any) => { const p = SM.prod(i.pid); return p.chill || p.frozen })
+export const needsCold = (o: any): boolean => o.items.some((i: any) => { const p = SM.prod(i.pid); return p.store !== 'dry' })
 
 const freeCell = (v: Van): number => {
   const used = [...loaded(v), ...onRoad(v)].map(cellNo)
@@ -62,6 +65,7 @@ const freeCell = (v: Van): number => {
 export function whyNot(v: Van, o: any): string {
   const st = vanState(v)
   if (st !== 'free' && st !== 'load') return VAN[st].t()
+  if (whOfVan(v) !== whOf(o)) return `${L('Другой склад', 'Басқа қойма', 'Another warehouse')}: ${whName(whOfVan(v))}`
   if (!freeCell(v)) return L('Нет свободных ячеек', 'Бос ұяшық жоқ', 'No free cells')
   const over = kgIn(v) + SM.kgOfOrder(o) - v.kg
   return over > 0 ? `${L('Перегруз', 'Артық жүк', 'Overloaded by')} ${kgText(Math.ceil(over))}` : ''
@@ -86,8 +90,8 @@ export function setCell(id: string, cell: number) {
   SM.save()
 }
 /** Every waiting order goes to a van of its district that has room; cold goods only to a cooled one. The least loaded van first. */
-export function distribute(): { put: number; left: number } {
-  const list = waiting().sort((a, b) => Number(needsCold(b)) - Number(needsCold(a)) || SM.kgOfOrder(b) - SM.kgOfOrder(a))
+export function distribute(wh = ''): { put: number; left: number } {
+  const list = waiting().filter(o => !wh || whOf(o) === wh).sort((a, b) => Number(needsCold(b)) - Number(needsCold(a)) || SM.kgOfOrder(b) - SM.kgOfOrder(a))
   let put = 0
   for (const o of list) {
     const v = vans().filter(x => x.areas.includes(orderArea(o)) && (x.cool || !needsCold(o)) && !whyNot(x, o)).sort((a, b) => kgIn(a) / a.kg - kgIn(b) / b.kg)[0]

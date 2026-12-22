@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { Fragment, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { L } from '../../../sm/useSM'
 import { Icon } from '../../../ui/Icon'
@@ -18,8 +18,8 @@ export function sortRows<T>(rows: T[], columns: Column<T>[], s: string): T[] {
   }) : rows
 }
 
-/** List table: sorting by a click on a column title, 20–100 rows a page, a row opens its page. Sorting and page live in the URL; the row count is one for all lists and the browser remembers it. */
-export function Table<T>({ rows, columns, rowKey, to, onRow, empty }: { rows: T[]; columns: Column<T>[]; rowKey: (r: T) => string; to?: (r: T) => string; onRow?: (r: T) => void; empty: string }) {
+/** List table: sorting by a click on a column title, 20–100 rows a page, a row opens its page. `below`: an extra table row under it, `mark`: a highlighted row. Sorting and page live in the URL; the row count is one for all lists and the browser remembers it. */
+export function Table<T>({ rows, columns, rowKey, to, onRow, below, mark, empty }: { mark?: (r: T) => boolean; below?: (r: T) => ReactNode; rows: T[]; columns: Column<T>[]; rowKey: (r: T) => string; to?: (r: T) => string; onRow?: (r: T) => void; empty: string }) {
   const nav = useNavigate(), { get, set } = useQuery()
   const [size, setSize] = useState(savedSize)
   const s = get('sort'), desc = s.startsWith('-'), sorted = sortRows(rows, columns, s)
@@ -51,9 +51,9 @@ export function Table<T>({ rows, columns, rowKey, to, onRow, empty }: { rows: T[
         </thead>
         <tbody>
           {sorted.slice(first, first + size).map(r => (
-            <tr key={rowKey(r)} onClick={onRow ? () => onRow(r) : to && (() => nav(to(r)))} className={`border-b border-line last:border-b-0 ${to || onRow ? 'cursor-pointer hover:bg-[#F8F9FB]' : ''}`}>
+            <Fragment key={rowKey(r)}><tr onClick={onRow ? () => onRow(r) : to && (() => nav(to(r)))} className={`border-b border-line last:border-b-0 ${mark?.(r) ? 'bg-brand-050' : ''} ${to || onRow ? 'cursor-pointer hover:bg-[#F8F9FB]' : ''}`}>
               {columns.map(c => <td key={c.id} className={`px-3 py-2.5 align-top first:pl-5 last:pr-5 ${c.right ? 'whitespace-nowrap text-right tabular-nums' : ''}`}>{c.cell(r)}</td>)}
-            </tr>
+            </tr>{below?.(r)}</Fragment>
           ))}
         </tbody>
       </table>

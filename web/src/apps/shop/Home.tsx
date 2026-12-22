@@ -4,8 +4,9 @@ import { Icon } from '../../ui/Icon'
 import { Sheet } from '../../ui/Sheet'
 import { Button } from '../../ui/Button'
 import { ProductImg } from '../../ui/ProductImg'
+import { promosFor } from '../../sm/promos'
 import { ProductCard } from './ProductCard'
-import { allProducts, catProduct } from './catalogData'
+import { allProducts, catProduct, liveCats } from './catalogData'
 import { clearViewed, viewedIds } from './viewed'
 import { curPoint, setPoint } from './storePoint'
 import { PointSheet } from './StorePoints'
@@ -75,11 +76,11 @@ export function Home({ onOpen }: Props) {
       {/* categories */}
       <Section title={L('Категории', 'Санаттар', 'Categories')} action={L('Все', 'Барлығы', 'All')} onAction={() => onOpen('catalog')} />
       <div className="flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-        {SM.D.cats.map((c: any) => {
+        {liveCats().map((c: any) => {
           const p = catProduct(c.id)
           return (
             <button key={c.id} onClick={() => onOpen('category', c.id)} className="flex w-[72px] shrink-0 flex-col items-center gap-1.5">
-              <span className="grid size-[72px] place-items-center overflow-hidden rounded-2xl border border-line bg-white p-2">{p ? <ProductImg p={p} /> : <Icon name={c.ic} size={26} />}</span>
+              <span className="grid size-[72px] place-items-center overflow-hidden rounded-2xl border border-line bg-white p-2">{c.photo ? <img src={SM.photo(c.photo) ?? ''} alt="" className="size-full object-contain" /> : p ? <ProductImg p={p} /> : <Icon name={c.ic} size={26} />}</span>
               <span className="line-clamp-2 text-center text-xs leading-tight">{SM.tx(c)}</span>
             </button>
           )
@@ -139,15 +140,19 @@ const ART: Record<string, Art> = {
                items: [['/banners/iphone.png', 8, -18, 176, 2]] },
 }
 
+/** Which promotion a banner opens. */
+const AD_PROMO: Record<string, string> = { ad1: 'pr1', ad3: 'pr4', ad6: 'pr2' }
+
 /** One banner carousel: brand ads + the points raffle. Text on the left, product art on the right. */
 function Banners({ onOpen }: Props) {
   const SM = useSM()
   const [i, setI] = useState(0)
-  const ads = SM.D.ads.filter((a: any) => a.slot === 'home')
+  const live = promosFor()
+  const ads = SM.D.ads.filter((a: any) => a.slot === 'home' && live.some(pr => pr.id === AD_PROMO[a.id])) // a banner goes away with its promotion
   const r = SM.D.raffles[0]
   const slides: { key: string; art?: Art; img: string | null; eyebrow: string; title: string; cta: string; go: string }[] = [
     ...ads.map((a: any) => ({ key: a.id, art: ART[a.img], img: SM.photo(a.img), eyebrow: SM.brand(a.brand).name, title: SM.tx(a.t),
-      cta: L('Смотреть', 'Қарау', 'View'), go: 'promos' })),
+      cta: L('Смотреть', 'Қарау', 'View'), go: `promos/${AD_PROMO[a.id]}` })),
     { key: 'raffle', art: ART.rf_iphone, img: SM.photo(r.img), eyebrow: L('Розыгрыш за баллы', 'Ұпайға ұтыс', 'Points prize draw'), title: SM.tx(r.t),
       cta: `${L('Итоги', 'Қорытынды', 'Draw')} ${SM.date(r.date)}`, go: 'loyalty' },
   ]

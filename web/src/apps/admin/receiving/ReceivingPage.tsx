@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Navigate, useParams } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
+import { whName } from '../../../sm/warehouses'
 import { Dialog } from '../../../ui/Dialog'
 import { Icon } from '../../../ui/Icon'
 import { ProductThumb } from '../../../ui/ProductThumb'
@@ -14,7 +15,7 @@ import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
 import { QtyInput, savedToast } from '../ui/QtyInput'
 import { Scanner } from '../ui/Scanner'
 import { TextField } from '../ui/TextField'
-import { at, byName, confirmPO, diffOf, facOf, finishRecv, plate, poById, qtyOf, RECV, recvState, scan, setBad, setExp, setGot, signed, startRecv, type Line, type PO } from '../supply/supplyData'
+import { at, byName, confirmPO, diffOf, facOf, finishRecv, plate, poById, qtyOf, RECV, recvState, scan, setBad, setExp, setGot, signed, startRecv, whOfPO, type Line, type PO } from '../supply/supplyData'
 
 const begin = (id: string) => { startRecv(id); toast(L('Приёмка начата', 'Қабылдау басталды', 'Receiving started')) }
 
@@ -51,7 +52,7 @@ export function ReceivingPage() {
         </>} />
       <Card>
         <div className="flex gap-10 text-[14px]">
-          {([[L('Машина', 'Көлік', 'Truck'), p.truck ?? L('завод ещё не сообщил', 'зауыт әлі хабарламады', 'not known yet')], [L('Ожидается', 'Күтіледі', 'Expected'), p.eta ? at(p.eta) : '—'],
+          {([[L('Склад', 'Қойма', 'Warehouse'), whName(whOfPO(p))], [L('Машина', 'Көлік', 'Truck'), p.truck ?? L('завод ещё не сообщил', 'зауыт әлі хабарламады', 'not known yet')], [L('Ожидается', 'Күтіледі', 'Expected'), p.eta ? at(p.eta) : '—'],
             ...(r ? [[L('Начата', 'Басталды', 'Started'), `${SM.date(p.recvDate)}, ${r.start}`]] : []), ...(r?.done ? [[L('Завершена', 'Аяқталды', 'Finished'), r.done]] : []),
             ...(r ? [[L('Принимает', 'Қабылдаушы', 'Received by'), byName(r.by)]] : [])] as [string, string][]).map(([k, v]) => <span key={k}><span className="block text-[13px] text-muted">{k}</span>{v}</span>)}
         </div>
@@ -75,7 +76,7 @@ export function ReceivingPage() {
                 <tr key={l.pid} className={`border-b border-line transition-colors last:border-b-0 ${work && last === l.pid ? 'bg-brand-050' : ''}`}>
                   <td className="w-[68px] py-3"><ProductThumb p={x} /></td>
                   <td className={td}>{SM.pname(x)}<span className="block text-[13px] text-muted">{x.barcode}</span></td>
-                  <td className={`${td} whitespace-nowrap`}>{SM.cellOf(l.pid)}</td>
+                  <td className={`${td} whitespace-nowrap`}>{SM.cellOf(l.pid, whOfPO(p)) || '—'}</td>
                   <td className={`${td} whitespace-nowrap text-right tabular-nums`}>{unitN(x.unit, qtyOf(l))}</td>
                   {r && <>
                     <td className={`${td} text-right tabular-nums`}>

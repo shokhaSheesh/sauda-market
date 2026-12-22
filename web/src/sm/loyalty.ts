@@ -38,7 +38,7 @@ const CB0 = { s1: 18640 };
 const add = (shop, amt, kind, ref) => { SM.S.cb.unshift({ id: 'cb' + Date.now() + Math.random().toString(36).slice(2, 5), shop, amt, kind, ref: ref || '', tm: SM.now() }); };
 SM.cbBal = sid => Math.max(0, (CB0[sid || ME()] || 0) + SM.S.cb.filter(x => x.shop === (sid || ME())).reduce((t, x) => t + x.amt, 0));
 SM.cbHist = sid => SM.S.cb.filter(x => x.shop === (sid || ME()));
-SM.cbEarnOf = (o, sid) => Math.round((o.total - (o.bonus || 0)) * SM.level(sid || o.shop).earn / 100);
+SM.cbEarnOf = (o, sid) => Math.round((o.total - (o.bonus || 0)) * SM.level(sid || o.shop).earn / 100) + SM.promoBonus(o.items);   // уровень + бонусные акции
 SM.cbPending = sid => SM.S.orders.filter(o => o.shop === (sid || ME()) && !['delivered', 'cancelled'].includes(o.status)).reduce((t, o) => t + SM.cbEarnOf(o), 0);
 SM.cbMax = (sum, sid) => Math.min(SM.cbBal(sid), Math.floor(sum * SM.CB.cap / 100));
 SM.cbIn = sid => SM.cbHist(sid).filter(x => x.amt > 0).reduce((t, x) => t + x.amt, 0);
@@ -54,11 +54,11 @@ SM.loyOnPlace = (o, opts) => {
 SM.loyOnDelivered = (o, ex) => {
   if (!ex || ex.cbDone) return;
   const before = lvlByVol(SM.vol90(o.shop) - o.total);
-  const earn = Math.round((o.total - (o.bonus || 0)) * before.earn / 100);
+  const earn = Math.round((o.total - (o.bonus || 0)) * before.earn / 100) + SM.promoBonus(o.items);
   ex.cbDone = 1; ex.cbEarn = earn;
   if (earn) { add(o.shop, earn, 'order', o.id); SM.S.flags['e:cbEarn'] = Date.now(); }
   const after = SM.level(o.shop); const mine = o.shop === ME();
-  if (mine && earn) SM.notify('shop', { ic: 'coins', go: ['loyalty'], t: TL(() => L('Кешбек', 'Кешбэк', 'Cashback') + ' +' + SM.money(earn)), d: TL(() => L('за заказ', 'тапсырыс үшін', 'for order') + ' ' + o.id + ' · ' + SM.pct(before.earn)) });
+  if (mine && earn) SM.notify('shop', { ic: 'coins', go: ['loyalty'], t: TL(() => L('Кешбек', 'Кешбэк', 'Cashback') + ' +' + SM.money(earn)), d: TL(() => L('за заказ', 'тапсырыс үшін', 'for order') + ' ' + o.id) });
   if (after.id !== before.id) { SM.S.flags['e:levelUp'] = Date.now();
     if (mine) SM.notify('shop', { ic: 'crown', go: ['loyalty'], t: TL(() => L('Новый уровень', 'Жаңа деңгей', 'New level') + ': ' + SM.lvlName(after) + '!'), d: TL(() => after.perks.slice(0, 2).map(p => SM.tx(p)).join(' · ')) }); }
 };

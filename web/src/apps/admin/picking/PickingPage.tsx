@@ -64,7 +64,7 @@ export function PickingPage() {
                 const x = SM.prod(l.pid), left = l.need - l.got
                 return (
                   <tr key={l.pid} className={`border-b border-line transition-colors last:border-b-0 ${work && last === l.pid ? 'bg-brand-050' : ''}`}>
-                    <td className="whitespace-nowrap py-3 pr-3 text-[16px] font-bold">{l.cell}</td>
+                    <td className="whitespace-nowrap py-3 pr-3 text-[16px] font-bold">{l.cell || '—'}</td>
                     <td className="w-[68px] py-3"><ProductThumb p={x} /></td>
                     <td className={td}>{SM.pname(x)}<span className="block text-[13px] text-muted">{x.barcode}</span>{work && l.max < l.need && <span className="block text-[13px] text-[#D92D20]">{L('на складе не хватает', 'қоймада жетіспейді', 'short in the warehouse by')} {l.need - l.max}</span>}</td>
                     <td className={`${td} whitespace-nowrap text-right tabular-nums`}>{unitN(x.unit, l.need)}</td>

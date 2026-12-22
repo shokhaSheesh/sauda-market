@@ -1,6 +1,7 @@
 import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
 import { lineKey, retIns, returnsState, type BackLine, type RetIn, type Where } from '../../agent/courierData'
+import { MAIN } from '../../../sm/warehouses'
 import { adminRole } from '../access'
 
 /* Returns: the courier hands them in (courier app, «Машина»), the storekeeper counts them and decides where they go. */
@@ -18,10 +19,13 @@ export const RET: Record<RetState, { t: () => string; cls: string }> = {
 }
 /** One row: a handed-in return, or what a courier still has in the van. */
 export type RetRow = { key: string; r: RetIn; st: RetState }
+/** Where the goods are handed in. */
+export const whOfRet = (r: RetIn): string => r.wh ?? MAIN
 export const vanRow = (cid: string): RetRow | null => {
   const inVan = returnsState(cid).inVan
   if (!inVan.length) return null
-  return { key: `van-${cid}`, st: 'van', r: { id: '', by: cid, veh: SM.vehicles().find((v: any) => v.courier === cid)?.id ?? '', date: SM.TODAY, tm: '', lines: inVan.map(b => ({ o: b.o.id, pid: b.pid, n: b.n, why: b.why })) } }
+  const v = SM.vehicles().find((x: any) => x.courier === cid)
+  return { key: `van-${cid}`, st: 'van', r: { id: '', by: cid, veh: v?.id ?? '', wh: v?.wh, date: SM.TODAY, tm: '', lines: inVan.map(b => ({ o: b.o.id, pid: b.pid, n: b.n, why: b.why })) } }
 }
 export const retRows = (): RetRow[] => {
   const given = retIns().map((r): RetRow => ({ key: r.id, r, st: r.ok ? 'done' : 'wait' })).sort((a, b) => b.r.id.localeCompare(a.r.id))
@@ -40,7 +44,7 @@ export const setWhere = (id: string, l: BackLine, w: Where) => edit(id, r => ({ 
 export const acceptReturn = (id: string) => edit(id, r => (packsGot(r) ? { ok: SM.now(), who: adminRole() } : {}))
 /** One scan = one pack. */
 export function scanReturn(id: string, code: string): { key?: string; err: string } {
-  const r = retIns().find(x => x.id === id)!, p = SM.D.products.find((x: any) => x.barcode === code)
+  const r = retIns().find(x => x.id === id)!, p = SM.byCode(code)
   if (!p) return { err: `${code}: ${L('товар не найден', 'тауар табылмады', 'product not found')}` }
   const mine = r.lines.filter(l => l.pid === p.id), l = mine.find(x => gotOf(r, x) < x.n)
   if (!l) return { err: `${SM.pname(p)}: ${mine.length ? L('уже принято полностью', 'толық қабылданған', 'already received in full') : L('нет в этом возврате', 'бұл қайтаруда жоқ', 'not in this return')}` }

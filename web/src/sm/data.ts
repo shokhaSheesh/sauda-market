@@ -216,30 +216,26 @@ SM.D.stock = [
 
 /* ---------- Акции и накопительные бонусы ---------- */
 SM.D.promos = [
-  { id:'pr1', dist:'d2', brand:'b_cola', type:'nplus1', pids:['p01','p02','p03'], target:10, progress:7, unit:'case',
-    t:{ ru:'10 блоков в одном заказе — 11-й в подарок', kk:'Бір тапсырыста 10 блок — 11-сі сыйлыққа', en:'10 cases in one order, the 11th is free' },
-    d:{ ru:'Любые блоки Coca-Cola в одном заказе. Подарочный блок привезём вместе с заказом.', kk:'Бір тапсырыстағы кез келген Coca-Cola блоктары. Сыйлық блокты тапсырыспен бірге жеткіземіз.', en:'Any Coca-Cola cases in a single order. The free case arrives with the order.' },
-    ends:'2026-12-31', joined:1284, orders:3410, color:'#E31B23' },
-  { id:'pr2', dist:'d1', brand:'b_elma', type:'cumulative', pids:['p06','p07','p08'], target:100, progress:64, unit:'case',
-    t:{ ru:'100 блоков Elma за год — путёвка в хадж', kk:'Бір жылда 100 блок Elma — қажылыққа жолдама', en:'100 Elma cases a year — a Hajj trip' },
-    d:{ ru:'Накопительная акция 2026–2027. Каждый блок воды и сока Elma засчитывается автоматически.', kk:'2026–2027 жинақтау акциясы. Elma суы мен шырынының әр блогы автоматты түрде есептеледі.', en:'Cumulative 2026–2027 programme. Every Elma water or juice case counts automatically.' },
-    ends:'2027-03-01', joined:412, orders:2210, color:'#0B8BB0', gift:'hajj' },
-  { id:'pr3', dist:'d2', brand:'b_cola', type:'threshold', pids:[], target:10000000, progress:6240000, unit:'money',
-    t:{ ru:'Холодильник Coca-Cola при закупке от 10 млн ₸', kk:'10 млн ₸-ден сатып алсаңыз — Coca-Cola тоңазытқышы', en:'A Coca-Cola fridge for purchases over ₸10M' },
-    d:{ ru:'Сумма закупок у «Нур Трейд» за 12 месяцев. Холодильник ставим бесплатно и обслуживаем.', kk:'«Нур Трейд»-тен 12 айдағы сатып алу сомасы. Тоңазытқышты тегін орнатамыз және қызмет көрсетеміз.', en:'Total purchases from Nur Trade over 12 months. We install and service the fridge for free.' },
-    ends:'2027-06-30', joined:236, orders:1980, color:'#E31B23', gift:'fridge' },
-  { id:'pr4', dist:'d3', brand:'b_rakhat', type:'discount', pids:['p14','p15'], pct:7, unit:'pct',
-    t:{ ru:'−7% на новогодние наборы Рахат', kk:'Рахат жаңажылдық жиынтықтарына −7%', en:'−7% on Rakhat New Year boxes' },
-    d:{ ru:'До 31 декабря. Скидка уже в цене.', kk:'31 желтоқсанға дейін. Жеңілдік бағада бар.', en:'Until 31 December. The discount is already in the price.' },
-    ends:'2026-12-31', joined:610, orders:1120, color:'#7A4B2A' },
-  { id:'pr5', dist:'d1', brand:'b_akkar', type:'bonus', pids:['p09','p10','p11','p12'], pct:2, unit:'pct',
-    t:{ ru:'Ақ Қар: 2% бонусами с каждого заказа', kk:'Ақ Қар: әр тапсырыстан 2% бонус', en:'Ak Kar: 2% back in bonuses' },
-    d:{ ru:'Бонусы списываются в любом заказе Sauda. 1 бонус = 1 ₸.', kk:'Бонустар Sauda-дағы кез келген тапсырыста қолданылады. 1 бонус = 1 ₸.', en:'Spend bonuses on any Sauda order. 1 bonus = ₸1.' },
-    ends:'2027-12-31', joined:890, orders:4020, color:'#3BA3D9' },
-  { id:'pr6', dist:'d4', brand:'b_fairy', type:'nplus1', pids:['p30'], target:3, progress:1, unit:'box',
-    t:{ ru:'Fairy: 3 коробки + 1 в подарок', kk:'Fairy: 3 қорап + 1 сыйлық', en:'Fairy: 3 boxes + 1 free' },
-    d:{ ru:'Действует на Fairy Лимон 450 мл.', kk:'Fairy Лимон 450 мл-ге жарамды.', en:'Valid for Fairy Lemon 450 ml.' },
-    ends:'2027-01-15', joined:140, orders:310, color:'#43A047' }
+  { id:'pr1', type:'nplus1', target:10, what:'brand', of:['b_cola'], who:'all', to:[], from:'2026-12-16', till:'2026-12-31',
+    n:{ ru:'Coca-Cola: 10 упаковок + 1 в подарок', kk:'Coca-Cola: 10 қаптама + 1 сыйлық', en:'Coca-Cola: 10 packs + 1 free' },
+    d:{ ru:'Любые упаковки Coca-Cola в одном заказе. Подарок привезём вместе с заказом.', kk:'Бір тапсырыстағы кез келген Coca-Cola қаптамалары. Сыйлықты тапсырыспен бірге жеткіземіз.', en:'Any Coca-Cola packs in a single order. The free pack arrives with the order.' } },
+  { id:'pr4', type:'discount', pct:7, what:'item', of:['p14','p15'], who:'all', to:[], from:'2026-12-16', till:'2026-12-31',
+    n:{ ru:'−7% на новогодние наборы Рахат', kk:'Рахат жаңажылдық жиынтықтарына −7%', en:'−7% on Rakhat New Year boxes' },
+    d:{ ru:'Скидка уже в цене.', kk:'Жеңілдік бағада бар.', en:'The discount is already in the price.' } },
+  { id:'pr5', type:'bonus', pct:2, what:'brand', of:['b_akkar'], who:'all', to:[], from:'2026-12-16', till:'2027-12-31',
+    n:{ ru:'Ақ Қар: ещё 2% кешбеком', kk:'Ақ Қар: тағы 2% кешбэк', en:'Ak Kar: 2% more cashback' },
+    d:{ ru:'Добавим к кешбеку вашего уровня после доставки.', kk:'Жеткізуден кейін деңгейіңіздің кешбэгіне қосамыз.', en:'Added to the cashback of your tier after delivery.' } },
+  { id:'pr7', type:'discount', pct:5, what:'brand', of:['b_lays'], who:'agent', to:['a1'], from:'2026-12-16', till:'2027-01-15',
+    n:{ ru:"Lay's −5%", kk:"Lay's −5%", en:"Lay's −5%" }, d:{ ru:'Скидка уже в цене.', kk:'Жеңілдік бағада бар.', en:'The discount is already in the price.' } },
+  { id:'pr2', type:'volume', unit:'pack', target:100, gift:{ ru:'Путёвка в хадж', kk:'Қажылыққа жолдама', en:'A Hajj trip' }, what:'brand', of:['b_elma'], who:'all', to:[], from:'2026-03-01', till:'2027-03-01',
+    n:{ ru:'100 упаковок Elma за год — путёвка в хадж', kk:'Бір жылда 100 қаптама Elma — қажылыққа жолдама', en:'100 packs of Elma a year — a Hajj trip' },
+    d:{ ru:'Каждая упаковка воды и сока Elma засчитывается автоматически.', kk:'Elma суы мен шырынының әр қаптамасы автоматты түрде есептеледі.', en:'Every pack of Elma water or juice counts automatically.' } },
+  { id:'pr3', type:'volume', unit:'money', target:10000000, gift:{ ru:'Холодильник Coca-Cola', kk:'Coca-Cola тоңазытқышы', en:'A Coca-Cola fridge' }, what:'brand', of:['b_cola'], who:'all', to:[], from:'2026-07-01', till:'2027-06-30',
+    n:{ ru:'Холодильник Coca-Cola при закупке от 10 млн ₸', kk:'10 млн ₸-ден сатып алсаңыз — Coca-Cola тоңазытқышы', en:'A Coca-Cola fridge for purchases over ₸10M' },
+    d:{ ru:'Считаем закупки Coca-Cola за год.', kk:'Бір жылдағы Coca-Cola сатып алуы есептеледі.', en:'Coca-Cola purchases over a year count.' } },
+  { id:'pr6', type:'nplus1', target:3, what:'item', of:['p30'], who:'all', to:[], from:'2026-12-20', till:'2027-01-15',
+    n:{ ru:'Fairy: 3 упаковки + 1 в подарок', kk:'Fairy: 3 қаптама + 1 сыйлық', en:'Fairy: 3 packs + 1 free' },
+    d:{ ru:'Действует на Fairy Лимон 450 мл.', kk:'Fairy Лимон 450 мл-ге жарамды.', en:'Valid for Fairy Lemon 450 ml.' } }
 ];
 
 /* Бонусный кошелёк магазина s1 по дистрибьюторам (₸) */
@@ -428,9 +424,6 @@ SM.D.distsExtra = [
   SM.D.products.forEach(p => { const own = (SM.D.brands.find(b => b.id === p.brand) || {}).dist;
     const of = p.offers.find(o => o.dist === own) || p.offers.slice().sort((a, b) => a.price - b.price)[0];
     p.factory = own || of.dist; p.offers = [Object.assign({}, of, { dist: 'sm' })]; });
-  SM.D.promos.forEach(pr => { pr.factory = pr.dist; pr.dist = 'sm'; if (/^#E31B23$/i.test(pr.color || '')) pr.color = '#1D5BE8'; });
-  const pr3 = SM.D.promos.find(x => x.id === 'pr3'); if (pr3) pr3.d = { ru: 'Сумма закупок в Sauda за 12 месяцев. Холодильник ставим бесплатно и обслуживаем.', kk: 'Sauda-дағы 12 айдағы сатып алу сомасы. Тоңазытқышты тегін орнатамыз және қызмет көрсетеміз.', en: 'Your Sauda purchases over 12 months. We install and service the fridge for free.' };
-  const pr5 = SM.D.promos.find(x => x.id === 'pr5'); if (pr5) pr5.d = { ru: 'Бонусы списываются в любом заказе в Sauda. 1 бонус = 1 ₸.', kk: 'Бонустар Sauda-дағы кез келген тапсырыста қолданылады. 1 бонус = 1 ₸.', en: 'Spend bonuses on any Sauda order. 1 bonus = ₸1.' };
   SM.D.bonus = { sm: 27810 };
   SM.D.debts.forEach(d => { d.factory = d.dist; d.dist = 'sm'; });
   SM.D.orders.forEach(o => { o.factory = o.dist; o.dist = 'sm'; });

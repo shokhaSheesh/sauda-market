@@ -36,7 +36,7 @@ export function Search({ onBack, onOpen }: { onBack: () => void; onOpen: Open })
   const all = allProducts()
   const words = norm(q).trim().split(/\s+/).filter(Boolean)
   const base = words.length ? all.filter(p => {
-    const hay = norm([p.n.ru, p.n.kk, p.n.en, SM.brand(p.brand).name, SM.tx(SM.cat(p.cat)), p.barcode].join(' '))
+    const hay = norm([p.n.ru, p.n.kk, p.n.en, SM.brand(p.brand).name, SM.tx(SM.cat(p.cat)), p.barcode, p.code2].join(' '))
     return words.every(w => hay.includes(w))
   }) : []
   const list = sortList(applyFilters(base, filters), sort, priceOf)

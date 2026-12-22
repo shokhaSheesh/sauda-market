@@ -13,7 +13,7 @@ export const HOME: Record<Role, string> = { agent: '/agent', courier: '/agent/co
 
 export const courier = () => SM.couriers().find((c: { id: string }) => c.id === SM.courierMe())
 /** The van this courier drives (set in the admin panel); an empty one if there is none. */
-export const vehicle = () => SM.vehicles().find((v: { courier: string }) => v.courier === SM.courierMe()) ?? { id: '', plate: '', model: '', kg: 0, cells: 0 }
+export const vehicle = () => SM.vehicles().find((v: { courier: string }) => v.courier === SM.courierMe()) ?? { wh: undefined, id: '', plate: '', model: '', kg: 0, cells: 0 }
 /** «318 ARM 02 · Hyundai HD-78» */
 export const vanText = (): string => { const v = vehicle(); return v.id ? `${v.plate} · ${v.model}` : L('Машина не назначена', 'Көлік тағайындалмаған', 'No van assigned') }
 

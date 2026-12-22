@@ -2,15 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { SM } from '../../sm'
 import { L } from '../../sm/useSM'
-import { GALLERY } from '../../sm/gallery'
 import { Icon } from '../../ui/Icon'
 import { ProductImg } from '../../ui/ProductImg'
 
 /** All photos of a product: main photo first, then gallery extras. */
-export const photosOf = (p: any): string[] => {
-  const main = SM.photo(p.img || p.id)
-  return [...(main ? [main] : []), ...(GALLERY[p.id] || [])]
-}
+export const photosOf = (p: any): string[] => SM.photosOf(p)
 
 /** Horizontal snap carousel. Swipe (touch / trackpad), arrows on hover, keyboard ←/→. Tracks the visible index. */
 function Strip({ srcs, index, onIndex, render, className = '' }: {

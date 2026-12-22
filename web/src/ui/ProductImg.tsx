@@ -3,7 +3,7 @@ import { Icon } from './Icon'
 
 /** Product photo, or a neat brand-coloured placeholder (as SM.pimg in the prototype). */
 export function ProductImg({ p, className = '' }: { p: any; className?: string }) {
-  const src = SM.photo(p.img || p.id)
+  const src = SM.photosOf(p)[0]
   if (src) return <img src={src} alt="" loading="lazy" className={`size-full object-contain ${className}`} />
   const b = SM.brand(p.brand), c = SM.cat(p.cat)
   return (

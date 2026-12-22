@@ -18,8 +18,7 @@ export const stageOf = (id: string): Stage =>
   SM.isLead(id) ? 'lead' : (SM.shop(id).orders || 0) > 0 || ordersOf(id).some(o => o.status !== 'cancelled') ? 'live' : 'train'
 
 /** One client belongs to one agent: the one chosen in the admin panel, else whoever activated it or is signing it up. */
-export const ownerOf = (id: string): string | null =>
-  SM.S.clients[id]?.agent ?? SM.S.onbBy[id] ?? SM.D.activatedBy[id]?.agent ?? SM.shop(id)?.agent ?? (SM.shop(id)?.lead ? SM.D.agentMe : null)
+export const ownerOf = (id: string): string | null => SM.ownerOf(id)
 /** Who connected the client by QR; stays the same when the client moves to another agent. */
 export const connectedById = (id: string): string | null => (SM.isLead(id) ? null : SM.S.onbBy[id] ?? SM.D.activatedBy[id]?.agent ?? SM.D.agentMe)
 export const clientsOf = (agent: string): any[] => SM.shops().filter((s: any) => ownerOf(s.id) === agent)

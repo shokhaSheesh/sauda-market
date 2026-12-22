@@ -3,7 +3,7 @@ import { useSM, L } from '../../../sm/useSM'
 import { dirLabel, dirOptions } from '../../../sm/directories'
 import { ownerName, ownerOf } from '../../agent/clientData'
 import { linesWord } from '../../shop/order'
-import { orderArea, streetOf, toOf } from '../../shop/orderPoint'
+import { orderArea, streetOf, toOf, whOf } from '../../shop/orderPoint'
 import { ClearFilters, PeriodFilter, FilterSelect, SearchBox } from '../ui/Filters'
 import { PageHead } from '../ui/Page'
 import { ExcelList, excelColumn } from '../ui/Excel'
@@ -11,6 +11,7 @@ import { orderDoc } from '../exports'
 import { Table, type Column } from '../ui/Table'
 import { Tabs } from '../ui/Tabs'
 import { useQuery } from '../ui/useQuery'
+import { inWh, whCols, whColumn, WhFilter } from '../ui/Warehouse'
 import { goods, payable, STATUS_CLS, STATUSES, vanOf } from './orderData'
 
 const FILTERS = ['q', 'from', 'to', 'district', 'pay', 'producer', 'agent']
@@ -26,7 +27,7 @@ export function Orders() {
     const s = shopOf(o)
     return (!q || [o.id, s.name, SM.nm(s.name), s.bin, s.phone, s.phone.replace(/\D/g, '')].some((x: string) => x.toLowerCase().includes(q)))
       && (!from || (`${o.date}T${o.time}` >= from && `${o.date}T${o.time}` <= to))
-      && (!get('district') || orderArea(o) === get('district'))
+      && inWh(whOf(o)) && (!get('district') || orderArea(o) === get('district'))
       && (!get('pay') || o.pay === get('pay'))
       && (!get('producer') || SM.facsOf(o).includes(get('producer')))
       && (!get('agent') || ownerOf(o.shop) === get('agent'))
@@ -42,6 +43,7 @@ export function Orders() {
     { id: 'client', title: L('Клиент', 'Клиент', 'Client'), sort: o => SM.nm(shopOf(o).name), cell: o => SM.nm(shopOf(o).name) },
     { id: 'to', title: L('Адрес доставки', 'Жеткізу мекенжайы', 'Delivery address'), sort: o => dirLabel('districts', orderArea(o)), cell: o => <>{streetOf(toOf(o))}<span className={small}>{dirLabel('districts', orderArea(o))}</span></> },
     { id: 'sum', title: L('Сумма', 'Сомасы', 'Total'), right: true, sort: payable, cell: o => <><b className="font-semibold">{SM.money(payable(o))}</b><span className={small}>{goods(o).length} {linesWord(goods(o).length)}</span></> },
+    ...whColumn<any>(whOf),
     { id: 'pay', title: L('Оплата', 'Төлем', 'Payment'), cell: o => SM.tx(SM.D.pays[o.pay]) },
     { id: 'src', title: L('Источник', 'Дереккөз', 'Source'), cell: o => SM.tx(SM.D.sources[o.src]) },
     { id: 'van', title: L('Машина', 'Көлік', 'Van'), cell: o => { const v = vanOf(o); return v ? <span className="whitespace-nowrap">{v.plate}<span className={small}>{L('ячейка', 'ұяшық', 'cell')} {v.cell}</span></span> : <span className="text-muted">—</span> } },
@@ -56,12 +58,13 @@ export function Orders() {
         [L('Клиент', 'Клиент', 'Client'), o => SM.nm(shopOf(o).name)], [L('БИН', 'БСН', 'BIN'), o => shopOf(o).bin], [L('Телефон', 'Телефон', 'Phone'), o => shopOf(o).phone],
         [L('Адрес доставки', 'Жеткізу мекенжайы', 'Delivery address'), o => streetOf(toOf(o))], [L('Район', 'Аудан', 'District'), o => dirLabel('districts', orderArea(o))],
         [L('Товаров', 'Тауар', 'Items'), o => goods(o).length], [L('Сумма, ₸', 'Сомасы, ₸', 'Total, ₸'), payable], [L('Оплата', 'Төлем', 'Payment'), o => SM.tx(SM.D.pays[o.pay])],
-        [L('Источник', 'Дереккөз', 'Source'), o => SM.tx(SM.D.sources[o.src])], [L('Агент', 'Агент', 'Agent'), o => ownerName(o.shop)],
+        ...whCols<any>(whOf), [L('Источник', 'Дереккөз', 'Source'), o => SM.tx(SM.D.sources[o.src])], [L('Агент', 'Агент', 'Agent'), o => ownerName(o.shop)],
         [L('Машина', 'Көлік', 'Van'), o => vanOf(o)?.plate], [L('Ячейка', 'Ұяшық', 'Cell'), o => vanOf(o)?.cell], [L('Статус', 'Күйі', 'Status'), o => SM.status(o.status)]]} />} />
       <Tabs value={status} onPick={s => set({ status: s })} items={['', ...STATUSES].map(s => ({ id: s, label: s ? SM.status(s) : L('Все', 'Барлығы', 'All'), n: s ? found.filter(o => o.status === s).length : found.length }))} />
       <div className="flex flex-wrap items-center gap-2">
         <SearchBox value={get('q')} onChange={v => set({ q: v })} placeholder={L('Номер, клиент, БИН, телефон', 'Нөмір, клиент, БСН, телефон', 'Number, client, BIN, phone')} />
         <PeriodFilter from={from} to={to} onChange={(a, b) => set({ from: a, to: b })} />
+        <WhFilter />
         <FilterSelect label={L('Район', 'Аудан', 'District')} value={get('district')} options={dirOptions('districts')} onPick={v => set({ district: v })} />
         <FilterSelect label={L('Оплата', 'Төлем', 'Payment')} value={get('pay')} options={pays} onPick={v => set({ pay: v })} />
         <FilterSelect label={L('Производитель', 'Өндіруші', 'Producer')} value={get('producer')} options={names(SM.D.factories)} onPick={v => set({ producer: v })} />

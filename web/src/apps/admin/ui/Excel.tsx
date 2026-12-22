@@ -8,7 +8,7 @@ import { useQuery } from './useQuery'
 import { xlsx, type Sheet, type Val } from './xlsx'
 
 export type Doc = { name: string; sheets: Sheet[] }
-function saveExcel({ name, sheets }: Doc) {
+export function saveExcel({ name, sheets }: Doc) {
   const url = URL.createObjectURL(new Blob(xlsx(sheets), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
   const a = document.createElement('a')
   a.href = url; a.download = `${name.replace(/[\\/:*?"<>|]/g, ' ')}.xlsx`; a.click()

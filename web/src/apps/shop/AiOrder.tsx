@@ -1,3 +1,4 @@
+import { promosFor } from '../../sm/promos'
 import { useEffect, useRef, useState } from 'react'
 import { useSM, L } from '../../sm/useSM'
 import { SM as S } from '../../sm'
@@ -31,7 +32,7 @@ function parse(text: string): Line[] {
   const items: Line[] = []
   segs.forEach(sg => {
     const s = sg.replace(/1_5/g, '1,5').replace(/0_5/g, '')
-    const k = KW.find(x => x[0].test(s)); if (!k) return
+    const k = KW.find(x => x[0].test(s)); if (!k || !S.inStock(k[1])) return
     const n = s.replace('1,5', '').match(/\d+/)
     let q = n ? +n[0] : 0
     if (!q) { const w = s.toLowerCase().split(/\s+/).find(x => WN[x]); q = w ? WN[w] : 0 }
@@ -66,9 +67,10 @@ function reply(text: string): Omit<Msg, 'id' | 'from' | 'tm'> {
       action: { label: L('Оплатить', 'Төлеу', 'Pay'), to: 'debts' } }
   }
   if (/акци|promo|скидк|жеңілд|подар|сыйлық/.test(t)) {
-    const ps = S.promosAll().slice(0, 3)
-    return { text: `${L('Сейчас действуют', 'Қазір жұмыс істейді', 'Live now')}:\n${ps.map((p: any) => '• ' + S.tx(p.t)).join('\n')}`,
-      action: { label: L('Каталог', 'Каталог', 'Catalogue'), to: 'catalog' } }
+    const ps = promosFor().slice(0, 3)
+    if (!ps.length) return { text: L('Сейчас акций нет', 'Қазір акция жоқ', 'No promotions right now') }
+    return { text: `${L('Сейчас действуют', 'Қазір жұмыс істейді', 'Live now')}:\n${ps.map((p: any) => '• ' + S.tx(p.n)).join('\n')}`,
+      action: { label: L('Все акции', 'Барлық акция', 'All promotions'), to: 'promos' } }
   }
   const items = parse(text)
   if (items.length) return { text: L('Собрал заказ:', 'Тапсырысты жинадым:', 'Here is your order:'), items }
@@ -78,13 +80,13 @@ function reply(text: string): Omit<Msg, 'id' | 'from' | 'tm'> {
 /** What the "AI" finds on a shelf photo or in a document (demo). */
 const fromPhoto = (): Omit<Msg, 'id' | 'from' | 'tm'> => ({
   text: L('На фото полки не хватает:', 'Сөре фотосында жетіспейді:', 'Missing on the shelf photo:'),
-  items: [['p01', 12], ['p16', 4], ['p04', 6], ['p30', 2]].map(([pid, q]) => {
+  items: [['p01', 12], ['p16', 4], ['p04', 6], ['p30', 2]].filter(x => S.inStock(x[0])).map(([pid, q]) => {
     const of = S.bestOffer(pid as string); return { pid: pid as string, dist: of.dist, qty: Math.max(q as number, of.minQty) }
   }),
 })
 const fromFile = (): Omit<Msg, 'id' | 'from' | 'tm'> => ({
   text: L('Прочитал список из файла:', 'Файлдағы тізімді оқыдым:', 'Read the list from the file:'),
-  items: [['p01', 20], ['p06', 30], ['p09', 10], ['p13', 3], ['p18', 2]].map(([pid, q]) => {
+  items: [['p01', 20], ['p06', 30], ['p09', 10], ['p13', 3], ['p18', 2]].filter(x => S.inStock(x[0])).map(([pid, q]) => {
     const of = S.bestOffer(pid as string); return { pid: pid as string, dist: of.dist, qty: Math.max(q as number, of.minQty) }
   }),
 })

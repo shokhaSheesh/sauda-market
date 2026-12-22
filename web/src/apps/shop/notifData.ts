@@ -8,8 +8,9 @@ export type Notif = { id: string; t: string; d: string; tm: string; day: 0 | 1 |
 /** Screens that aren't ported yet send the user to the closest one that is. */
 const route = (go?: string[]): string => {
   if (!go) return ''
+  if (go[0] === 'promos') return go[1] ? `promos/${go[1]}` : 'promos'
   if (go[0] === 'order') return `orders/${go[1]}`
-  return ({ promos: 'catalog', reorder: 'catalog', factoring: 'debts' } as Record<string, string>)[go[0]] ?? go[0]
+  return ({ reorder: 'catalog', factoring: 'debts' } as Record<string, string>)[go[0]] ?? go[0]
 }
 
 /** Demo notifications are unread until the user taps them or "read all"; read ids live in SM.S.nRead. */
@@ -28,19 +29,18 @@ export const notifs = (): Notif[] => {
     { id: 'd3', day: 0, tm: '09:00', to: 'debts',
       t: L('Оплата через 2 дня', 'Төлем 2 күннен кейін', 'Payment due in 2 days'),
       d: L('412 000 ₸ до 18 декабря', '412 000 ₸ 18 желтоқсанға дейін', '₸412,000 by Dec 18') },
-    { id: 'd4', day: 1, tm: '18:40', to: 'catalog',
-      t: L('Ещё 3 блока — и 11-й в подарок', 'Тағы 3 блок — 11-сі сыйлыққа', '3 more cases — the 11th is free'), d: 'Coca-Cola' },
+    { id: 'd4', day: 0, tm: '08:30', to: 'promos/pr1', t: `${L('Новая акция', 'Жаңа акция', 'New promotion')}: ${SM.tx(SM.D.promos0[0].n)}`, d: `${L('до', '', 'until')} ${SM.date(SM.D.promos0[0].till)}`.trim() },
     { id: 'd5', day: 1, tm: '15:12', to: 'orders',
       t: L('Заказ доставлен', 'Тапсырыс жеткізілді', 'Order delivered'),
       d: L('Оцените товары', 'Тауарларды бағалаңыз', 'Rate the products') },
     { id: 'd6', day: 2, tm: SM.date('2026-12-14'), to: 'loyalty',
       t: `${L('Кешбэк', 'Кешбэк', 'Cashback')} +${SM.money(1240)}`, d: `${L('за заказ', 'тапсырыс үшін', 'for order')} SM-24826` },
-    { id: 'd7', day: 2, tm: SM.date('2026-12-14'), to: 'catalog',
-      t: L('Новогодние наборы Рахат −7%', 'Рахат жаңажылдық жиынтықтары −7%', 'Rakhat New Year boxes −7%'), d: 'Рахат' },
+    { id: 'd7', day: 0, tm: '08:30', to: 'promos/pr4', t: `${L('Новая акция', 'Жаңа акция', 'New promotion')}: ${SM.tx(SM.D.promos0[1].n)}`, d: `${L('до', '', 'until')} ${SM.date(SM.D.promos0[1].till)}`.trim() },
   ]
-  // the first three demo rows start unread, the older ones are already read
+  // today's demo rows start unread, the older ones are already read
   const read = readIds()
-  return [...live, ...demo.map(n => ({ ...n, u: n.day === 0 && !read.includes(n.id) }))]
+  const order = [...demo].sort((a, b) => a.day - b.day)
+  return [...live, ...order.map(n => ({ ...n, u: n.day === 0 && !read.includes(n.id) }))]
 }
 
 export const unreadCount = () => notifs().filter(n => n.u).length
@@ -54,6 +54,6 @@ export const markRead = (id: string) => {
 
 export const markAllRead = () => {
   SM.notifs('shop').forEach((n: any) => { n.u = 0 })
-  SM.S.nRead = ['d1', 'd2', 'd3']
+  SM.S.nRead = ['d1', 'd2', 'd3', 'd4', 'd7']
   SM.save()
 }

@@ -14,6 +14,14 @@ import { ReceivingPage } from './receiving/ReceivingPage'
 import { Moves } from './stock/Moves'
 import { Stock } from './stock/Stock'
 import { StockPage } from './stock/StockPage'
+import { Inventories } from './stock/Inventories'
+import { InventoryNew } from './stock/InventoryNew'
+import { InventoryPage } from './stock/InventoryPage'
+import { Corrections } from './stock/Corrections'
+import { CorrectionNew } from './stock/CorrectionNew'
+import { CorrectionPage } from './stock/CorrectionPage'
+import { Warehouses } from './warehouses/Warehouses'
+import { WarehousePage } from './warehouses/WarehousePage'
 import { Picking } from './picking/Picking'
 import { PickingPage } from './picking/PickingPage'
 import { Loading } from './delivery/Loading'
@@ -35,6 +43,13 @@ import { Visits } from './agents/Visits'
 import { VisitWeek } from './agents/VisitWeek'
 import { VisitPage } from './agents/VisitPage'
 import { Plans } from './agents/Plans'
+import { Products } from './catalog/Products'
+import { ProductPage } from './catalog/ProductPage'
+import { ImportPage } from './catalog/ImportPage'
+import { Brands, Categories } from './catalog/Categories'
+import { ProducerPage, Producers } from './catalog/Producers'
+import { Promos } from './promos/Promos'
+import { PromoPage } from './promos/PromoPage'
 import { Cash } from './cash/Cash'
 import { CashHistory } from './cash/CashHistory'
 import { CashPage } from './cash/CashPage'
@@ -46,13 +61,16 @@ import { CashPage } from './cash/CashPage'
  *   /admin/orders/:id/edit    change quantities (before picking)
  *   /admin/supply             producer orders: being collected and sent
  *   /admin/supply/reserved    what clients ordered and isn't sent to producers yet
- *   /admin/supply/new/:f      the order being collected for a producer
+ *   /admin/supply/new/:f?wh=  the order being collected for a producer
  *   /admin/supply/:id         a sent producer order
  *   /admin/receiving          deliveries from producers
  *   /admin/receiving/:id      receiving by barcode
  *   /admin/stock              what lies in the warehouse
  *   /admin/moves              everything that came, left or changed
- *   /admin/stock/:pid         one product: move, recount, write off
+ *   /admin/stock/:pid?wh=     one product in one warehouse: move, write off
+ *   /admin/inventory, /new, /:id  counting the cells: all, by category or brand
+ *   /admin/corrections, /new, /:id  setting the right quantity by hand, with a reason
+ *   /admin/warehouses, /new, /:id  warehouses: address, districts, racks
  *   /admin/picking            orders to pick
  *   /admin/picking/:id        picking by barcode
  *   /admin/loading            vans and picked orders without a van
@@ -67,6 +85,11 @@ import { CashPage } from './cash/CashPage'
  *   /admin/plans?ym=          connection plan, bonus and payout by month
  *   /admin/returns, /:id      goods clients gave back; counting them
  *   /admin/returns/items      every returned product and its status
+ *   /admin/products, /new, /:id  the catalogue; a card with all its variations (?step=)
+ *   /admin/products/import    products from an Excel file
+ *   /admin/categories, /brands  categories (order, warehouse zone); brands and their producers
+ *   /admin/producers, /new, /:id  producers: contacts, cashback, cutoff
+ *   /admin/promos, /new, /:id  promotions: what, for whom, when; results
  *   /admin/cash, /:id         couriers' cash today; accepting it
  *   /admin/cash/history       past days */
 export function AdminApp() {
@@ -89,6 +112,15 @@ export function AdminApp() {
           <Route path="stock" element={<Guard page="stock"><Stock /></Guard>} />
           <Route path="moves" element={<Guard page="moves"><Moves /></Guard>} />
           <Route path="stock/:pid" element={<Guard page="stock"><StockPage /></Guard>} />
+          <Route path="inventory" element={<Guard page="inventory"><Inventories /></Guard>} />
+          <Route path="inventory/new" element={<Guard page="inventory" edit><InventoryNew /></Guard>} />
+          <Route path="inventory/:id" element={<Guard page="inventory"><InventoryPage /></Guard>} />
+          <Route path="corrections" element={<Guard page="corrections"><Corrections /></Guard>} />
+          <Route path="corrections/new" element={<Guard page="corrections" edit><CorrectionNew /></Guard>} />
+          <Route path="corrections/:id" element={<Guard page="corrections"><CorrectionPage /></Guard>} />
+          <Route path="warehouses" element={<Guard page="warehouses"><Warehouses /></Guard>} />
+          <Route path="warehouses/new" element={<Guard page="warehouses" edit><WarehousePage /></Guard>} />
+          <Route path="warehouses/:id" element={<Guard page="warehouses"><WarehousePage /></Guard>} />
           <Route path="picking" element={<Guard page="picking"><Picking /></Guard>} />
           <Route path="picking/:id" element={<Guard page="picking"><PickingPage /></Guard>} />
           <Route path="loading" element={<Guard page="loading"><Loading /></Guard>} />
@@ -113,6 +145,18 @@ export function AdminApp() {
           <Route path="visits/:id" element={<Guard page="visits"><VisitPage /></Guard>} />
           <Route path="plans" element={<Guard page="plans"><Plans /></Guard>} />
           <Route path="returns/:id" element={<Guard page="returns"><ReturnPage /></Guard>} />
+          <Route path="products" element={<Guard page="products"><Products /></Guard>} />
+          <Route path="products/new" element={<Guard page="products" edit><ProductPage /></Guard>} />
+          <Route path="products/import" element={<Guard page="products" edit><ImportPage /></Guard>} />
+          <Route path="products/:id" element={<Guard page="products"><ProductPage /></Guard>} />
+          <Route path="categories" element={<Guard page="categories"><Categories /></Guard>} />
+          <Route path="categories/brands" element={<Guard page="categories"><Brands /></Guard>} />
+          <Route path="promos" element={<Guard page="promos"><Promos /></Guard>} />
+          <Route path="promos/new" element={<Guard page="promos" edit><PromoPage /></Guard>} />
+          <Route path="promos/:id" element={<Guard page="promos"><PromoPage /></Guard>} />
+          <Route path="producers" element={<Guard page="producers"><Producers /></Guard>} />
+          <Route path="producers/new" element={<Guard page="producers" edit><ProducerPage /></Guard>} />
+          <Route path="producers/:id" element={<Guard page="producers"><ProducerPage /></Guard>} />
           <Route path="cash" element={<Guard page="cash"><Cash /></Guard>} />
           <Route path="cash/history" element={<Guard page="cash"><CashHistory /></Guard>} />
           <Route path="cash/:id" element={<Guard page="cash"><CashPage /></Guard>} />

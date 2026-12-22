@@ -3,17 +3,17 @@ import { useSM, L } from '../../../sm/useSM'
 import { dirLabel } from '../../../sm/directories'
 import { Dialog } from '../../../ui/Dialog'
 import { toast } from '../../../ui/Toast'
-import { orderArea } from '../../shop/orderPoint'
+import { orderArea, whOf } from '../../shop/orderPoint'
 import { Btn } from '../ui/Page'
 import { RadioList } from '../ui/RadioList'
-import { areasText, kgIn, kgText, needsCold, putIn, vanById, vans, whyNot } from './loadData'
+import { areasText, kgIn, kgText, needsCold, putIn, vanById, vans, whOfVan, whyNot } from './loadData'
 
 /** Choose a van for an order by hand. Vans of the order's district come first; the others can be chosen too. */
 export function VanDialog({ o, onClose }: { o: any; onClose: () => void }) {
   const SM = useSM()
   const [id, setId] = useState('')
   const area = orderArea(o), cur = SM.loadOf(o.id)?.veh, v = vanById(id)
-  const list = vans().filter(x => x.id !== cur).sort((a, b) => Number(b.areas.includes(area)) - Number(a.areas.includes(area)))
+  const list = vans().filter(x => x.id !== cur && whOfVan(x) === whOf(o)).sort((a, b) => Number(b.areas.includes(area)) - Number(a.areas.includes(area)))
   const save = () => {
     const ok = putIn(o.id, id)
     onClose()

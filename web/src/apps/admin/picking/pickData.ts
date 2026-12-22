@@ -1,5 +1,6 @@
 import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
+import { whOf } from '../../shop/orderPoint'
 import { adminRole } from '../access'
 import { applyQty, goods } from '../orders/orderData'
 import { allPOs, type PO } from '../supply/supplyData'
@@ -40,10 +41,10 @@ export function awaited(o: any): { f: string; po?: PO }[] {
 /** Lines in the order of cells, so the storekeeper walks the warehouse once. */
 export type PickLine = { pid: string; cell: string; need: number; got: number; max: number }
 export function pickLines(o: any): PickLine[] {
-  const need = needOf(o), got = pickOf(o.id)?.got ?? {}
+  const need = needOf(o), got = pickOf(o.id)?.got ?? {}, wh = whOf(o)
   return Object.keys(need).map(pid => {
     const g = got[pid] ?? 0
-    return { pid, cell: SM.cellOf(pid), need: need[pid], got: g, max: Math.min(need[pid], g + Math.max(0, inCell(pid))) }
+    return { pid, cell: SM.cellOf(pid, wh), need: need[pid], got: g, max: Math.min(need[pid], g + Math.max(0, inCell(pid, wh))) }
   }).sort((a, b) => a.cell.localeCompare(b.cell))
 }
 
@@ -54,6 +55,7 @@ const edit = (id: string, f: (p: Pick) => Partial<Pick>) => {
 export function startPick(id: string) {
   const o = SM.order(id)
   if (!o || pickState(o) !== 'ready') return
+  SM.S.orderWh[id] = whOf(o)
   SM.S.pick[id] = { date: SM.TODAY, start: SM.now(), by: adminRole(), got: {} }
   SM.setStatus(id, 'picking', adminRole())
 }
@@ -63,7 +65,7 @@ export const setPicked = (id: string, pid: string, n: number) => {
 }
 /** One scan = one pack. Returns the scanned product, or the reason it doesn't count. */
 export function scanPick(id: string, code: string): { pid?: string; err: string } {
-  const x = SM.D.products.find((p: any) => p.barcode === code)
+  const x = SM.byCode(code)
   if (!x) return { err: `${code}: ${L('товар не найден', 'тауар табылмады', 'product not found')}` }
   const l = pickLines(SM.order(id)).find(k => k.pid === x.id), name = SM.pname(x)
   if (!l) return { err: `${name}: ${L('нет в этом заказе', 'бұл тапсырыста жоқ', 'not in this order')}` }

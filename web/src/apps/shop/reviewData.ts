@@ -25,7 +25,9 @@ export const reviewTags = () => TAGS.map(t => SM.tx(t))
 const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
 const rnd = (seed: number) => () => ((seed = Math.imul(seed ^ (seed >>> 15), 2246822507) ^ Math.imul(seed ^ (seed >>> 13), 3266489909)) >>> 0) / 4294967296
 
+/** Demo reviews belong to the demo products; a product added in the admin starts with none. */
 function seeded(p: any): Review[] {
+  if (!SM.isDemo('products', p.id)) return []
   const r = rnd(hash(p.id)), shops = SM.D.shops.filter((s: any) => !s.lead && s.id !== 's1' && s.since < '2026-10-15')
   const n = 4 + Math.floor(r() * 4), out: Review[] = []
   for (let i = 0; i < n; i++) {
@@ -41,13 +43,13 @@ export function reviewsOf(p: any) {
   const mine: Review[] = (SM.S.reviews || []).filter((x: Review) => x.pid === p.id)
   const list = [...mine, ...seeded(p)].sort((a, b) => b.date.localeCompare(a.date))
   // the summary covers more reviews than the sample we show: scale a seeded distribution
-  const r = rnd(hash(p.id + 'd')), total = 24 + Math.floor(r() * 140)
+  const r = rnd(hash(p.id + 'd')), total = SM.isDemo('products', p.id) ? 24 + Math.floor(r() * 140) : 0
   const share = [0.62 + r() * 0.2, 0.16 + r() * 0.1, 0.05, 0.02, 0.01]
   const sum = share.reduce((a, b) => a + b, 0)
   const dist = share.map(x => Math.round((x / sum) * total))   // [5★, 4★, 3★, 2★, 1★]
   mine.forEach(m => { dist[5 - m.rating]++ })
   const count = dist.reduce((a, b) => a + b, 0)
-  const avg = dist.reduce((t, n, i) => t + n * (5 - i), 0) / count
+  const avg = dist.reduce((t, n, i) => t + n * (5 - i), 0) / (count || 1)
   return { list, dist, count, avg: Math.round(avg * 10) / 10, mine: mine.length > 0 }
 }
 

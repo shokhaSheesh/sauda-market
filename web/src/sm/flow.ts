@@ -50,7 +50,6 @@ SM.erpNo = o => 'ЗК-' + (108000 + (parseInt(String(o.id).replace(/\D/g, ''), 1
 /* ---------- бонусы, акции, товары ---------- */
 SM.bonusBal = d => Math.max(0, (SM.D.bonus[d] || 0) + (SM.S.bonusEarn[d] || 0) - (SM.S.bonusUse[d] || 0));
 SM.isLive = x => !x.isNew || SM.S.mod[x.id] === 'ok';
-SM.promosAll = () => SM.D.promos.concat(SM.S.promosNew || []).filter(SM.isLive);
 SM.modState = id => SM.S.mod[id] === 'ok' ? 'ok' : SM.S.mod[id] === 'no' ? 'no' : 'review';
 
 /* ---------- долги и лимит отсрочки ---------- */
@@ -117,23 +116,14 @@ SM.placeOrder = (items, opts = {}) => {
   items.forEach(it => { (groups[it.dist] = groups[it.dist] || []).push(it); });
   const shop = opts.shop || ME(); const time = now();
   const made = Object.keys(groups).map(dist => {
-    const lines = groups[dist].map(it => ({ pid: it.pid, qty: it.qty, price: SM.offer(it.pid, dist).price }));
+    const lines = SM.priceLines(groups[dist], shop);   // скидки и бонусы акций — sm/promos.ts
     const total = lines.reduce((s, x) => s + x.qty * x.price, 0);
     const o = { id: 'SM-' + (++SM.S.seq), shop, dist, items: lines, total, status: 'new', src: opts.src || groups[dist][0].src || 'app',
-      pay: opts.pay || 'now', date: SM.TODAY, time, erpNo: null, fresh: true, bonus: 0, promo: {} };
+      pay: opts.pay || 'now', date: SM.TODAY, time, erpNo: null, fresh: true, bonus: 0, n1: SM.n1Of(lines, shop) };
     const bon = Math.min((opts.bonus || {})[dist] || 0, SM.bonusBal(dist));
     if (bon > 0) { o.bonus = bon; SM.S.bonusUse[dist] = (SM.S.bonusUse[dist] || 0) + bon; }
     if (SM.loyOnPlace) SM.loyOnPlace(o, opts);
-    /* накопительные акции и N+1 — прогресс сразу, подарок едет в этом же заказе */
-    SM.promosAll().forEach(pr => {
-      if (pr.dist !== dist || pr.type === 'discount' || pr.type === 'bonus') return;
-      const add = pr.unit === 'money' ? total : lines.filter(x => (pr.pids || []).includes(x.pid)).reduce((s, x) => s + x.qty, 0);
-      if (!add) return;
-      const before = SM.promoProgress(pr);
-      SM.S.promo[pr.id] = (SM.S.promo[pr.id] || 0) + add; o.promo[pr.id] = add;
-      if (pr.type === 'nplus1') { const free = Math.floor(add / pr.target);   /* N+1 counts within ONE order (client rule, 2026-12-21) */
-        if (free > 0) { const gp = pr.pids.find(pid => lines.some(x => x.pid === pid)) || pr.pids[0]; o.items.push({ pid: gp, qty: free, price: 0, gift: pr.id }); } }
-    });
+    o.items = [...lines, ...SM.giftsOf(lines, o.n1)];   // N+1 считается внутри одного заказа, подарок едет вместе с ним
     if (o.pay === 'kaspi') o.paid = true;
     if (o.pay === 'factor') o.fTerm = (opts.fTerm || {})[dist] || 30;
     SM.S.orders.unshift(o); stamp(o.id, 'new'); mark('order'); SM.reserve(o);
@@ -185,20 +175,14 @@ SM.setStatus = (id, s, by) => {
       toShop('bank', TL(() => L('Банк оплатил ваш заказ', 'Банк тапсырысыңызды төледі', 'The bank paid for your order') + ' · ' + id), TL(() => L('Погасить до', 'Өтеу мерзімі', 'Repay by') + ' ' + SM.date(SM.fDue(ex)) + ' · ' + SM.money(SM.fLeft(ex))), ['factoring']);
       SM.log('Sauda', TL(() => L('факторинг: банк-партнёр перечислил', 'факторинг: серіктес банк аударды', 'factoring: the partner bank paid') + ` ${SM.money(SM.toPay(o))} → ${SM.nm(d.name)} · ${id}`), 'bank');
     }
-    let earned = 0;
-    SM.promosAll().filter(pr => pr.dist === o.dist && pr.type === 'bonus').forEach(pr => {
-      const base = o.items.filter(i => !(pr.pids || []).length || pr.pids.includes(i.pid)).reduce((t, i) => t + i.qty * i.price, 0);
-      earned += Math.round(base * pr.pct / 100); });
-    if (earned) { SM.S.bonusEarn[o.dist] = (SM.S.bonusEarn[o.dist] || 0) + earned; if (ex) ex.earned = earned; }
     SM.S.fee[id] = SM.feeOf(o); mark('delivered');
     if (SM.loyOnDelivered) SM.loyOnDelivered(o, ex);
-    toShop('check-c', TL(() => L('Заказ доставлен', 'Тапсырыс жеткізілді', 'Order delivered') + ' · ' + id), TL(() => (earned ? '+' + SM.num(earned) + ' ' + L('бонусов', 'бонус', 'bonus') + ' · ' : '') + L('оцените доставку', 'жеткізуді бағалаңыз', 'rate the delivery')));
+    toShop('check-c', TL(() => L('Заказ доставлен', 'Тапсырыс жеткізілді', 'Order delivered') + ' · ' + id), TL(() => L('оцените доставку', 'жеткізуді бағалаңыз', 'rate the delivery')));
     if (by === 'shop') SM.notify('fac', { dist: o.dist, ic: 'check-c', go: ['orders', id], t: TL(() => L('Клиент принял заказ', 'Клиент тапсырысты қабылдады', 'Client accepted the order') + ' ' + id), d: TL(() => SM.nm(sh.name)) });
     SM.log('Sauda', TL(() => L('кешбэк от заводов', 'зауыттардан кешбэк', 'factory cashback') + ` ${SM.pct(100 * SM.S.fee[id] / o.total, 1)} ${L('по', 'бойынша', 'on')} ${id}: ${SM.money(SM.S.fee[id])}`), 'coins');
   }
   if (s === 'cancelled' && ex) {
     if (ex.bonus) SM.S.bonusUse[o.dist] = (SM.S.bonusUse[o.dist] || 0) - ex.bonus;
-    Object.keys(ex.promo || {}).forEach(k => { SM.S.promo[k] = (SM.S.promo[k] || 0) - ex.promo[k]; });
     ex.items = ex.items.filter(i => !i.gift);
     if (SM.loyOnCancel) SM.loyOnCancel(o, ex);
     SM.unreserve(ex);
@@ -289,12 +273,10 @@ SM.agentCampaign = () => {
 
 
 /* ================= ОСТАТКИ: живые, обновляются каждые 4 секунды ================= */
-/* остаток = у производителей − брони демо-заказов − продажи других магазинов (тик от времени, одинаков во всех вкладках) */
-const RATE = { p01: .9, p02: .4, p03: .2, p05: .3, p06: 1.2, p07: .4, p09: .7, p10: .3, p13: .2, p14: .25, p16: .3, p18: .2, p22: .4, p26: .2, p30: .2 };
+/* можно заказать = остаток у производителя (карточка товара в админке) − брони по заказам */
 SM.stkBase = pid => { const p = SM.prod(pid); return (p && p.offers[0] ? p.offers[0].stock : 0); };
-SM.stkTick = pid => { const r = RATE[pid] || 0; if (!r) return 0; const n = Math.floor((Date.now() - (SM.S.t0 || Date.now())) / 4000 * r); return pid === 'p14' ? n : Math.min(n, Math.floor(SM.stkBase(pid) * .3)); };
-SM.stk = pid => Math.max(0, SM.stkBase(pid) - (SM.S.sold[pid] || 0) - SM.stkTick(pid));
-SM.inStock = p => { p = typeof p === 'string' ? SM.prod(p) : p; return !!p && SM.stk(p.id) >= ((p.offers[0] || {}).minQty || 1); };
+SM.stk = pid => Math.max(0, SM.stkBase(pid) - (SM.S.sold[pid] || 0));
+SM.inStock = p => { p = typeof p === 'string' ? SM.prod(p) : p; return !!p && !SM.hiddenBy(p) && SM.stk(p.id) >= ((p.offers[0] || {}).minQty || 1); };
 let hidKey = null;
 setInterval(() => {
   SM.emit('stock');
@@ -344,7 +326,7 @@ SM.cashOf = cid => Object.values(SM.settles()).filter(x => x.by === cid).reduce(
 
 /* ================= КЕШБЭК ОТ ЗАВОДОВ (доход Sauda) ================= */
 /* кешбэк завода Sauda по каждой строке заказа — по договору с заводом (f.cb, %) */
-SM.feeOf = o => Math.round((o.items || []).reduce((t, i) => { const f = SM.fac((SM.prod(i.pid) || {}).factory); return t + i.qty * i.price * (f ? f.cb || f.commission : 5) / 100; }, 0));
+SM.feeOf = o => Math.round((o.items || []).reduce((t, i) => { const f = SM.fac((SM.prod(i.pid) || {}).factory); return t + i.qty * i.price * (f ? SM.cbAt(f, o.date, SM.prod(i.pid)) : 0) / 100; }, 0));
 
 /* ================= АГЕНТ SAUDA: визит → обучение → первый заказ; всё уходит в Sales Doctor ================= */
 SM.agents = () => SM.D.agents.map(a => SM.S.agents[a.id] || a).concat(Object.values(SM.S.agents).filter(a => !SM.D.agents.some(x => x.id === a.id)));

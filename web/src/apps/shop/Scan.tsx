@@ -33,8 +33,8 @@ export function Scan({ onClose, onOpen }: { onClose: () => void; onOpen: Open })
 
   const findCode = (e: React.FormEvent) => {
     e.preventDefault()
-    const p = allProducts().find(x => x.barcode === code)
-    if (!p) { setMiss(true); return }
+    const p = SM.byCode(code)
+    if (!p || !SM.inStock(p)) { setMiss(true); return }
     beep(); setManual(false); setCode(''); setMiss(false); setHit(p.id)
   }
 
@@ -124,10 +124,10 @@ export function Scan({ onClose, onOpen }: { onClose: () => void; onOpen: Open })
             <b className="block text-[17px] font-semibold">{L('Код товара', 'Тауар коды', 'Product code')}</b>
             <span className="mt-1 block text-[13px] text-muted">{L('Цифры под штрихкодом на упаковке', 'Қаптамадағы штрихкод астындағы сандар', 'The digits under the barcode on the pack')}</span>
             <input autoFocus inputMode="numeric" value={code} placeholder="4870001200015"
-              onChange={e => { setCode(e.target.value.replace(/\D/g, '').slice(0, 13)); setMiss(false) }}
+              onChange={e => { setCode(e.target.value.replace(/\D/g, '').slice(0, 14)); setMiss(false) }}
               className={`mt-3 h-12 w-full rounded-xl bg-canvas px-4 text-[17px] font-medium tracking-[1.5px] outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-[#B5B7BC] focus:ring-2 ${miss ? 'ring-2 ring-[#FF3B30]' : 'focus:ring-brand'}`} />
             <span className={`block h-6 pt-1.5 text-[13px] ${miss ? 'text-[#FF3B30]' : 'text-muted'}`}>
-              {miss ? L('Товар с таким кодом не найден', 'Мұндай кодпен тауар табылмады', 'No product with this code') : `${code.length}/13`}
+              {miss ? L('Товар с таким кодом не найден', 'Мұндай кодпен тауар табылмады', 'No product with this code') : L('8–14 цифр', '8–14 сан', '8–14 digits')}
             </span>
             <Button type="submit" className="mt-2" disabled={code.length < 8}>{L('Найти товар', 'Тауарды табу', 'Find product')}</Button>
           </form>

@@ -16,7 +16,7 @@ function history(shopId: string): any[] {
   const span = Math.max(n, SM.daysBetween(s.since, last))
   return (cache[shopId] = Array.from({ length: n }, (_, i) => {
     const items = [0, 1, 2].map(k => {
-      const p = SM.prod(PIDS[(i + num + k * 2) % PIDS.length])
+      const p = SM.prod0(PIDS[(i + num + k * 2) % PIDS.length])
       return { pid: p.id, price: p.offers[0].price, qty: 0 }
     })
     // share a target sum of 285–525 thousand between three products

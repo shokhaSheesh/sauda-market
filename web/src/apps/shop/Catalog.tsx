@@ -1,7 +1,7 @@
 import { useSM, L } from '../../sm/useSM'
 import { Icon } from '../../ui/Icon'
 import { ProductImg } from '../../ui/ProductImg'
-import { catProduct } from './catalogData'
+import { catProduct, liveCats } from './catalogData'
 import type { Open } from './Home'
 
 /** Catalogue tab: centred title, search, 3-column category tiles (ref: Alif Shop). */
@@ -24,13 +24,13 @@ export function Catalog({ onOpen }: { onOpen: Open }) {
       </div>
 
       <div className="grid grid-cols-3 gap-2 px-3 pt-4">
-        {SM.D.cats.map((c: any) => {
+        {liveCats().map((c: any) => {
           const p = catProduct(c.id)
           return (
             <button key={c.id} onClick={() => onOpen('category', c.id)}
               className="flex aspect-[0.92] flex-col items-center rounded-2xl bg-canvas px-1.5 pb-2.5 pt-3 transition-[background-color,transform] hover:bg-[#E9EBEE] active:scale-[0.97]">
               <span className="relative w-[72%] flex-1">
-                {p && <span className="absolute inset-0"><ProductImg p={p} className="drop-shadow-[0_6px_8px_rgba(0,0,0,0.12)]" /></span>}
+                {c.photo ? <img src={SM.photo(c.photo) ?? ''} alt="" className="absolute inset-0 size-full object-contain" /> : p && <span className="absolute inset-0"><ProductImg p={p} className="drop-shadow-[0_6px_8px_rgba(0,0,0,0.12)]" /></span>}
               </span>
               <span className="mt-2 flex h-8 items-center text-center text-[12.5px] font-medium leading-[15px] text-ink">{SM.tx(c)}</span>
             </button>

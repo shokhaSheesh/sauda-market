@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
+import { MAIN, whById, whName } from '../../../sm/warehouses'
 import { Dialog } from '../../../ui/Dialog'
 import { ProductThumb } from '../../../ui/ProductThumb'
 import { toast } from '../../../ui/Toast'
@@ -12,18 +13,20 @@ import { supplyDoc } from '../exports'
 import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
 import { TextField } from '../ui/TextField'
 import { TimeField } from '../ui/TimeField'
-import { at, byName, confirmPO, cutoffLeft, DRAFT, draftOf, facOf, poById, plate, poStatus, qtyOf, sendPO, sumOfLines, type Line, type PO } from './supplyData'
+import { useQuery } from '../ui/useQuery'
+import { at, byName, confirmPO, cutoffLeft, DRAFT, draftOf, facOf, poById, plate, poStatus, qtyOf, sendPO, sumOfLines, whOfPO, type Line, type PO } from './supplyData'
 
-/** /admin/supply/new/:f — the order being collected: grows with every client order until it is sent. */
+/** /admin/supply/new/:f?wh= — the order being collected: grows with every client order until it is sent. */
 export function DraftPage() {
   const SM = useSM()
   const { f = '' } = useParams()
   const nav = useNavigate(), back = useBack('/admin/supply')
   const [asking, setAsking] = useState(false)
+  const wh = whById(useQuery().get('wh') || MAIN).id
   if (!facOf(f)) return <Navigate to="/admin/supply" replace />
-  const d = draftOf(f), left = cutoffLeft(d), today = d.date === SM.TODAY
+  const d = draftOf(f, wh), left = cutoffLeft(d), today = d.date === SM.TODAY
   const send = () => {
-    const id = sendPO(f)
+    const id = sendPO(f, wh)
     setAsking(false)
     if (id) { toast(L('Заказ отправлен', 'Тапсырыс жіберілді', 'Order sent')); nav(`/admin/supply/${id}`, { replace: true }) }
   }
@@ -31,7 +34,7 @@ export function DraftPage() {
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead onBack={back} title={SM.nm(facOf(f).name)} aside={<Status {...DRAFT()} />} sub={`${L('Заказ на', 'Тапсырыс күні:', 'Order for')} ${SM.date(d.date)}`}
         actions={d.lines.length > 0 && <>
-          <ExcelBtn doc={() => supplyDoc(f, d.date, d.lines, DRAFT().t)} />
+          <ExcelBtn doc={() => supplyDoc(f, wh, d.date, d.lines, DRAFT().t)} />
           {canEdit('supply') && today && <Btn look="primary" onClick={() => setAsking(true)}>{L('Отправить сейчас', 'Қазір жіберу', 'Send now')}</Btn>}
         </>} />
       {d.lines.length ? (
@@ -43,6 +46,7 @@ export function DraftPage() {
               <Info k={L('Отправка', 'Жіберу', 'Sending')}><span className={left.late ? 'text-[#D92D20]' : ''}>{left.t}</span></Info>
               <Info k={L('Заказов клиентов', 'Клиент тапсырыстары', 'Client orders')}><Link to={`/admin/supply/reserved?producer=${f}`} className="text-brand hover:underline">{d.orders}</Link></Info>
             </Card>
+            <Card title={L('Куда привезти', 'Қайда жеткізу', 'Bring to')}><Place wh={wh} /></Card>
             <Producer f={f} />
           </div>
         </div>
@@ -72,7 +76,7 @@ export function SupplyPage() {
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead onBack={back} title={SM.nm(facOf(p.f).name)} aside={<Status {...poStatus(p)} />} sub={p.id}
         actions={<>
-          <ExcelBtn doc={() => supplyDoc(p.f, p.date, p.lines, poStatus(p).t, p)} />
+          <ExcelBtn doc={() => supplyDoc(p.f, whOfPO(p), p.date, p.lines, poStatus(p).t, p)} />
           {canSee('receiving') && <Btn onClick={() => nav(`/admin/receiving/${p.id}`)}>{L('Открыть приёмку', 'Қабылдауды ашу', 'Open receiving')}</Btn>}
           {edit && !p.truck && <Btn look="primary" onClick={() => setConfirming(true)}>{L('Производитель подтвердил', 'Өндіруші растады', 'Producer confirmed')}</Btn>}
         </>} />
@@ -86,12 +90,14 @@ export function SupplyPage() {
           </Card>
           {p.truck && (
             <Card title={L('Доставка на склад', 'Қоймаға жеткізу', 'Delivery to the warehouse')}>
+              <Place wh={whOfPO(p)} />
               <Info k={L('Машина', 'Көлік', 'Truck')}>{p.truck}</Info>
               <Info k={L('Ожидается', 'Күтіледі', 'Expected')}>{p.eta && at(p.eta)}</Info>
               {p.recv?.done && <Info k={L('Принят', 'Қабылданды', 'Received')}>{SM.date(p.recvDate)}, {p.recv.done}</Info>}
               {edit && <button type="button" onClick={() => setConfirming(true)} className="mt-1 text-[14px] font-medium text-brand hover:underline">{L('Изменить', 'Өзгерту', 'Change')}</button>}
             </Card>
           )}
+          {!p.truck && <Card title={L('Куда привезти', 'Қайда жеткізу', 'Bring to')}><Place wh={whOfPO(p)} /></Card>}
           <Producer f={p.f} />
         </div>
       </div>
@@ -120,6 +126,7 @@ function ConfirmDialog({ p, onClose }: { p: PO; onClose: () => void }) {
   )
 }
 
+const Place = ({ wh }: { wh: string }) => <><Info k={L('Склад', 'Қойма', 'Warehouse')}>{whName(wh)}</Info><Info k={L('Адрес', 'Мекенжай', 'Address')}>{whById(wh).addr}</Info></>
 const Status = ({ t, cls }: { t: string; cls: string }) => <span className={`text-[15px] font-semibold ${cls}`}>{t}</span>
 
 function Producer({ f }: { f: string }) {

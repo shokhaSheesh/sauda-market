@@ -50,7 +50,9 @@ export function ProductCard({ p, onOpen, className = '' }: { p: any; onOpen: () 
 
       {/* add / stepper — always at the bottom */}
       <div className="mt-auto pt-3">
-        {q === 0 ? (
+        {q === 0 && !SM.inStock(p) ? (
+          <span className="flex h-9 items-center justify-center text-[13px] text-muted">{L('Нет в наличии', 'Қолда жоқ', 'Out of stock')}</span>
+        ) : q === 0 ? (
           <button type="button" onClick={() => changeQty(p.id, of.dist, of.minQty)}
             className="flex h-9 w-full items-center justify-center gap-1.5 rounded-[10px] bg-brand-050 text-[13.5px] font-semibold text-brand transition-colors hover:bg-[#E0EAFF]">
             <Icon name="plus" size={16} stroke={2.2} />{L('В корзину', 'Себетке', 'Add')}

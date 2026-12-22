@@ -5,18 +5,23 @@ import { createPortal } from 'react-dom'
 export function Floating({ anchor, width, onClose, children }: { anchor: RefObject<HTMLElement | null>; width?: number; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ left: number; top: number; width: number } | null>(null)
-  const close = useRef(onClose)
+  const close = useRef(onClose), up = useRef(false)
   useEffect(() => { close.current = onClose })
   useLayoutEffect(() => {
-    const place = () => {
+    // `keep`: the list only got shorter or longer (search), so it stays on the same side of the field
+    const place = (keep = false) => {
       const a = anchor.current?.getBoundingClientRect(), h = ref.current?.offsetHeight ?? 0
       if (!a) return
       const w = width ?? a.width, below = a.bottom + 6
-      setPos({ width: w, left: Math.max(8, Math.min(a.left, window.innerWidth - w - 8)), top: below + h > window.innerHeight - 8 ? Math.max(8, a.top - h - 6) : below })
+      if (!keep) up.current = below + h > window.innerHeight - 8
+      setPos({ width: w, left: Math.max(8, Math.min(a.left, window.innerWidth - w - 8)), top: up.current ? Math.max(8, a.top - h - 6) : below })
     }
     place()
-    window.addEventListener('scroll', place, true); window.addEventListener('resize', place)
-    return () => { window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place) }
+    const moved = (e: Event) => { if (!(e.target instanceof Node && ref.current?.contains(e.target))) place() }
+    const size = new ResizeObserver(() => place(true))
+    if (ref.current) size.observe(ref.current)
+    window.addEventListener('scroll', moved, true); window.addEventListener('resize', moved)
+    return () => { size.disconnect(); window.removeEventListener('scroll', moved, true); window.removeEventListener('resize', moved) }
   }, [anchor, width])
   useEffect(() => {
     const out = (e: MouseEvent) => { const t = e.target as Node; if (!ref.current?.contains(t) && !anchor.current?.contains(t)) close.current() }

@@ -6,7 +6,6 @@ import { Button } from '../../ui/Button'
 import { ProductImg } from '../../ui/ProductImg'
 import { ScreenHeader } from './ScreenHeader'
 import { Row } from './CartScreen'
-import { unitN } from './units'
 import { SELLER, cartPromos, cartSummary, deliverySlot, linesWord } from './order'
 import { allPoints, curPoint } from './storePoint'
 import { setTo } from './orderPoint'
@@ -44,7 +43,7 @@ export function Checkout({ onBack, onDone, onAddPoint }: { onBack: () => void; o
   const cbAvail = SM.cbBal()
   const cbUse = pay === 'kaspi' && useCb ? SM.cbMax(c.total) : 0
   const toPay = c.total - cbUse
-  const earn = Math.round(c.total * SM.level().earn / 100)
+  const earn = SM.cartEarn(c.items)
   const gifts = cartPromos().filter(x => x.free > 0)
 
   /** why a method can't be used right now (null = available) */
@@ -166,7 +165,7 @@ export function Checkout({ onBack, onDone, onAddPoint }: { onBack: () => void; o
         </button>
         {gifts.map(({ pr, free }) => (
           <div key={pr.id} className="mb-2 flex items-center gap-2 rounded-xl bg-[#E8F8EE] px-3 py-2 text-[13px] text-[#16723A]">
-            <Icon name="gift" size={16} />{L(`${unitN(pr.unit, free)} в подарок приедут с заказом`, `${unitN(pr.unit, free)} сыйлыққа тапсырыспен келеді`, `${unitN(pr.unit, free)} free with this order`)}
+            <Icon name="gift" size={16} />{L(`Подарок по акции: ${free} уп., приедет с заказом`, `Акция сыйлығы: ${free} қаптама, тапсырыспен келеді`, `${free} free ${free === 1 ? 'pack' : 'packs'} with this order`)}
           </div>
         ))}
         <Row k={`${L('Товары', 'Тауарлар', 'Items')} · ${c.items.length}`} v={SM.money(c.total)} />
@@ -182,7 +181,7 @@ export function Checkout({ onBack, onDone, onAddPoint }: { onBack: () => void; o
 
       <div className="sticky bottom-0 z-10 mt-auto border-t border-line bg-white/95 px-4 pb-7 pt-3 backdrop-blur">
         {SM.shop(SM.D.me.shop).blocked && <p className="pb-2 text-center text-[13px] text-[#D92D20]">{L('Заказы приостановлены. Свяжитесь с вашим агентом.', 'Тапсырыстар тоқтатылған. Агентіңізге хабарласыңыз.', 'Orders are paused. Please contact your agent.')}</p>}
-        <Button onClick={place} disabled={!!SM.shop(SM.D.me.shop).blocked}>{L('Оформить заказ', 'Тапсырыс беру', 'Place order')}<span className="font-normal opacity-80">·</span>{SM.money(toPay)}</Button>
+        <Button onClick={place} disabled={!!SM.shop(SM.D.me.shop).blocked || c.short}>{L('Оформить заказ', 'Тапсырыс беру', 'Place order')}<span className="font-normal opacity-80">·</span>{SM.money(toPay)}</Button>
       </div>
 
       {pickPoint && <PointSheet value={point} onPick={setPoint} onClose={() => setPickPoint(false)} onAdd={onAddPoint} />}

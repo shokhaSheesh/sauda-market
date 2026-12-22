@@ -1,13 +1,15 @@
 import { SM } from '../../sm'
 import { L } from '../../sm/useSM'
 import { dirLabel } from '../../sm/directories'
-import { toOf } from '../shop/orderPoint'
+import { MAIN } from '../../sm/warehouses'
+import { toOf, whOf } from '../shop/orderPoint'
 import { vehicle } from './role'
 
 /* ---- route: delivered stops as they happened, then the shortest way through the rest ---- */
 type Geo = [number, number]
-const geoOf = (o: any): Geo => {
-  const id = toOf(o).id // the order's delivery point
+const geoOf = (o: any): Geo => geoAt(toOf(o).id) // the order's delivery point
+const depot = (wh: string): Geo => (wh === MAIN ? SM.D.geo.wh : geoAt(wh))
+function geoAt(id: string): Geo {
   if (SM.D.geo[id]) return SM.D.geo[id]
   const h = [...id].reduce((t, c) => t * 31 + c.charCodeAt(0), 7) // demo: a stable point in the city for other points
   return [43.21 + (h % 80) / 1000, 76.83 + (h % 113) / 1000]
@@ -47,7 +49,7 @@ export function stops(cid = mine()): Stop[] {
   const all = myOrders(cid), happened = Object.keys(SM.settles()), res: Stop[] = []
   for (const out of [...new Set(all.map(outOf))].sort()) {
     const trip = all.filter(o => outOf(o) === out)
-    let at: Geo = SM.D.geo.wh, t = +out.slice(0, 2) * 60 + +out.slice(3)
+    let at: Geo = depot(whOf(trip[0])), t = +out.slice(0, 2) * 60 + +out.slice(3)
     const go = (o: any) => {
       const g = geoOf(o), km = kmBetween(at, g), min = Math.max(2, Math.round(km * PER_KM))
       t += min
@@ -151,7 +153,7 @@ export const backKey = (r: Back) => lineKey({ ...r, o: r.o.id })
 
 /** Returns handed to the storekeeper. The warehouse fills in the rest: `got` = packs received, `where` = what happens to them, `ok` = time of acceptance. */
 export type Where = 'shelf' | 'off' | 'fac'
-export type RetIn = { id: string; by: string; veh: string; date: string; tm: string; lines: BackLine[]; got?: Record<string, number>; where?: Record<string, Where>; ok?: string; who?: string }
+export type RetIn = { wh?: string; id: string; by: string; veh: string; date: string; tm: string; lines: BackLine[]; got?: Record<string, number>; where?: Record<string, Where>; ok?: string; who?: string }
 const listOf = <T,>(a: Record<string, T>, b: Record<string, T>): (T & { id: string })[] => Object.entries({ ...a, ...b }).map(([id, x]) => ({ ...x, id }))
 /** «RT-1216-2» */
 const nextId = (p: string, n: number) => `${p}-${SM.TODAY.slice(5).replace('-', '')}-${n + 1}`
@@ -170,7 +172,7 @@ export function returnsState(cid = mine()) {
 export function handInReturns() {
   const { inVan, waiting } = returnsState()
   if (!inVan.length || waiting) return
-  SM.S.retIn[nextId('RT', retIns().length)] = { by: mine(), veh: vehicle().id, date: SM.TODAY, tm: SM.now(), lines: inVan.map(r => ({ o: r.o.id, pid: r.pid, n: r.n, why: r.why })) }
+  SM.S.retIn[nextId('RT', retIns().length)] = { by: mine(), veh: vehicle().id, wh: vehicle().wh ?? whOf(inVan[0].o), date: SM.TODAY, tm: SM.now(), lines: inVan.map(r => ({ o: r.o.id, pid: r.pid, n: r.n, why: r.why })) }
   SM.save()
 }
 

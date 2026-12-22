@@ -76,8 +76,6 @@ SM.shops = () => (SM.S.leadsNew || []).slice().reverse().concat(SM.D.shops).map(
 SM.cat = id => by(SM.D.cats, id);
 SM.promo = id => by(SM.D.promos, id);
 SM.unit = (u, n) => SM.tx(SM.D.units[u]);
-SM.offer = (p, distId) => (typeof p === 'string' ? SM.prod(p) : p).offers.find(o => o.dist === distId);
-SM.bestOffer = p => (typeof p === 'string' ? SM.prod(p) : p).offers.slice().sort((a, b) => a.price - b.price)[0];
 SM.pname = p => SM.tx((typeof p === 'string' ? SM.prod(p) : p).n);
 SM.status = s => SM.tx(SM.D.statuses[s]);
 SM.badge = (s, extra) => { const st = SM.D.statuses[s]; return `<span class="badge b-${st.c}">${SM.tx(st)}${extra || ''}</span>`; };
@@ -98,7 +96,6 @@ const defaults = () => ({
   refunds: {},              // вернуть клиенту по предоплаченным заказам: {orderId: ₸}
   adRole: 'admin',          // роль в админке (React): см. apps/admin/access.ts
   hist: {},                 // время каждого шага заказа: {orderId: {new:'10:02', erp:'10:03', ...}}
-  promo: {},                // доп. прогресс акций: {promoId: +n}
   paid: {},                 // оплаченные долги: {debtId: {tm, amt, how}}
   debts: [],                // долги, возникшие в демо (отсрочка после доставки)
   credit: {},               // корректировки долга по претензиям: {debtId: ₸}
@@ -106,6 +103,8 @@ const defaults = () => ({
   fee: {},                  // комиссия Sauda по доставленным в демо заказам: {orderId: ₸}
   disputes: [],             // претензии магазинов
   products: [],             // товары, добавленные дистрибьютором
+  goods: {}, cards: {}, cats: {}, brands: {}, facs: {}, promos: {}, // каталог и акции, изменённые в админке: {id: запись или null} — sm/catalog.ts, sm/promos.ts
+  dirs: {},                 // новые пункты справочников: {список: [пункт]} — sm/directories.ts
   promosNew: [],            // акции, созданные дистрибьютором
   mod: {},                  // решения модерации: {id: 'ok' | 'no' | 'merged'}
   agentNew: [],             // новые диалоги ИИ-агента
@@ -130,7 +129,12 @@ const defaults = () => ({
   pos: {},                  // сводные заказы производителям с приёмкой: {poId: заказ} — см. apps/admin/supply/supplyData.ts
   pick: {},                 // сборка заказов: {orderId: {date, start, by, got, done}} — apps/admin/picking/pickState.ts
   moves: [],                // списания, пересчёты, перемещения на складе — apps/admin/stock/stockData.ts
-  cells: {},                // новая ячейка товара: {pid: 'A-03-1'}
+  cells: {},                // новая ячейка товара: {pid: 'A-03-1'}, на других складах {'w2/pid': …}
+  whs: {},                  // склады, изменённые или добавленные в админке: {id: склад} — sm/warehouses.ts
+  orderWh: {},              // склад заказа, закреплённый при отправке на завод: {orderId: whId}
+  adWh: '',                 // выбранный в админке склад ('' — все)
+  invs: {},                 // инвентаризации: {id: …} — apps/admin/stock/inventoryData.ts
+  cors: {},                 // корректировки остатков: {id: …} — apps/admin/stock/correctionData.ts
   vans: {},                 // машины, изменённые или добавленные в админке: {vanId: машина} — apps/admin/delivery/loadData.ts
   load: {},                 // заказы в машинах: {orderId: {veh, cell, tm}}
   settle: {},               // взаиморасчёт курьера: {orderId: {how, amount, ret, tm}}
@@ -171,9 +175,6 @@ const afterReturn = o => {
   return Object.assign({}, o, { items, total: o.total - se.retSum });
 };
 SM.order = id => SM.orders().find(o => o.id === id);
-/* ячейка товара на складе с учётом перемещений */
-SM.cellOf = pid => SM.S.cells[pid] || SM.prod(pid).cell;
-SM.promoProgress = pr => (pr.progress || 0) + (SM.S.promo[pr.id] || 0);
 
 /* Корзина */
 SM.cart = {

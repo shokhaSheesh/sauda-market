@@ -1,5 +1,7 @@
 import { SM } from '../../sm'
 import { L } from '../../sm/useSM'
+import type { Promo } from '../../sm/promos'
+import { shortText } from './cart'
 
 /** Shared cart / checkout helpers. One seller (Sauda, dist 'sm'), so one order per checkout. */
 
@@ -20,16 +22,17 @@ export function cartSummary() {
   const g = SM.cart.byDist().find((x: any) => x.dist === SELLER) || { items: [], total: 0 }
   const min = SM.dist(SELLER).minOrder as number
   const units = g.items.reduce((t: number, i: any) => t + i.qty, 0)
-  return { items: g.items as any[], total: g.total as number, min, lack: Math.max(0, min - g.total), units }
+  return { items: g.items as any[], total: g.total as number, min, lack: Math.max(0, min - g.total), units, short: g.items.some((i: any) => shortText(i.pid, i.qty)) as boolean }
 }
 
 /** N+1 promos that have something in the cart: counted within this one order. */
-export type CartPromo = { pr: any; inCart: number; free: number; left: number }
+export type CartPromo = { pr: Promo; inCart: number; free: number; left: number }
 export function cartPromos(): CartPromo[] {
-  return SM.promosAll().filter((pr: any) => pr.type === 'nplus1').map((pr: any) => {
-    const inCart = pr.pids.reduce((t: number, id: string) => t + SM.cart.qty(id, SELLER), 0)
-    return { pr, inCart, free: Math.floor(inCart / pr.target), left: pr.target - (inCart % pr.target) }
-  }).filter((x: any) => x.inCart > 0)
+  const items = SM.cart.items()
+  return SM.n1Of(items).map((x: any) => {
+    const inCart = items.filter((i: any) => x.pids.includes(i.pid)).reduce((t: number, i: any) => t + i.qty, 0)
+    return { pr: SM.promo(x.id), inCart, free: Math.floor(inCart / x.target) * (x.free ?? 1), left: x.target - (inCart % x.target) }
+  })
 }
 
 /** «позиция / позиции / позиций» */

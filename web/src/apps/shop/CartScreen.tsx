@@ -6,7 +6,7 @@ import { Sheet } from '../../ui/Sheet'
 import { ProductImg } from '../../ui/ProductImg'
 import { ScreenHeader } from './ScreenHeader'
 import { EmptyState } from '../../ui/EmptyState'
-import { changeQty } from './cart'
+import { changeQty, shortText } from './cart'
 import { unitN } from './units'
 import { SELLER, TAB_H, cartSummary, linesWord } from './order'
 import type { Open } from './Home'
@@ -20,7 +20,7 @@ export function Cart({ onOpen, onCheckout }: { onOpen: Open; onCheckout: () => v
 
   if (!c.items.length) return <Empty onOpen={onOpen} />
 
-  const cb = Math.round(c.total * SM.level().earn / 100)
+  const cb = SM.cartEarn(c.items)
 
   return (
     <div className="flex min-h-full flex-col bg-canvas">
@@ -47,8 +47,8 @@ export function Cart({ onOpen, onCheckout }: { onOpen: Open; onCheckout: () => v
       {/* CTA right above the tab bar; the minimum order (meeting: ~$500–600) lives only here */}
       <div className="sticky z-10 mt-auto border-t border-line bg-white/95 px-4 pb-3 pt-3 backdrop-blur" style={{ bottom: TAB_H }}>
         {c.lack > 0 && <p className="pb-2 text-center text-[12.5px] text-muted">{L(`Минимальный заказ ${SM.money(c.min)}`, `Ең аз тапсырыс ${SM.money(c.min)}`, `Minimum order ${SM.money(c.min)}`)}</p>}
-        <Button onClick={onCheckout} disabled={c.lack > 0}>
-          {c.lack > 0
+        <Button onClick={onCheckout} disabled={c.lack > 0 || c.short}>
+          {c.short ? L('Измените недоступные товары', 'Қолжетімсіз тауарларды өзгертіңіз', 'Change the unavailable items') : c.lack > 0
             ? L(`Добавьте ещё на ${SM.money(c.lack)}`, `Тағы ${SM.money(c.lack)} қосыңыз`, `Add ${SM.money(c.lack)} more`)
             : <>{L('Оформить заказ', 'Тапсырыс беру', 'Checkout')}<span className="font-normal opacity-80">·</span>{SM.money(c.total)}</>}
         </Button>
@@ -69,7 +69,7 @@ export function Cart({ onOpen, onCheckout }: { onOpen: Open; onCheckout: () => v
 
 function Line({ pid, qty, onOpen }: { pid: string; qty: number; onOpen: Open }) {
   const SM = useSM()
-  const p = SM.prod(pid); const o = SM.offer(p, SELLER)
+  const p = SM.prod(pid); const o = SM.offer(p, SELLER), short = shortText(pid, qty)
   return (
     <div className="flex gap-3 border-b border-line py-3 last:border-b-0">
       <button type="button" onClick={() => onOpen('product', p.id)} className="relative size-[72px] shrink-0 overflow-hidden rounded-xl bg-[#F6F7F9]">
@@ -77,7 +77,8 @@ function Line({ pid, qty, onOpen }: { pid: string; qty: number; onOpen: Open }) 
       </button>
       <div className="flex min-w-0 flex-1 flex-col">
         <button type="button" onClick={() => onOpen('product', p.id)} className="line-clamp-2 text-left text-[14px] leading-[19px]">{SM.pname(p)}</button>
-        <span className="mt-0.5 text-[12px] text-muted">{SM.money(o.price)} / {SM.unit(p.unit)} · {L('мин.', 'ең аз', 'min.')} {unitN(p.unit, o.minQty)}</span>
+        <span className="mt-0.5 text-[12px] text-muted">{o.old && <><s>{SM.money(o.old)}</s> </>}{SM.money(o.price)} / {SM.unit(p.unit)} · {L('мин.', 'ең аз', 'min.')} {unitN(p.unit, o.minQty)}</span>
+        {short && <span role="alert" className="mt-0.5 text-[12.5px] font-medium text-[#D92D20]">{short}</span>}
         <div className="mt-auto flex items-center justify-between pt-2">
           <b className="text-[15px] font-bold">{SM.money(o.price * qty)}</b>
           <div className="flex h-8 items-center rounded-full bg-canvas">

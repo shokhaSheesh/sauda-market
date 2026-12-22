@@ -7,7 +7,8 @@ import { ProductThumb } from '../../../ui/ProductThumb'
 import { toast } from '../../../ui/Toast'
 import { unitN } from '../../shop/units'
 import { deliveredOn, etaOf } from '../../shop/Orders'
-import { orderArea, pointsOf, streetOf, toOf } from '../../shop/orderPoint'
+import { orderArea, pointsOf, streetOf, toOf, whOf } from '../../shop/orderPoint'
+import { whName } from '../../../sm/warehouses'
 import { ownerName } from '../../agent/clientData'
 import { orderLines, stopOf } from '../../agent/courierData'
 import { canEdit, canSee, seesIncome } from '../access'
@@ -65,11 +66,12 @@ export function OrderPage() {
                       <td className="py-3 pr-4">
                         {SM.pname(p)}
                         <span className="block text-[13px] text-muted">{p.barcode}</span>
-                        <span className="block text-[13px] text-muted">{SM.nm(SM.fac(p.factory)?.name ?? '')}{p.cell && ` · ${L('ячейка', 'ұяшық', 'cell')} ${SM.cellOf(p.id)}`}</span>
+                        <span className="block text-[13px] text-muted">{SM.nm(SM.fac(p.factory)?.name ?? '')}{SM.cellOf(p.id, whOf(o)) && ` · ${L('ячейка', 'ұяшық', 'cell')} ${SM.cellOf(p.id, whOf(o))}`}</span>
+                        {[i.promo, i.bpr, i.gift].filter(Boolean).map((x: string) => SM.promo(x) && <span key={x} className="block text-[13px] text-brand">{L('Акция', 'Акция', 'Promotion')}: {SM.tx(SM.promo(x).n)}</span>)}
                         {ret?.map(r => <span key={r.why} className="block text-[13px] text-[#A35A00]">{L('Возврат', 'Қайтару', 'Returned')} {unitN(p.unit, r.n)}{r.why && ` · ${dirLabel('returnReasons', r.why)}`}<ReturnState o={o.id} pid={i.pid} why={r.why} /></span>)}
                       </td>
                       <td className={`${num} pr-6`}>{unitN(p.unit, i.qty)}</td>
-                      <td className={`${num} pr-6 text-muted`}>{!i.gift && SM.money(i.price)}</td>
+                      <td className={`${num} pr-6 text-muted`}>{!i.gift && <>{i.base && <s className="block text-[13px]">{SM.money(i.base)}</s>}{SM.money(i.price)}</>}</td>
                       <td className={`${num} font-semibold`}>{i.gift ? <span className="font-medium text-[#16803C]">{L('Подарок', 'Сыйлық', 'Gift')}</span> : SM.money(i.qty * i.price)}</td>
                     </tr>
                   )
@@ -110,6 +112,7 @@ export function OrderPage() {
               {delivered
                 ? <Info k={L('Доставлен', 'Жеткізілді', 'Delivered')}>{se ? `${SM.date(SM.TODAY)}, ${se.tm}` : SM.date(deliveredOn(SM, o))}</Info>
                 : <Info k={L('План', 'Жоспар', 'Planned')}>{eta ? `${L('сегодня', 'бүгін', 'today')}, ${eta}` : etaOf(SM, o)}</Info>}
+              {!cancelled && <Info k={L('Склад', 'Қойма', 'Warehouse')}>{whName(whOf(o))}</Info>}
               {van && <Info k={L('Машина', 'Көлік', 'Van')}>{van.plate}, {L('ячейка', 'ұяшық', 'cell')} {van.cell}</Info>}
               {van && <Info k={L('Доставщик', 'Курьер', 'Courier')}>{SM.nm(SM.courierOf(o).name)}</Info>}
               {se?.sig && <Info k={L('Подпись', 'Қолы', 'Signature')}><img src={se.sig} alt={L('Подпись клиента', 'Клиенттің қолы', 'Client’s signature')} className="h-14" /></Info>}

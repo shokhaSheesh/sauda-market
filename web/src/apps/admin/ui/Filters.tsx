@@ -116,24 +116,24 @@ function PeriodPanel({ ahead, init, onApply }: { ahead?: boolean; init: { a: str
 }
 
 /** Amount filter in tenge; either end can stay empty. */
-export function AmountFilter({ min, max, onChange }: { min: string; max: string; onChange: (min: string, max: string) => void }) {
+export function AmountFilter({ name = L('Сумма', 'Сомасы', 'Amount'), min, max, onChange }: { name?: string; min: string; max: string; onChange: (min: string, max: string) => void }) {
   const { open, setOpen, ref } = usePopover<HTMLDivElement>()
-  const text = min && max ? `${SM.num(+min)} – ${SM.money(+max)}` : min ? `${L('от', 'бастап', 'from')} ${SM.money(+min)}` : max ? `${L('до', 'дейін', 'up to')} ${SM.money(+max)}` : L('Сумма', 'Сомасы', 'Amount')
+  const text = min && max ? `${SM.num(+min)} – ${SM.money(+max)}` : min ? `${L('от', 'бастап', 'from')} ${SM.money(+min)}` : max ? `${L('до', 'дейін', 'up to')} ${SM.money(+max)}` : name
   return (
     <div ref={ref} className="relative">
       <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}
         className={`${box} flex items-center gap-2 whitespace-nowrap pl-3 pr-2.5 ${min || max ? 'border-brand font-medium text-brand' : 'border-line hover:border-[#C4C6CC]'}`}>
         {text}<Icon name="chev-d" size={15} className={`text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open && <AmountPanel init={[min, max]} onApply={(a, b) => { onChange(a, b); setOpen(false) }} />}
+      {open && <AmountPanel name={name} init={[min, max]} onApply={(a, b) => { onChange(a, b); setOpen(false) }} />}
     </div>
   )
 }
-function AmountPanel({ init, onApply }: { init: [string, string]; onApply: (min: string, max: string) => void }) {
+function AmountPanel({ name, init, onApply }: { name: string; init: [string, string]; onApply: (min: string, max: string) => void }) {
   const [a, setA] = useState(init[0]), [b, setB] = useState(init[1])
   const wrong = !!a && !!b && +a > +b, apply = () => { if (!wrong) onApply(a, b) }
   return (
-    <div role="dialog" aria-label={L('Сумма', 'Сомасы', 'Amount')} className={`${panel} w-[280px] p-4`}>
+    <div role="dialog" aria-label={name} className={`${panel} w-[280px] p-4`}>
       <div className="flex flex-col gap-2">
         <TextField autoFocus numeric label={L('От, ₸', 'Бастап, ₸', 'From, ₸')} value={a} onChange={setA} onEnter={apply} />
         <TextField numeric label={L('До, ₸', 'Дейін, ₸', 'To, ₸')} value={b} onChange={setB} onEnter={apply} />

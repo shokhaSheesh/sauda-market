@@ -8,6 +8,12 @@ import { allProducts } from './catalogData'
 import { changeQty } from './cart'
 import { unitN } from './units'
 import { describe } from './describe'
+import { dirLabel } from '../../sm/directories'
+import type { Spec } from '../../sm/catalog'
+import { bonusFor } from '../../sm/promos'
+import { promosOf } from '../../sm/promoText'
+import { cartPromos } from './order'
+import { PromoRow } from './Promos'
 import { variantsOf } from './variants'
 import { useNavigate } from 'react-router'
 import type { Open } from './Home'
@@ -36,8 +42,8 @@ export function Product({ id, onBack, onOpen }: { id: string; onBack: () => void
   const of = SM.bestOffer(p), b = SM.brand(p.brand), unit = SM.unit(p.unit)
   const q = SM.cart.qty(p.id, of.dist)
   const off = of.old ? Math.round(100 - (100 * of.price) / of.old) : 0
-  const lv = SM.level(), bonus = Math.round((of.price * lv.earn) / 100)
-  const promo = SM.promosAll().find((pr: any) => pr.pids?.includes(p.id))
+  const lv = SM.level(), bonus = SM.cartEarn([{ pid: p.id, qty: 1 }]), extra = bonusFor(p)?.pct
+  const promos = promosOf(p), counted = cartPromos()
   const variants = variantsOf(p.id)
   const family = new Set(variants.flatMap(a => a.options.map(o => o.pid)))
   // similar: same category, same brand first; variations of this item are shown above, not here
@@ -58,12 +64,14 @@ export function Product({ id, onBack, onOpen }: { id: string; onBack: () => void
 
   const specs: [string, string][] = [
     [L('Бренд', 'Бренд', 'Brand'), b.name],
+    ...((p.specs ?? []) as Spec[]).map((s): [string, string] => [dirLabel('specs', s.id), SM.tx(s.v)]),
     [L('Упаковка', 'Қаптама', 'Pack'), SM.tx(p.pack)],
     [L('Штук в упаковке', 'Қаптамадағы дана', 'Pieces per pack'), String(p.per)],
     [L('Категория', 'Санат', 'Category'), SM.tx(SM.cat(p.cat))],
     [L('Штрихкод', 'Штрихкод', 'Barcode'), p.barcode],
-    ...(p.chill ? [[L('Хранение', 'Сақтау', 'Storage'), L('от +2 до +6 °C', '+2…+6 °C', '+2 to +6 °C')] as [string, string]] : []),
-    ...(p.frozen ? [[L('Хранение', 'Сақтау', 'Storage'), L('не выше −18 °C', '−18 °C-ден жоғары емес', '−18 °C or colder')] as [string, string]] : []),
+    ...(p.shelf ? [[L('Срок годности', 'Жарамдылық мерзімі', 'Shelf life'), L(`${p.shelf} ${daysRu(p.shelf)}`, `${p.shelf} күн`, `${p.shelf} days`)] as [string, string]] : []),
+    ...(p.store === 'cold' ? [[L('Хранение', 'Сақтау', 'Storage'), L('от +2 до +6 °C', '+2…+6 °C', '+2 to +6 °C')] as [string, string]] : []),
+    ...(p.store === 'frozen' ? [[L('Хранение', 'Сақтау', 'Storage'), L('не выше −18 °C', '−18 °C-ден жоғары емес', '−18 °C or colder')] as [string, string]] : []),
   ]
 
   return (
@@ -86,11 +94,11 @@ export function Product({ id, onBack, onOpen }: { id: string; onBack: () => void
       {/* name, rating, price */}
       <section className="rounded-b-[22px] bg-white px-4 pb-4 pt-2">
         <h1 className="text-[20px] font-semibold leading-[26px] tracking-[-0.2px]">{SM.pname(p)}</h1>
-        <button type="button" onClick={() => document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' })}
+        {rv.count > 0 && <button type="button" onClick={() => document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' })}
           className="mt-1.5 flex items-center gap-1 text-[13px] text-muted hover:text-ink">
           <Star /><b className="font-semibold text-ink">{SM.num(rv.avg, 1)}</b>· {SM.num(rv.count)} {reviewsWord(rv.count)}
           <Icon name="chev-r" size={14} />
-        </button>
+        </button>}
         <div className="mt-3 flex items-baseline gap-2">
           <b className="text-[26px] font-bold tracking-[-0.4px]">{SM.money(of.price)}</b>
           <span className="text-[15px] text-muted">/ {unit}</span>
@@ -99,7 +107,7 @@ export function Product({ id, onBack, onOpen }: { id: string; onBack: () => void
         <span className="block text-[13px] text-muted">{SM.money(Math.round(of.price / p.per))} {L('за штуку', 'данасы', 'per piece')} · {SM.tx(p.pack)}</span>
         <span className="mt-2 inline-flex items-center gap-1.5 text-[13px]">
           <Coin /><b className="font-semibold text-[#B7791F]">+{SM.money(bonus)}</b>
-          <span className="text-muted">{L('бонусами', 'бонуспен', 'in bonus')} · {SM.tx(lv.n)} {SM.pct(lv.earn)}</span>
+          <span className="text-muted">{L('бонусами', 'бонуспен', 'in bonus')} · {SM.tx(lv.n)} {SM.pct(lv.earn)}{extra ? ` + ${L('акция', 'акция', 'promotion')} ${SM.pct(extra)}` : ''}</span>
         </span>
       </section>
 
@@ -130,11 +138,13 @@ export function Product({ id, onBack, onOpen }: { id: string; onBack: () => void
       <section className="mt-2 grid grid-cols-3 divide-x divide-line rounded-[22px] bg-white py-4">
         <Fact icon={<TruckIcon />} v={L('2–3 дня', '2–3 күн', '2–3 days')} k={L('доставка', 'жеткізу', 'delivery')} />
         <Fact icon={<StackIcon />} v={`${L('от', '', 'from')} ${unitN(p.unit, of.minQty)}`.trim()} k={L('мин. заказ', 'ең аз тапсырыс', 'min. order')} />
-        <Fact icon={<CheckBoxIcon />} v={unitN(p.unit, SM.stk(p.id))} k={L('в наличии', 'қоймада', 'in stock')} />
+        <Fact icon={<CheckBoxIcon />} v={unitN(p.unit, SM.inStock(p) ? SM.stk(p.id) : 0)} k={L('в наличии', 'қоймада', 'in stock')} />
       </section>
 
-      {/* promo: counted inside one order */}
-      {promo && <PromoCard promo={promo} />}
+      {/* promotions; «N+1» is counted inside one order */}
+      {promos.length > 0 && <section className="mt-2 flex flex-col divide-y divide-line overflow-hidden rounded-[22px] bg-white">
+        {promos.map(pr => <PromoRow key={pr.id} pr={pr} inCart={pr.type === 'nplus1' ? counted.find(x => x.pr.id === pr.id)?.inCart ?? 0 : undefined} onOpen={() => onOpen(`promos/${pr.id}`)} />)}
+      </section>}
 
       {/* description */}
       {text && (
@@ -163,7 +173,7 @@ export function Product({ id, onBack, onOpen }: { id: string; onBack: () => void
         )}
       </section>
 
-      <ReviewsSection p={p} onAll={() => onOpen('reviews', p.id)} />
+      {rv.count > 0 && <ReviewsSection p={p} onAll={() => onOpen('reviews', p.id)} />}
 
       {/* similar: vertical 2-column grid at the very bottom (there can be many) */}
       {similar.length > 0 && (
@@ -183,7 +193,7 @@ export function Product({ id, onBack, onOpen }: { id: string; onBack: () => void
         </span>
         <div className="ml-auto w-[190px] shrink-0">
           {q === 0
-            ? <Button onClick={() => changeQty(p.id, of.dist, of.minQty)}><Icon name="cart" size={18} />{L('В корзину', 'Себетке', 'Add to cart')}</Button>
+            ? <Button disabled={!SM.inStock(p)} onClick={() => changeQty(p.id, of.dist, of.minQty)}><Icon name="cart" size={18} />{SM.inStock(p) ? L('В корзину', 'Себетке', 'Add to cart') : L('Нет в наличии', 'Қолда жоқ', 'Out of stock')}</Button>
             : <div className="flex h-[50px] items-center justify-between rounded-[10px] bg-brand-050 px-1 text-brand">
                 <button type="button" onClick={() => changeQty(p.id, of.dist, -1)} aria-label={L('Меньше', 'Азайту', 'Less')} className="grid size-11 place-items-center"><Icon name="minus" size={18} stroke={2.2} /></button>
                 <b className="text-[16px] font-semibold">{q} {unit}</b>
@@ -195,36 +205,7 @@ export function Product({ id, onBack, onOpen }: { id: string; onBack: () => void
   )
 }
 
-/** Promo card. "N+1" promos count units of the promo products in the current cart (one order),
- *  with a one-tap "add the rest" action. Other promo types just show their terms. */
-function PromoCard({ promo }: { promo: any }) {
-  const SM = useSM()
-  const perOrder = promo.type === 'nplus1'
-  const inCart = perOrder ? promo.pids.reduce((t: number, id: string) => t + SM.cart.qty(id, SM.bestOffer(id).dist), 0) : 0
-  const left = Math.max(0, promo.target - inCart), done = perOrder && left === 0
-  return (
-    <section className="mt-2 rounded-[22px] bg-white p-4">
-      <div className="flex items-start gap-3">
-        <span className={`grid size-10 shrink-0 place-items-center rounded-full ${done ? 'bg-[#E8F8EE] text-[#1E9E4A]' : 'bg-[#FFF1E6] text-[#E8590C]'}`}><Icon name={done ? 'check' : 'gift'} size={20} /></span>
-        <span className="min-w-0 flex-1">
-          <b className="block text-[15px] font-semibold leading-5">{SM.tx(promo.t)}</b>
-          <span className="mt-0.5 block text-[13px] leading-[18px] text-muted">
-            {!perOrder ? SM.tx(promo.d)
-              : done ? L('Подарочный блок приедет с этим заказом', 'Сыйлық блок осы тапсырыспен келеді', 'The free case comes with this order')
-              : L(`В корзине ${inCart} из ${promo.target} — добавьте ещё ${left}`, `Себетте ${promo.target}-ден ${inCart} — тағы ${left} қосыңыз`, `${inCart} of ${promo.target} in your cart, add ${left} more`)}
-          </span>
-        </span>
-      </div>
-      {perOrder && (
-        <div className="mt-3 flex gap-1">
-          {Array.from({ length: promo.target }, (_, i) => (
-            <span key={i} className={`h-1.5 flex-1 rounded-full ${i < inCart ? (done ? 'bg-[#1E9E4A]' : 'bg-[#E8590C]') : 'bg-canvas'}`} />
-          ))}
-        </div>
-      )}
-    </section>
-  )
-}
+const daysRu = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? 'день' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'дня' : 'дней')
 
 function Fact({ icon, v, k }: { icon: ReactNode; v: string; k: string }) {
   return (

@@ -2,14 +2,16 @@ import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { dirOptions } from '../../../sm/directories'
+import { openWhs, whName } from '../../../sm/warehouses'
 import { Dialog } from '../../../ui/Dialog'
 import { toast } from '../../../ui/Toast'
 import { plate } from '../supply/supplyData'
-import { Btn, Card, PageHead, useBack } from '../ui/Page'
+import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
 import { savedToast } from '../ui/QtyInput'
 import { RadioList } from '../ui/RadioList'
+import { SelectField } from '../ui/SelectField'
 import { TextField } from '../ui/TextField'
-import { away, canDelete, cellNo, deleteVan, kgIn, kgText, loaded, onRoad, plateTaken, saveVan, VAN, vanById, vanOfCourier, vanState } from './loadData'
+import { away, canDelete, cellNo, deleteVan, kgIn, kgText, loaded, onRoad, plateTaken, saveVan, VAN, vanById, vanOfCourier, vanState, whOfVan } from './loadData'
 
 /** /admin/vehicles/new and /admin/vehicles/:id — add or edit a van. */
 export function VehiclePage() {
@@ -22,7 +24,7 @@ function Form({ id }: { id?: string }) {
   const SM = useSM()
   const nav = useNavigate(), back = useBack('/admin/vehicles')
   const v = id ? vanById(id) : undefined
-  const [f, setF] = useState({ plate: v?.plate ?? '', model: v?.model ?? '', kg: v ? String(v.kg) : '', cells: v ? String(v.cells) : '', cool: v?.cool ?? false, areas: v?.areas ?? [], courier: v?.courier ?? '', repair: !!v?.repair })
+  const [f, setF] = useState({ wh: v ? whOfVan(v) : openWhs()[0].id, plate: v?.plate ?? '', model: v?.model ?? '', kg: v ? String(v.kg) : '', cells: v ? String(v.cells) : '', cool: v?.cool ?? false, areas: v?.areas ?? [], courier: v?.courier ?? '', repair: !!v?.repair })
   const [tried, setTried] = useState(false)
   const [asking, setAsking] = useState(false)
   if (id && !v) return null
@@ -58,6 +60,8 @@ function Form({ id }: { id?: string }) {
             <div className="flex flex-col gap-2.5 pt-1">
               <TextField autoFocus={!id} label={L('Номер', 'Нөмірі', 'Plate')} value={f.plate} onChange={x => put({ plate: plate(x) })} placeholder="000 AAA 02" />{problem('plate')}
               <TextField label={L('Модель', 'Моделі', 'Model')} value={f.model} onChange={x => put({ model: x })} />{problem('model')}
+              {busy ? <Info k={L('Склад', 'Қойма', 'Warehouse')}>{whName(f.wh)}</Info>
+                : <SelectField label={L('Склад', 'Қойма', 'Warehouse')} value={f.wh} options={openWhs().map((w): [string, string] => [w.id, whName(w.id)])} onPick={x => put({ wh: x })} />}
               <TextField numeric label={L('Грузоподъёмность, кг', 'Жүк көтергіштігі, кг', 'Capacity, kg')} value={f.kg} onChange={x => put({ kg: x })} />{problem('kg')}
               <TextField numeric label={L('Количество ячеек', 'Ұяшық саны', 'Number of cells')} value={f.cells} onChange={x => put({ cells: x })} />{problem('cells')}
               <button type="button" role="switch" aria-checked={f.cool} onClick={() => put({ cool: !f.cool })} className="flex h-10 items-center justify-between px-1 text-[14px]">
