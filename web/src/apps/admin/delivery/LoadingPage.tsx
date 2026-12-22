@@ -11,6 +11,7 @@ import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
 import { ExcelBtn, listSheet } from '../ui/Excel'
 import { savedToast } from '../ui/QtyInput'
 import { areasText, cellNo, courierName, delivered, kgIn, kgText, loaded, onRoad, sendVan, setCell, takeOut, VAN, vanById, vanState } from './loadData'
+import { vanBack } from '../../agent/courierData'
 import { LoadBar } from './Loading'
 import { VanDialog } from './VanDialog'
 
@@ -26,7 +27,8 @@ export function LoadingPage() {
   if (!v) return <Navigate to="/admin/loading" replace />
   const st = vanState(v), edit = canEdit('loading') && st === 'load', now = loaded(v)
   const list = now.length ? now : [...onRoad(v), ...delivered(v)], kg = kgIn(v)
-  const c = SM.D.couriers.find((x: any) => x.id === v.courier)
+  const c = SM.couriers().find((x: any) => x.id === v.courier)
+  const trip = SM.tripOf(id)
   const send = () => { sendVan(id); setSending(false); toast(L('Машина отправлена', 'Көлік жөнелтілді', 'The van has left')) }
   const link = 'h-9 whitespace-nowrap rounded-lg px-2 text-[13px] font-medium text-brand hover:bg-canvas'
   const th = 'px-2 pb-2 font-normal', td = 'px-2 py-3'
@@ -39,6 +41,7 @@ export function LoadingPage() {
               [L('Адрес доставки', 'Жеткізу мекенжайы', 'Delivery address'), o => streetOf(toOf(o))], [L('Район', 'Аудан', 'District'), o => dirLabel('districts', orderArea(o))],
               [L('Вес, кг', 'Салмағы, кг', 'Weight, kg'), o => Math.round(SM.kgOfOrder(o))], [L('Сумма, ₸', 'Сомасы, ₸', 'Total, ₸'), payable], [L('Статус', 'Күйі', 'Status'), o => SM.status(o.status)]]),
             info: [[L('Машина', 'Көлік', 'Van'), `${v.plate}, ${v.model}`], [L('Доставщик', 'Курьер', 'Courier'), courierName(v)], [L('Статус', 'Күйі', 'Status'), VAN[st].t()]] }] })} />
+          {st === 'back' && canEdit('loading') && <Btn look="primary" onClick={() => { vanBack(id); toast(L('Машина на складе', 'Көлік қоймада', 'The van is back')) }}>{L('Машина вернулась', 'Көлік оралды', 'The van is back')}</Btn>}
           {edit && <Btn look="primary" onClick={() => setSending(true)}>{L('Отправить машину', 'Көлікті жөнелту', 'Send the van')}</Btn>}
         </>} />
       <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-4">
@@ -78,6 +81,8 @@ export function LoadingPage() {
         <Card>
           <Info k={L('Доставщик', 'Курьер', 'Courier')}>{courierName(v)}</Info>
           <Info k={L('Телефон', 'Телефон', 'Phone')}>{c && <a href={`tel:${c.phone.replace(/[^+\d]/g, '')}`} className="text-brand hover:underline">{c.phone}</a>}</Info>
+          <Info k={L('Выехала', 'Шықты', 'Left at')}>{trip?.out}</Info>
+          <Info k={L('Вернулась', 'Оралды', 'Came back')}>{trip?.back}</Info>
           <Info k={L('Районы', 'Аудандар', 'Districts')}>{areasText(v)}</Info>
           <Info k={L('Холод', 'Салқындатқыш', 'Cooling')}>{v.cool ? L('есть', 'бар', 'yes') : L('нет', 'жоқ', 'no')}</Info>
           <Info k={L('Ячейки', 'Ұяшықтар', 'Cells')}>{now.length + onRoad(v).length} {L('из', '/', 'of')} {v.cells}</Info>

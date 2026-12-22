@@ -13,7 +13,7 @@ const ROLES: { id: Exclude<Role, 'owner'>; ic: string; n: () => string; d: () =>
   { id: 'accountant', ic: 'wallet', n: () => L('Бухгалтер', 'Бухгалтер', 'Accountant'), d: () => L('Оплачивает счета', 'Шоттарды төлейді', 'Pays invoices') },
   { id: 'viewer', ic: 'eye', n: () => L('Просмотр', 'Қарау', 'Viewer'), d: () => L('Только смотрит', 'Тек қарайды', 'View only') },
 ]
-const roleName = (r: Role) => r === 'owner' ? L('Владелец', 'Иесі', 'Owner') : ROLES.find(x => x.id === r)!.n()
+export const staffRole = (r: Role) => r === 'owner' ? L('Владелец', 'Иесі', 'Owner') : ROLES.find(x => x.id === r)!.n()
 
 const initials = (name: string) => name.split(' ').map(x => x[0]).join('').slice(0, 2)
 
@@ -40,7 +40,7 @@ export function Staff({ onBack, onAdd, onEdit }: { onBack: () => void; onAdd: ()
               <b className="block truncate text-[15px] font-semibold">{SM.nm(m.name)}</b>
               {m.invited
                 ? <span className="flex items-center gap-1 text-[13px] font-medium text-[#B26A00]"><Icon name="clock" size={13} stroke={2} />{L('Приглашение отправлено', 'Шақыру жіберілді', 'Invite sent')}</span>
-                : <span className="block truncate text-[13px] text-muted">{roleName(m.role)} · {m.phone}</span>}
+                : <span className="block truncate text-[13px] text-muted">{staffRole(m.role)} · {m.phone}</span>}
             </span>
             {m.role === 'owner'
               ? <Icon name="crown" size={18} className="text-[#B8860B]" />
@@ -76,7 +76,7 @@ export function Staff({ onBack, onAdd, onEdit }: { onBack: () => void; onAdd: ()
           </div>}>
           <div className="flex items-center gap-3 px-4 pb-2">
             <span className="grid size-11 place-items-center rounded-full bg-brand-050 text-[15px] font-bold text-brand">{initials(SM.nm(del.name))}</span>
-            <span className="min-w-0"><b className="block truncate text-[15px] font-semibold">{SM.nm(del.name)}</b><span className="block text-[13px] text-muted">{roleName(del.role)}</span></span>
+            <span className="min-w-0"><b className="block truncate text-[15px] font-semibold">{SM.nm(del.name)}</b><span className="block text-[13px] text-muted">{staffRole(del.role)}</span></span>
           </div>
         </Sheet>
       )}

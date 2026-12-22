@@ -20,6 +20,18 @@ import { Loading } from './delivery/Loading'
 import { LoadingPage } from './delivery/LoadingPage'
 import { Vehicles } from './delivery/Vehicles'
 import { VehiclePage } from './delivery/VehiclePage'
+import { Deliveries } from './delivery/Deliveries'
+import { RoutePage } from './delivery/RoutePage'
+import { Couriers } from './delivery/Couriers'
+import { CourierPage } from './delivery/CourierPage'
+import { Returns } from './returns/Returns'
+import { ReturnPage } from './returns/ReturnPage'
+import { ReturnItems } from './returns/ReturnItems'
+import { Clients } from './clients/Clients'
+import { ClientPage } from './clients/ClientPage'
+import { Cash } from './cash/Cash'
+import { CashHistory } from './cash/CashHistory'
+import { CashPage } from './cash/CashPage'
 
 /* Admin + warehouse panel (desktop).
  *   /admin                    → the role's first page
@@ -40,7 +52,14 @@ import { VehiclePage } from './delivery/VehiclePage'
  *   /admin/loading            vans and picked orders without a van
  *   /admin/loading/:id        one van: cells, sending
  *   /admin/vehicles           the list of vans
- *   /admin/vehicles/new, /:id add or edit a van */
+ *   /admin/vehicles/new, /:id add or edit a van
+ *   /admin/deliveries, /:id   couriers' day; one courier's route
+ *   /admin/couriers, /new, /:id  courier accounts
+ *   /admin/clients, /:id?tab=  shops: details, orders, cashback, invoices, visits
+ *   /admin/returns, /:id      goods clients gave back; counting them
+ *   /admin/returns/items      every returned product and its status
+ *   /admin/cash, /:id         couriers' cash today; accepting it
+ *   /admin/cash/history       past days */
 export function AdminApp() {
   useSM()
   return (
@@ -68,6 +87,19 @@ export function AdminApp() {
           <Route path="vehicles" element={<Guard page="vehicles"><Vehicles /></Guard>} />
           <Route path="vehicles/new" element={<Guard page="vehicles" edit><VehiclePage /></Guard>} />
           <Route path="vehicles/:id" element={<Guard page="vehicles" edit><VehiclePage /></Guard>} />
+          <Route path="deliveries" element={<Guard page="deliveries"><Deliveries /></Guard>} />
+          <Route path="deliveries/:id" element={<Guard page="deliveries"><RoutePage /></Guard>} />
+          <Route path="couriers" element={<Guard page="couriers"><Couriers /></Guard>} />
+          <Route path="couriers/new" element={<Guard page="couriers" edit><CourierPage /></Guard>} />
+          <Route path="couriers/:id" element={<Guard page="couriers" edit><CourierPage /></Guard>} />
+          <Route path="returns" element={<Guard page="returns"><Returns /></Guard>} />
+          <Route path="returns/items" element={<Guard page="returns"><ReturnItems /></Guard>} />
+          <Route path="clients" element={<Guard page="clients"><Clients /></Guard>} />
+          <Route path="clients/:id" element={<Guard page="clients"><ClientPage /></Guard>} />
+          <Route path="returns/:id" element={<Guard page="returns"><ReturnPage /></Guard>} />
+          <Route path="cash" element={<Guard page="cash"><Cash /></Guard>} />
+          <Route path="cash/history" element={<Guard page="cash"><CashHistory /></Guard>} />
+          <Route path="cash/:id" element={<Guard page="cash"><CashPage /></Guard>} />
           <Route path="*" element={<Navigate to={homePath()} replace />} />
         </Routes>
       </div>

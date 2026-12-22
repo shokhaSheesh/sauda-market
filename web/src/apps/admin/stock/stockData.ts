@@ -4,12 +4,14 @@ import { dirLabel } from '../../../sm/directories'
 import { deliveredOn } from '../../shop/Orders'
 import { adminRole, roleName, type AdminRole } from '../access'
 import { arrived } from '../picking/pickData'
-import { needOf, pickOf } from '../picking/pickState'
+import { needOf, pickOf, stillInVan } from '../picking/pickState'
 import { allPOs } from '../supply/supplyData'
+import { lineKey, retIns, whyText } from '../../agent/courierData'
+import { whereOf } from '../returns/returnData'
 
 /* What lies in the warehouse. The balance is never stored: it is the sum of movements
  * (received deliveries, orders that left, write-offs, recounts). */
-export type MoveKind = 'in' | 'out' | 'off' | 'count' | 'cell'
+export type MoveKind = 'in' | 'out' | 'back' | 'off' | 'fac' | 'count' | 'cell'
 export type Move = { pid: string; kind: MoveKind; qty: number; date: string; tm: string; ref?: string; to?: string; note?: string; by?: string }
 /** Actions made on the stock pages, saved in SM.S.moves. */
 type Saved = { pid: string; kind: 'off' | 'count' | 'cell'; qty: number; date: string; tm: string; by: AdminRole; why?: string; from?: string; to?: string }
@@ -17,6 +19,8 @@ type Saved = { pid: string; kind: 'off' | 'count' | 'cell'; qty: number; date: s
 export const KIND: Record<MoveKind, () => string> = {
   in: () => L('Приход', 'Кіріс', 'Received'),
   out: () => L('Отгрузка', 'Жөнелту', 'Shipped'),
+  back: () => L('Возврат', 'Қайтару', 'Returned'),
+  fac: () => L('Возврат заводу', 'Зауытқа қайтару', 'Back to the factory'),
   off: () => L('Списание', 'Есептен шығару', 'Written off'),
   count: () => L('Пересчёт', 'Қайта санау', 'Recount'),
   cell: () => L('Перемещение', 'Ауыстыру', 'Moved'),
@@ -31,12 +35,22 @@ export function moves(only?: string): Move[] {
     const qty = (p.recv.got[l.pid] ?? 0) - (p.recv.bad[l.pid] ?? 0)
     if (qty && (!only || only === l.pid)) res.push({ pid: l.pid, kind: 'in', qty, date: p.recvDate!, tm: p.recv.done, ref: p.id, to: `/admin/receiving/${p.id}`, by: roleName(p.recv.by) })
   }
-  for (const o of SM.orders()) if (['shipping', 'delivered'].includes(o.status)) {
-    const out = needOf(o), se = SM.S.settle[o.id]
+  for (const o of SM.orders()) {
+    const fail = o.status === 'cancelled' && SM.S.fails[o.id]?.next === 'cancel' ? SM.S.fails[o.id] : null // left, then was cancelled on the road
+    if (!fail && !stillInVan(o) && !['shipping', 'delivered'].includes(o.status)) continue
+    const out = needOf(fail || o), se = SM.settleOf(o.id)
     // after delivery the order keeps only what the client accepted; the van took the returned packs too
     if (se?.retSum) for (const [pid, n] of Object.entries(se.ret as Record<string, number>)) out[pid] = (out[pid] ?? 0) + n
-    const tm = SM.hist(o.id).shipping ?? '', date = tm || o.status === 'shipping' ? SM.TODAY : deliveredOn(SM, o)
+    const tm = SM.hist(o.id).shipping ?? SM.loadOf(o.id)?.out ?? '', date = tm || o.status === 'shipping' ? SM.TODAY : deliveredOn(SM, o)
     for (const [pid, n] of Object.entries(out)) if (n && (!only || only === pid)) res.push({ pid, kind: 'out', qty: -n, date, tm, ref: o.id, to: `/admin/orders/${o.id}` })
+  }
+  // returns come back through the storekeeper's check; written off ones leave at once
+  for (const r of retIns()) if (r.ok) for (const l of r.lines) {
+    const n = r.got?.[lineKey(l)] ?? 0, where = whereOf(r, l)
+    if (!n || (only && only !== l.pid)) continue
+    const m = { pid: l.pid, date: r.date, tm: r.ok, ref: r.id, to: `/admin/returns/${r.id}`, note: whyText(l.why), by: roleName(r.who as AdminRole) }
+    res.push({ ...m, kind: 'back', qty: n })
+    if (where !== 'shelf') res.push({ ...m, kind: where, qty: -n })
   }
   return res.sort((a, b) => (b.date + b.tm).localeCompare(a.date + a.tm))
 }
@@ -48,7 +62,7 @@ const balances = (): Record<string, number> => {
 }
 /** Packs already put aside for orders that haven't left yet. */
 function asideOf(pid: string): number {
-  return SM.orders().filter((o: any) => o.status === 'picking').reduce((t: number, o: any) => t + (pickOf(o.id)?.got[pid] ?? 0), 0)
+  return SM.orders().filter((o: any) => o.status === 'picking' && !stillInVan(o)).reduce((t: number, o: any) => t + (pickOf(o.id)?.got[pid] ?? 0), 0)
 }
 export const onHand = (pid: string): number => moves(pid).reduce((t, m) => t + m.qty, 0)
 /** What should be lying in the cell right now: on hand without the packs put aside. */
@@ -58,7 +72,7 @@ export const inCell = (pid: string): number => onHand(pid) - asideOf(pid)
 export type Stock = { p: any; cell: string; hand: number; need: number; free: number; exp: string }
 export function stock(): Stock[] {
   const pos = allPOs(), hand = balances(), need: Record<string, number> = {}
-  for (const o of SM.orders()) if (['erp', 'picking'].includes(o.status))
+  for (const o of SM.orders()) if (['erp', 'picking'].includes(o.status) && !stillInVan(o))
     for (const [pid, n] of Object.entries(o.status === 'picking' ? needOf(o) : arrived(o, pos))) need[pid] = (need[pid] ?? 0) + n
   return SM.D.products.map((p: any) => {
     const h = hand[p.id] ?? 0, n = need[p.id] ?? 0

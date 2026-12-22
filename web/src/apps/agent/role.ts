@@ -10,9 +10,9 @@ export const setRole = (r: Role) => { SM.S.agRole = r; SM.save() }
 /** Home of each role. */
 export const HOME: Record<Role, string> = { agent: '/agent', courier: '/agent/courier' }
 
-export const courier = () => SM.D.couriers.find((c: { id: string }) => c.id === SM.D.courierMe)
+export const courier = () => SM.couriers().find((c: { id: string }) => c.id === SM.courierMe())
 /** The van this courier drives (set in the admin panel); an empty one if there is none. */
-export const vehicle = () => SM.vehicles().find((v: { courier: string }) => v.courier === SM.D.courierMe) ?? { id: '', plate: '', model: '', kg: 0, cells: 0 }
+export const vehicle = () => SM.vehicles().find((v: { courier: string }) => v.courier === SM.courierMe()) ?? { id: '', plate: '', model: '', kg: 0, cells: 0 }
 /** «318 ARM 02 · Hyundai HD-78» */
 export const vanText = (): string => { const v = vehicle(); return v.id ? `${v.plate} · ${v.model}` : L('Машина не назначена', 'Көлік тағайындалмаған', 'No van assigned') }
 
@@ -35,13 +35,20 @@ export const initials = (name: string) => name.split(' ').map(x => x[0]).join(''
 /* ---- sign-in: staff accounts are created by the office, so there is no sign-up — phone + SMS only ---- */
 const digits = (phone: string) => phone.replace(/\D/g, '').slice(-10)
 
-/** Which role a phone number belongs to (demo: our agent and our courier), or null if there is no such account. */
+const courierByPhone = (d: string) => SM.couriers().find((c: any) => !c.off && digits(c.phone) === d)
+/** Which role a phone number belongs to (our agent or any working courier), or null if there is no such account. */
 export const roleByPhone = (d: string): Role | null =>
-  d === digits(SM.agent().phone) ? 'agent' : d === digits(courier().phone) ? 'courier' : null
+  d === digits(SM.agent().phone) ? 'agent' : courierByPhone(d) ? 'courier' : null
 
 /** Demo numbers shown on the phone screen. */
 export const demoPhones = (): [Role, string][] => [['agent', digits(SM.agent().phone)], ['courier', digits(courier().phone)]]
 
 export const signedIn = (): boolean => !!SM.S.agAuth
-export const signIn = (r: Role) => { SM.S.agAuth = true; SM.S.agRole = r; SM.save() }
+export const signIn = (r: Role, phone = '') => {
+  const c = courierByPhone(phone)
+  if (r === 'courier' && c) SM.S.crMe = c.id
+  SM.S.agAuth = true; SM.S.agRole = r; SM.save()
+}
+/** Demo: another courier holds the phone. */
+export const setCourier = (id: string) => { SM.S.crMe = id; SM.save() }
 export const signOut = () => { SM.S.agAuth = false; SM.save() }

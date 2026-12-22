@@ -24,6 +24,13 @@ const DIRECTORIES = {
     { id: 'expiry', n: { ru: 'Срок годности', kk: 'Жарамдылық мерзімі', en: 'Expiry date' } },
     { id: 'refused', n: { ru: 'Клиент передумал', kk: 'Клиент айнып қалды', en: 'Client changed their mind' } },
   ] as DirItem[],
+  /** Why an order came back in the van. */
+  failReasons: [
+    { id: 'f-refused', n: { ru: 'Клиент отказался', kk: 'Клиент бас тартты', en: 'Client refused' } },
+    { id: 'f-closed', n: { ru: 'Магазин закрыт', kk: 'Дүкен жабық', en: 'Shop is closed' } },
+    { id: 'f-contact', n: { ru: 'Клиент не отвечает', kk: 'Клиент жауап бермейді', en: 'Client doesn’t answer' } },
+    { id: 'f-late', n: { ru: 'Не успели', kk: 'Үлгермедік', en: 'Ran out of time' } },
+  ] as DirItem[],
   cancelReasons: [
     { id: 'client', n: { ru: 'Клиент попросил', kk: 'Клиент сұрады', en: 'Client asked' } },
     { id: 'stock', n: { ru: 'Нет товара', kk: 'Тауар жоқ', en: 'Out of stock' } },

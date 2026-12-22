@@ -5,6 +5,7 @@ import { Sheet } from '../../ui/Sheet'
 import { Button } from '../../ui/Button'
 import { ScreenHeader } from './ScreenHeader'
 import { toast } from '../../ui/Toast'
+import { cbMoves } from './cbMoves'
 
 type Lv = { id: string; from: number; earn: number; mk: number; c1: string; c2: string; ic: string; perks: unknown[] }
 type Raffle = { id: string; ic: string; cost: number; date: string; tickets: number; t: unknown; d: unknown }
@@ -39,14 +40,7 @@ export function Club({ onBack }: { onBack: () => void }) {
   const cur = levels.findIndex(x => x.id === lv.id)
   const sel = levels.find(x => x.id === pick) ?? lv
 
-  // real wallet moves first, then the demo starting history (explains the opening balance)
-  const moves: Move[] = [
-    ...SM.cbHist().map((x: { amt: number; ref: string; tm: string }) => ({ k: SM.cbKind(x), ref: SM.cbRef(x), amt: x.amt, tm: x.tm })),
-    { k: SM.cbKind({ kind: 'order' }), ref: 'SM-24826', amt: 1240, tm: SM.date('2026-12-15') },
-    { k: SM.cbKind({ kind: 'mission' }), ref: L('ИИ-заказ', 'ЖИ-тапсырыс', 'AI order'), amt: 500, tm: SM.date('2026-12-09') },
-    { k: SM.cbKind({ kind: 'spend' }), ref: 'SM-24813', amt: -2600, tm: SM.date('2026-12-06') },
-    { k: SM.cbKind({ kind: 'order' }), ref: 'SM-24813', amt: 980, tm: SM.date('2026-12-08') },
-  ]
+  const moves: Move[] = cbMoves('s1').map(m => ({ ...m, tm: m.tm ?? SM.date(m.date) }))
 
   return (
     <div className="min-h-full bg-canvas pb-8">

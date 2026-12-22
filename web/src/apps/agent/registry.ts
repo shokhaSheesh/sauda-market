@@ -8,7 +8,7 @@ const REGISTRY: Company[] = [
   { bin: '910227300418', legal: 'ИП Сатыбалдиева Гульнара', name: 'Минимаркет «Гүлнар»', addr: 'Бостандыкский р-н, ул. Тимирязева, 71', owner: 'Гульнара Сатыбалдиева', type: 'shop' },
   { bin: '230640025519', legal: 'ТОО «Нан Хаус»', name: 'Кафе «Нан Хаус»', addr: 'Медеуский р-н, ул. Кабанбай батыра, 88', owner: 'Асель Нурпеисова', type: 'cafe' },
 ]
-const allShops = (): any[] => SM.D.shops.concat(SM.S.leadsNew || [])
+const allShops = (): any[] => SM.shops()
 
 export type BinResult =
   | { kind: 'mine'; shop: any }

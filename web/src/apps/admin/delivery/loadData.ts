@@ -4,12 +4,13 @@ import { dirLabel } from '../../../sm/directories'
 import { orderArea } from '../../shop/orderPoint'
 import { adminRole } from '../access'
 import { pickState } from '../picking/pickData'
+import { stillInVan } from '../picking/pickState'
 import type { Cols } from '../ui/Excel'
 
 export type Van = { id: string; plate: string; model: string; kg: number; cells: number; cool: boolean; areas: string[]; courier: string; repair?: boolean }
 export const vans = (): Van[] => SM.vehicles()
 export const vanById = (id: string): Van | undefined => vans().find(v => v.id === id)
-export const courierName = (v: Van): string => { const c = SM.D.couriers.find((x: any) => x.id === v.courier); return c ? SM.nm(c.name) : '' }
+export const courierName = (v: Van): string => { const c = SM.couriers().find((x: any) => x.id === v.courier); return c ? SM.nm(c.name) : '' }
 export const areasText = (v: Van): string => v.areas.map(a => dirLabel('districts', a)).join(', ')
 
 /* ---- what is in a van ---- */
@@ -23,13 +24,19 @@ export const delivered = (v: Van): any[] => inVan(v).filter(o => o.status === 'd
 export const kgIn = (v: Van): number => [...loaded(v), ...onRoad(v)].reduce((t, o) => t + SM.kgOfOrder(o), 0)
 export const kgText = (n: number): string => `${SM.num(Math.round(n))} ${L('кг', 'кг', 'kg')}`
 
-/** Free = it has a courier and nothing left to deliver. Where the van stands isn't known: no app reports it. */
-export type VanState = 'free' | 'load' | 'out' | 'none' | 'repair'
-export const vanState = (v: Van): VanState => (onRoad(v).length ? 'out' : v.repair ? 'repair' : !v.courier ? 'none' : loaded(v).length ? 'load' : 'free')
+/** A van that left is «Возвращается» until the courier (or the warehouse) confirms that it is back. */
+export type VanState = 'free' | 'load' | 'out' | 'back' | 'none' | 'repair'
+export const vanState = (v: Van): VanState => {
+  const t = SM.tripOf(v.id)
+  return onRoad(v).length ? 'out' : t && !t.back ? 'back' : v.repair ? 'repair' : !v.courier ? 'none' : loaded(v).length ? 'load' : 'free'
+}
+/** Not at the warehouse: its courier and condition can't be changed. */
+export const away = (v: Van): boolean => ['out', 'back'].includes(vanState(v))
 export const VAN: Record<VanState, { t: () => string; cls: string }> = {
-  free: { t: () => L('Свободна', 'Бос', 'Free'), cls: 'text-brand' },
+  free: { t: () => L('На складе', 'Қоймада', 'At the warehouse'), cls: 'text-brand' },
   load: { t: () => L('Загружается', 'Тиелуде', 'Loading'), cls: 'text-[#A35A00]' },
   out: { t: () => L('В пути', 'Жолда', 'On the way'), cls: 'text-[#0A7EA0]' },
+  back: { t: () => L('Возвращается', 'Қайтып келеді', 'Coming back'), cls: 'text-[#0A7EA0]' },
   none: { t: () => L('Нет доставщика', 'Курьер жоқ', 'No courier'), cls: 'text-[#D92D20]' },
   repair: { t: () => L('В ремонте', 'Жөндеуде', 'In repair'), cls: 'text-muted' },
 }
@@ -42,7 +49,7 @@ export const vanCols = (): Cols<Van> => [
 
 /* ---- loading ---- */
 /** Picked orders that have no van yet, the oldest first. */
-export const waiting = (): any[] => SM.orders().filter((o: any) => o.status === 'picking' && pickState(o) === 'done' && !SM.loadOf(o.id))
+export const waiting = (): any[] => SM.orders().filter((o: any) => o.status === 'picking' && pickState(o) === 'done' && !SM.loadOf(o.id) && !stillInVan(o))
   .sort((a: any, b: any) => (a.date + a.time).localeCompare(b.date + b.time))
 /** Milk, ice cream and frozen food travel in a cooled van. */
 export const needsCold = (o: any): boolean => o.items.some((i: any) => { const p = SM.prod(i.pid); return p.chill || p.frozen })
@@ -60,7 +67,7 @@ export function whyNot(v: Van, o: any): string {
   return over > 0 ? `${L('Перегруз', 'Артық жүк', 'Overloaded by')} ${kgText(Math.ceil(over))}` : ''
 }
 const place = (o: any, v: Van) => { SM.S.load[o.id] = { veh: v.id, cell: freeCell(v), tm: SM.now() } }
-const loadable = (o: any) => o?.status === 'picking' && pickState(o) === 'done'
+const loadable = (o: any) => o?.status === 'picking' && pickState(o) === 'done' && !stillInVan(o)
 /** Into a van, or from one van to another. */
 export function putIn(id: string, vanId: string): boolean {
   const o = SM.order(id), v = vanById(vanId)
@@ -68,7 +75,7 @@ export function putIn(id: string, vanId: string): boolean {
   place(o, v); SM.save()
   return true
 }
-export const takeOut = (id: string) => { if (loadable(SM.order(id))) { delete SM.S.load[id]; SM.save() } }
+export const takeOut = (id: string) => { if (loadable(SM.order(id))) { SM.S.load[id] = null; SM.save() } }
 /** Another cell of the same van; if it is taken, the two orders swap. */
 export function setCell(id: string, cell: number) {
   const l = SM.S.load[id], v = l && vanById(l.veh)
@@ -92,7 +99,12 @@ export function distribute(): { put: number; left: number } {
 /** The van leaves: its orders become «В пути», the courier sees them and the clients are notified. */
 export function sendVan(id: string) {
   const v = vanById(id)
-  if (v && vanState(v) === 'load') loaded(v).forEach(o => SM.setStatus(o.id, 'shipping', adminRole()))
+  if (!v || vanState(v) !== 'load') return
+  const out: string = SM.now(), list = loaded(v)
+  SM.S.trips[id] = { out }
+  // the order remembers its courier: the van may get another one later
+  for (const o of list) SM.S.load[o.id] = { ...SM.S.load[o.id], courier: v.courier, out }
+  list.forEach(o => SM.setStatus(o.id, 'shipping', adminRole()))
 }
 
 /* ---- the list of vans ---- */
@@ -109,5 +121,5 @@ export function saveVan(v: Omit<Van, 'id'> & { id?: string }): string {
   return id
 }
 /** Only a van added by mistake: it never carried an order. */
-export const canDelete = (v: Van): boolean => !SM.D.vehicles.some((x: any) => x.id === v.id) && !Object.values(SM.S.load as Record<string, { veh: string }>).some(l => l.veh === v.id)
+export const canDelete = (v: Van): boolean => !SM.D.vehicles.some((x: any) => x.id === v.id) && !Object.values(SM.S.load as Record<string, { veh: string } | null>).some(l => l?.veh === v.id)
 export const deleteVan = (id: string) => { delete SM.S.vans[id]; SM.save() }

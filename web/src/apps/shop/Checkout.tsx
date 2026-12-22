@@ -181,7 +181,8 @@ export function Checkout({ onBack, onDone, onAddPoint }: { onBack: () => void; o
       <p className="px-6 pb-4 pt-3 text-center text-[12px] leading-4 text-muted">{L('Товар забронируем у производителя сразу после оформления', 'Тауарды рәсімдегеннен кейін өндірушіде бірден брондаймыз', 'Stock is reserved at the producer right after you place the order')}</p>
 
       <div className="sticky bottom-0 z-10 mt-auto border-t border-line bg-white/95 px-4 pb-7 pt-3 backdrop-blur">
-        <Button onClick={place}>{L('Оформить заказ', 'Тапсырыс беру', 'Place order')}<span className="font-normal opacity-80">·</span>{SM.money(toPay)}</Button>
+        {SM.shop(SM.D.me.shop).blocked && <p className="pb-2 text-center text-[13px] text-[#D92D20]">{L('Заказы приостановлены. Свяжитесь с вашим агентом.', 'Тапсырыстар тоқтатылған. Агентіңізге хабарласыңыз.', 'Orders are paused. Please contact your agent.')}</p>}
+        <Button onClick={place} disabled={!!SM.shop(SM.D.me.shop).blocked}>{L('Оформить заказ', 'Тапсырыс беру', 'Place order')}<span className="font-normal opacity-80">·</span>{SM.money(toPay)}</Button>
       </div>
 
       {pickPoint && <PointSheet value={point} onPick={setPoint} onClose={() => setPickPoint(false)} onAdd={onAddPoint} />}

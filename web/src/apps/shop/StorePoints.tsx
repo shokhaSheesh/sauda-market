@@ -51,7 +51,7 @@ export function StorePoints({ onBack, onAdd, onEdit }: { onBack: () => void; onA
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-[15px] font-semibold">{SM.tx(p)}</b>
                   {p.pending
-                    ? <span className="flex items-center gap-1 text-[13px] font-medium text-[#B26A00]"><Icon name="clock" size={13} stroke={2} />{L('На проверке у агента', 'Агентте тексерілуде', 'Agent is checking')}</span>
+                    ? <span className="flex items-center gap-1 text-[13px] font-medium text-[#B26A00]"><Icon name="clock" size={13} stroke={2} />{L('На проверке', 'Тексерілуде', 'Agent is checking')}</span>
                     : <span className="block truncate text-[13px] text-muted">{SM.nm(p.addr)}</span>}
                 </span>
                 {!p.pending && (
@@ -120,10 +120,10 @@ export function PointForm({ id, onBack, onDone }: { id?: string; onBack: () => v
     if (!ok) return
     if (old) {
       const m = editPoint(old.id, name.trim(), area, addr.trim(), note.trim())
-      toast(m ? L('Агент проверит новый адрес', 'Агент жаңа мекенжайды тексереді', 'Your agent will check the new address') : L('Сохранено', 'Сақталды', 'Saved'))
+      toast(m ? L('Проверим новый адрес и сообщим', 'Жаңа мекенжайды тексеріп, хабарлаймыз', 'We’ll check the new address and let you know') : L('Сохранено', 'Сақталды', 'Saved'))
     } else {
       addPoint(name.trim(), area, addr.trim(), note.trim())
-      toast(L('Агент проверит точку', 'Агент нүктені тексереді', 'Your agent will check it'))
+      toast(L('Проверим точку и сообщим', 'Нүктені тексеріп, хабарлаймыз', 'We’ll check it and let you know'))
     }
     onDone()
   }
@@ -189,7 +189,7 @@ export function PointSheet({ value, onPick, onClose, onAdd }: { value: string; o
               <span className="min-w-0 flex-1">
                 <b className="block truncate text-[15px] font-semibold">{SM.tx(p)}</b>
                 {p.pending
-                  ? <span className="flex items-center gap-1 text-[13px] font-medium text-[#B26A00]"><Icon name="clock" size={13} stroke={2} />{L('На проверке у агента', 'Агентте тексерілуде', 'Agent is checking')}</span>
+                  ? <span className="flex items-center gap-1 text-[13px] font-medium text-[#B26A00]"><Icon name="clock" size={13} stroke={2} />{L('На проверке', 'Тексерілуде', 'Agent is checking')}</span>
                   : <span className="block truncate text-[13px] text-muted">{SM.nm(p.addr)}</span>}
               </span>
               {!p.pending && (

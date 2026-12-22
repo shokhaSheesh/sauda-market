@@ -40,6 +40,12 @@ const shrink = (f: File) => new Promise<string>(res => {
 /** The signed-in user's phone: the shop's phone unless changed in Account (SM.S.myPhone). */
 export const myPhone = (): string => S.S.myPhone ?? S.shop(S.D.me.shop).phone
 
+export const setMyName = (n: string) => {
+  S.S.myName = n
+  const owner = team().find(m => m.role === 'owner'); if (owner) owner.name = n
+  S.save()
+}
+
 /** Change the phone after the SMS code: also updates the owner's row in Staff. */
 export const setMyPhone = (digits: string) => {
   const p = '+7 ' + fmtPhone(digits)
@@ -86,9 +92,7 @@ export function Account({ onBack, onPhone }: { onBack: () => void; onPhone: () =
   }
   const saveName = () => {
     const n = draft.trim(); if (n.length < 2) return
-    SM.S.myName = n
-    const owner = team().find(m => m.role === 'owner'); if (owner) owner.name = n
-    SM.save(); setNameSheet(false); toast(L('Сохранено', 'Сақталды', 'Saved'))
+    setMyName(n); setNameSheet(false); toast(L('Сохранено', 'Сақталды', 'Saved'))
   }
 
   return (
@@ -120,7 +124,7 @@ export function Account({ onBack, onPhone }: { onBack: () => void; onPhone: () =
       </Card>
 
       <p className="mx-8 mt-3 text-center text-[13px] text-muted">
-        {L('Данные компании меняет ваш агент', 'Компания деректерін агентіңіз өзгертеді', 'Your agent updates company details')}
+        {L('Чтобы изменить данные компании, напишите вашему агенту', 'Компания деректерін өзгерту үшін агентіңізге жазыңыз', 'To change company details, message your agent')}
       </p>
 
       {photoSheet && (

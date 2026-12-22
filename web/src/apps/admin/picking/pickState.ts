@@ -17,4 +17,12 @@ const SEED: Record<string, Pick> = Object.fromEntries((SM.D.orders as any[]).fil
   const got = k ? need : Object.fromEntries(Object.entries(need).slice(0, 1))
   return [o.id, { date: SM.TODAY, start: at(50 - k * 6), by: 'store', got, ...(k ? { done: at(55 - k * 6) } : {}) } as Pick]
 }))
+/* demo: orders already on the road were picked early this morning */
+;(SM.D.orders as any[]).filter(o => o.status === 'shipping').forEach((o, k) => {
+  const at = (m: number) => `0${6 + Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
+  SEED[o.id] = { date: SM.TODAY, start: at(k * 12), by: 'store', got: needOf(o), done: at(k * 12 + 10) }
+})
 export const pickOf = (id: string): Pick | undefined => SM.S.pick[id] ?? SEED[id]
+
+/** Not delivered, and the van with it isn't back yet. */
+export const stillInVan = (o: any): boolean => { const f = SM.S.fails[o.id], t = f && SM.tripOf(f.veh); return !!t && f.next === 'again' && t.out === f.out && !t.back }

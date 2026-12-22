@@ -269,7 +269,8 @@ function FirstOrder({ r }: { r: Visit }) {
           <b className="text-[18px] font-bold">{SM.money(total)}</b>
         </div>
         {lack > 0 && <p className="mt-0.5 text-right text-[12.5px] text-[#D97706]">{L('До минимального заказа', 'Ең аз тапсырысқа дейін', 'To the minimum order')} {SM.money(lack)}</p>}
-        <button type="button" disabled={lack > 0} onClick={place}
+        {sh.blocked && <p className="mt-0.5 text-right text-[12.5px] text-[#D92D20]">{L('Заказы приостановлены', 'Тапсырыстар тоқтатылған', 'Orders are paused')}</p>}
+        <button type="button" disabled={lack > 0 || !!sh.blocked} onClick={place}
           className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-[10px] border border-brand text-[15px] font-semibold text-brand hover:bg-brand/5 disabled:border-line disabled:text-[#A5A7AD] disabled:hover:bg-transparent">
           <Icon name="receipt" size={17} />{L('Оформить за клиента', 'Клиент атынан рәсімдеу', 'Place for the client')}
         </button>

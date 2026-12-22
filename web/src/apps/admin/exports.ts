@@ -2,9 +2,11 @@ import { SM } from '../../sm'
 import { L } from '../../sm/useSM'
 import { dirLabel } from '../../sm/directories'
 import { ownerName } from '../agent/clientData'
-import { orderLines } from '../agent/courierData'
+import { orderLines, payNote, toCollect, whyText } from '../agent/courierData'
 import { orderArea, streetOf, toOf } from '../shop/orderPoint'
-import { roleName } from './access'
+import { roleName, type AdminRole } from './access'
+import { RUN, type Run } from './delivery/deliveryData'
+import { gotOf, RET, WHERE, whereOf, type RetRow } from './returns/returnData'
 import { payable, refundOf, vanOf } from './orders/orderData'
 import { PICK, pickLines, pickState } from './picking/pickData'
 import { pickOf } from './picking/pickState'
@@ -72,6 +74,34 @@ export function recvDoc(p: PO): Doc {
     ],
     head: [...product(), L('Ячейка', 'Ұяшық', 'Cell'), UNIT(), L('Заказано', 'Тапсырылды', 'Ordered'), ...(r ? [L('Принято', 'Қабылданды', 'Received'), L('Разница', 'Айырма', 'Difference'), L('Брак', 'Ақау', 'Damaged'), L('Годен до', 'Жарамды', 'Best before')] : [])],
     rows: p.lines.map(l => [...nameOf(l.pid), SM.cellOf(l.pid), unitOf(l.pid), qtyOf(l), ...(r ? [r.got[l.pid] ?? 0, diffOf(p, l), r.bad[l.pid] ?? 0, r.exp[l.pid] ?? ''] : [])]),
+  }] }
+}
+
+export function returnDoc({ r, st }: RetRow): Doc {
+  const c = SM.couriers().find((x: any) => x.id === r.by), v = SM.vehicles().find((x: any) => x.id === r.veh), counted = st !== 'van', name: string = SM.nm(c?.name ?? '')
+  return { name: `${L('Возврат', 'Қайтару', 'Return')} ${r.id || name}`, sheets: [{
+    name: sheet(),
+    info: [
+      [L('Возврат', 'Қайтару', 'Return'), r.id], [STATUS(), RET[st].t()], [L('Доставщик', 'Курьер', 'Courier'), name], [L('Машина', 'Көлік', 'Van'), v?.plate],
+      [L('Сдан', 'Тапсырылды', 'Handed in'), r.tm && `${r.date}T${r.tm}`], [L('Принят', 'Қабылданды', 'Accepted'), r.ok && `${r.date}T${r.ok}`], [L('Принял', 'Қабылдаған', 'Accepted by'), r.who && roleName(r.who as AdminRole)],
+    ],
+    head: [...product(), L('Заказ', 'Тапсырыс', 'Order'), L('Клиент', 'Клиент', 'Client'), L('Причина', 'Себебі', 'Reason'), UNIT(), L('Вернули', 'Қайтарылды', 'Returned'), ...(counted ? [L('Принято', 'Қабылданды', 'Received'), L('Куда', 'Қайда', 'Goes to')] : [])],
+    rows: r.lines.map(l => [...nameOf(l.pid), l.o, clientOf(SM.order(l.o)), whyText(l.why), unitOf(l.pid), l.n, ...(counted ? [gotOf(r, l), WHERE().find(w => w[0] === whereOf(r, l))![1]] : [])]),
+  }] }
+}
+
+/** Route sheet of a courier. */
+export function routeDoc(r: Run): Doc {
+  const line = (o: any): Val[] => [o.id, clientOf(o), SM.shop(o.shop).phone, streetOf(toOf(o)), dirLabel('districts', orderArea(o))]
+  return { name: `${L('Маршрут', 'Маршрут', 'Route')} ${SM.nm(r.c.name)} ${SM.TODAY}`, sheets: [{
+    name: L('Маршрут', 'Маршрут', 'Route'),
+    info: [[L('Доставщик', 'Курьер', 'Courier'), SM.nm(r.c.name)], [L('Телефон', 'Телефон', 'Phone'), r.c.phone], [L('Машина', 'Көлік', 'Van'), r.van?.plate], [STATUS(), RUN[r.st].t()]],
+    head: ['№', L('Заказ', 'Тапсырыс', 'Order'), L('Клиент', 'Клиент', 'Client'), L('Телефон', 'Телефон', 'Phone'), L('Адрес доставки', 'Жеткізу мекенжайы', 'Delivery address'), L('Район', 'Аудан', 'District'), L('План', 'Жоспар', 'Planned'), L('Факт', 'Нақты', 'Actual'),
+      L('Оплата', 'Төлем', 'Payment'), L('Получить, ₸', 'Алу керек, ₸', 'To collect, ₸'), L('Получено, ₸', 'Алынды, ₸', 'Collected, ₸'), STATUS()],
+    rows: [
+      ...r.list.map(({ o, n, eta }): Val[] => { const se = SM.settleOf(o.id), done = o.status === 'delivered'; return [n, ...line(o), eta, done ? se?.tm : '', done && se?.amount ? SM.tx(SM.D.pays[se.how]) : payNote(o), done ? 0 : toCollect(o), done ? se?.amount ?? 0 : 0, SM.status(o.status)] }),
+      ...r.failed.map(({ o, f }): Val[] => ['', ...line(o), '', f.tm, '', '', '', `${L('Не доставлен', 'Жеткізілмеді', 'Not delivered')}: ${dirLabel('failReasons', f.why)}`]),
+    ],
   }] }
 }
 

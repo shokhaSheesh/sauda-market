@@ -19,6 +19,8 @@ export const stageOf = (id: string): Stage =>
 
 /** One client belongs to one agent: whoever activated it, or whoever is signing it up. Null = on Sauda, agent unknown. */
 export function ownerOf(id: string): string | null {
+  const moved = SM.S.clients[id]?.agent // another agent, chosen in the admin panel
+  if (moved) return moved
   const a = (SM.D.activatedBy || {})[id]
   if (a) return a.agent
   return SM.shop(id).lead ? SM.D.agentMe : null
@@ -27,7 +29,7 @@ export const ownerName = (id: string): string | null => { const a = ownerOf(id);
 
 /** Only this agent's clients. Those needing work come first, the newest at the top. */
 export function myClients(): any[] {
-  return [...(SM.S.leadsNew || [])].reverse().concat(SM.D.shops).filter((s: any) => ownerOf(s.id) === SM.D.agentMe)
+  return SM.shops().filter((s: any) => ownerOf(s.id) === SM.D.agentMe)
     .sort((a: any, b: any) => RANK[stageOf(a.id)] - RANK[stageOf(b.id)])
 }
 
@@ -43,6 +45,8 @@ export function activatedAt(id: string, withYear = false): string | null {
   const a = (SM.D.activatedBy || {})[id]
   return a ? SM.date(a.date, withYear) : null
 }
+/** Who connected the client by QR; stays the same when the client moves to another agent. */
+export const connectedBy = (id: string): string | null => (SM.isLead(id) ? null : SM.nm(SM.agent(SM.D.activatedBy[id]?.agent ?? SM.D.agentMe).name))
 export const visitsOf = (id: string): Visit[] => visits().filter(r => r.shop === id)
 /** The client's nearest visit that isn't finished. */
 export const nextVisitOf = (id: string): Visit | undefined => visitsOf(id).find(r => vState(r) !== 'done')

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { dirLabel, dirOptions } from '../../../sm/directories'
 import { Dialog } from '../../../ui/Dialog'
@@ -9,12 +9,15 @@ import { unitN } from '../../shop/units'
 import { deliveredOn, etaOf } from '../../shop/Orders'
 import { orderArea, pointsOf, streetOf, toOf } from '../../shop/orderPoint'
 import { ownerName } from '../../agent/clientData'
-import { isMine, orderLines, stopOf } from '../../agent/courierData'
-import { canEdit, seesIncome } from '../access'
+import { orderLines, stopOf } from '../../agent/courierData'
+import { canEdit, canSee, seesIncome } from '../access'
+import { ITEM, itemOf } from '../returns/returnData'
 import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
 import { ExcelBtn } from '../ui/Excel'
 import { orderDoc } from '../exports'
 import { RadioList } from '../ui/RadioList'
+import { failOf } from '../delivery/deliveryData'
+import { FailDialog } from '../delivery/FailDialog'
 import { cancelOrder, canCancel, canChange, canMove, changePoint, goods, history, paidSum, payable, payText, refundIfCancelled, refundOf, STATUS_CLS, vanOf } from './orderData'
 
 /** /admin/orders/:id — items and history on the left; client, delivery and money on the right. */
@@ -24,13 +27,14 @@ export function OrderPage() {
   const nav = useNavigate(), back = useBack('/admin/orders')
   const [asking, setAsking] = useState(false)
   const [moving, setMoving] = useState(false)
+  const [failing, setFailing] = useState(false)
   const o = SM.order(id)
   if (!o) return <div className="px-8 pt-4"><PageHead onBack={back} title={L('Заказ не найден', 'Тапсырыс табылмады', 'Order not found')} /></div>
 
-  const s = SM.shop(o.shop), se = SM.S.settle[o.id], van = vanOf(o), to = toOf(o)
+  const s = SM.shop(o.shop), se = SM.settleOf(o.id), fail = failOf(o.id), van = vanOf(o), to = toOf(o)
   const delivered = o.status === 'delivered', cancelled = o.status === 'cancelled'
   const bonus = (o.bonus || 0) + (o.cb || 0), refund = refundOf(o), paid = paidSum(o)
-  const eta = o.status === 'shipping' && isMine(o) ? stopOf(o.id)?.eta : undefined
+  const eta = o.status === 'shipping' ? stopOf(o.id)?.eta : undefined
   const edit = canEdit('orders')
   const num = 'whitespace-nowrap py-3 text-right tabular-nums'
 
@@ -41,6 +45,7 @@ export function OrderPage() {
         sub={`${SM.date(o.date)}, ${o.time} · ${SM.tx(SM.D.sources[o.src])}`}
         actions={<>
           <ExcelBtn doc={() => orderDoc(o)} />
+          {o.status === 'shipping' && canEdit('deliveries') && <Btn onClick={() => setFailing(true)}>{L('Не доставлен', 'Жеткізілмеді', 'Not delivered')}</Btn>}
           {edit && <>
           {canCancel(o) && <Btn className="text-[#D92D20]" onClick={() => setAsking(true)}>{L('Отменить заказ', 'Тапсырысты жою', 'Cancel order')}</Btn>}
           {canChange(o) && <Btn look="primary" onClick={() => nav(`/admin/orders/${o.id}/edit`)}>{L('Изменить количество', 'Санын өзгерту', 'Change quantities')}</Btn>}
@@ -61,7 +66,7 @@ export function OrderPage() {
                         {SM.pname(p)}
                         <span className="block text-[13px] text-muted">{p.barcode}</span>
                         <span className="block text-[13px] text-muted">{SM.nm(SM.fac(p.factory)?.name ?? '')}{p.cell && ` · ${L('ячейка', 'ұяшық', 'cell')} ${SM.cellOf(p.id)}`}</span>
-                        {ret?.map(r => <span key={r.why} className="block text-[13px] text-[#A35A00]">{L('Возврат', 'Қайтару', 'Returned')} {unitN(p.unit, r.n)}{r.why && ` · ${dirLabel('returnReasons', r.why)}`}</span>)}
+                        {ret?.map(r => <span key={r.why} className="block text-[13px] text-[#A35A00]">{L('Возврат', 'Қайтару', 'Returned')} {unitN(p.unit, r.n)}{r.why && ` · ${dirLabel('returnReasons', r.why)}`}<ReturnState o={o.id} pid={i.pid} why={r.why} /></span>)}
                       </td>
                       <td className={`${num} pr-6`}>{unitN(p.unit, i.qty)}</td>
                       <td className={`${num} pr-6 text-muted`}>{!i.gift && SM.money(i.price)}</td>
@@ -84,8 +89,9 @@ export function OrderPage() {
         </div>
 
         <div className="flex flex-col gap-4">
+          {fail && (o.status === 'picking' || cancelled) && <Card><Info k={L('Не доставлен', 'Жеткізілмеді', 'Not delivered')}>{dirLabel('failReasons', fail.why)}</Info></Card>}
           {cancelled && SM.S.cancelWhy[o.id] && <Card><Info k={L('Причина отмены', 'Жою себебі', 'Cancelled because')}>{dirLabel('cancelReasons', SM.S.cancelWhy[o.id])}</Info></Card>}
-          <Card title={SM.nm(s.name)}>
+          <Card title={canSee('clients') ? <Link to={`/admin/clients/${s.id}`} className="hover:text-brand">{SM.nm(s.name)}</Link> : SM.nm(s.name)}>
             <Info k={L('Контакт', 'Байланыс', 'Contact')}>{SM.nm(s.owner)}</Info>
             <Info k={L('Телефон', 'Телефон', 'Phone')}><a href={`tel:${s.phone.replace(/[^+\d]/g, '')}`} className="text-brand hover:underline">{s.phone}</a></Info>
             <Info k={L('Агент', 'Агент', 'Agent')}>{ownerName(o.shop)}</Info>
@@ -126,10 +132,19 @@ export function OrderPage() {
           </Card>
         </div>
       </div>
+      {failing && <FailDialog o={o} onClose={() => setFailing(false)} />}
       {moving && <PointDialog o={o} onClose={() => setMoving(false)} />}
       {asking && <CancelDialog o={o} onClose={() => setAsking(false)} />}
     </div>
   )
+}
+
+/** «· Вернулся на склад»: links to the return for those who can open it. */
+function ReturnState({ o, pid, why }: { o: string; pid: string; why: string }) {
+  const x = itemOf(o, pid, why)
+  if (!x) return null
+  const t = ITEM[x.st].t()
+  return <> · {canSee('returns') ? <Link to={`/admin/returns/${x.row.key}`} className={`font-medium hover:underline ${ITEM[x.st].cls}`}>{t}</Link> : <span className={`font-medium ${ITEM[x.st].cls}`}>{t}</span>}</>
 }
 
 function CancelDialog({ o, onClose }: { o: any; onClose: () => void }) {
@@ -156,7 +171,7 @@ function PointDialog({ o, onClose }: { o: any; onClose: () => void }) {
     <Dialog title={L('Адрес доставки', 'Жеткізу мекенжайы', 'Delivery address')} onClose={onClose}
       footer={<><Btn onClick={onClose}>{L('Отмена', 'Болдырмау', 'Cancel')}</Btn><Btn look="primary" disabled={id === cur || !canMove(o)} onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn></>}>
       <RadioList label={L('Точка доставки', 'Жеткізу нүктесі', 'Delivery point')} value={id} onPick={setId}
-        items={pointsOf(o.shop).map(p => ({ id: p.id, title: SM.nm(SM.tx(p)), sub: p.pending ? L('На проверке у агента', 'Агентте тексерілуде', 'Agent is checking') : streetOf(p), disabled: p.pending }))} />
+        items={pointsOf(o.shop).map(p => ({ id: p.id, title: SM.nm(SM.tx(p)), sub: p.pending ? L('На проверке', 'Тексерілуде', 'Being checked') : streetOf(p), disabled: p.pending }))} />
     </Dialog>
   )
 }

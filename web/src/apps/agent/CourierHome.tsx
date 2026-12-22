@@ -3,8 +3,9 @@ import { streetOf, toOf } from '../shop/orderPoint'
 import { Icon } from '../../ui/Icon'
 import { toast } from '../../ui/Toast'
 import { StaffHeader } from './StaffHeader'
-import { vanText } from './role'
-import { cashShift, cellOf, collects, courierStats, kmText, payNote, returnsState, stops, toCollect, type Stop } from './courierData'
+import { Button } from '../../ui/Button'
+import { vanText, vehicle } from './role'
+import { cashShift, cellOf, collects, courierStats, kmText, mustReturn, payNote, returnsState, stops, toCollect, vanBack, type Stop } from './courierData'
 
 /** /agent/courier: today's numbers, the next delivery, then the route: stops in driving order with arrival times. */
 export function CourierHome({ onOpen, onAccept, onCash, onVan, onProfile, onBell }: { onCash: () => void; onVan: () => void; onOpen: (id: string) => void; onAccept: (id: string) => void; onProfile: () => void; onBell: () => void }) {
@@ -21,13 +22,23 @@ export function CourierHome({ onOpen, onAccept, onCash, onVan, onProfile, onBell
     <div className="min-h-full bg-canvas pb-6">
       <StaffHeader role="courier" sub={vanText()} kpis={kpis} onProfile={onProfile} onBell={onBell} />
 
-      {k.next ? <NextDelivery s={k.next} onOpen={() => onOpen(k.next!.o.id)} onAccept={() => onAccept(k.next!.o.id)} /> : list.length ? <AllDone onCash={onCash} onVan={onVan} /> : (
+      {k.next ? <NextDelivery s={k.next} onOpen={() => onOpen(k.next!.o.id)} onAccept={() => onAccept(k.next!.o.id)} /> : mustReturn() ? <ComeBack /> : list.length ? <AllDone onCash={onCash} onVan={onVan} /> : (
         <Notice icon="truck" title={L('Машина ещё не загружена', 'Көлік әлі тиелмеген', 'The van isn’t loaded yet')} text={L('Заказы распределяет склад', 'Тапсырыстарды қойма бөледі', 'The warehouse assigns the orders')} />
       )}
 
       {open.length > 0 && <List title={L('Маршрут', 'Маршрут', 'Route')} list={open} nextId={k.next?.o.id} onOpen={onOpen} />}
       {done.length > 0 && <List title={L('Доставлено', 'Жеткізілді', 'Delivered')} list={done} onOpen={onOpen} />}
     </div>
+  )
+}
+
+/** Everything is delivered: the courier says when the van is back, and the warehouse can load it again. */
+function ComeBack() {
+  return (
+    <>
+      <Notice icon="truck" title={L('Все заказы доставлены', 'Барлық тапсырыс жеткізілді', 'All orders delivered')} text={L('Возвращайтесь на склад', 'Қоймаға қайтыңыз', 'Drive back to the warehouse')} />
+      <div className="px-4 pt-3"><Button onClick={() => { vanBack(vehicle().id); toast(L('Отмечено: вы на складе', 'Белгіленді: сіз қоймадасыз', 'Marked: you are at the warehouse')) }}>{L('Вернулся на склад', 'Қоймаға оралдым', 'Back at the warehouse')}</Button></div>
+    </>
   )
 }
 
@@ -101,7 +112,7 @@ function List({ title, list, nextId, onOpen }: { title: string; list: Stop[]; ne
       <div className="mx-4 overflow-hidden rounded-2xl bg-white">
         {list.map((s, i) => {
           const o = s.o, sh = SM.shop(o.shop), done = o.status === 'delivered'
-          const { amount: got, tm } = SM.S.settle[o.id] || {}
+          const { amount: got, tm } = SM.settleOf(o.id) || {}
           return (
             <button key={o.id} type="button" onClick={() => onOpen(o.id)} className={`flex w-full items-center gap-3 pl-4 text-left ${o.id === nextId ? 'bg-brand/[.04]' : 'hover:bg-canvas/60'}`}>
               <StopNo n={s.n} done={done} />

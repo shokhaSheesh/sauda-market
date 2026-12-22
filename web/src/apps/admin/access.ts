@@ -15,12 +15,13 @@ export const roleName = (r: AdminRole): string => ({
 
 /** edit = works in it, view = only looks. A role that isn't listed doesn't see the page. */
 type Access = Partial<Record<AdminRole, 'edit' | 'view'>>
-export type PageId = 'orders' | 'supply' | 'receiving' | 'stock' | 'moves' | 'picking' | 'loading' | 'vehicles'
+export type PageId = 'orders' | 'clients' | 'supply' | 'receiving' | 'stock' | 'moves' | 'picking' | 'returns' | 'loading' | 'deliveries' | 'couriers' | 'vehicles' | 'cash'
 type Page = { id: PageId; icon: string; label: () => string; access: Access }
 
 export const GROUPS: { label: () => string; pages: Page[] }[] = [
   { label: () => L('Продажи', 'Сатылым', 'Sales'), pages: [
     { id: 'orders', icon: 'receipt', label: () => L('Заказы', 'Тапсырыстар', 'Orders'), access: { admin: 'edit', agents: 'view', logist: 'view', store: 'view', cashier: 'view' } },
+    { id: 'clients', icon: 'store', label: () => L('Клиенты', 'Клиенттер', 'Clients'), access: { admin: 'edit', agents: 'edit', logist: 'view', cashier: 'view' } },
   ] },
   { label: () => L('Склад', 'Қойма', 'Warehouse'), pages: [
     { id: 'supply', icon: 'building', label: () => L('Заказы на завод', 'Зауыт тапсырысы', 'Factory orders'), access: { admin: 'edit', store: 'edit', logist: 'view' } },
@@ -28,10 +29,16 @@ export const GROUPS: { label: () => string; pages: Page[] }[] = [
     { id: 'stock', icon: 'box', label: () => L('Остатки', 'Қалдықтар', 'Stock'), access: { admin: 'edit', store: 'edit', logist: 'view' } },
     { id: 'moves', icon: 'repeat', label: () => L('Движение', 'Қозғалыс', 'Movements'), access: { admin: 'edit', store: 'edit', logist: 'view' } },
     { id: 'picking', icon: 'check-c', label: () => L('Сборка', 'Жинау', 'Picking'), access: { admin: 'edit', store: 'edit', logist: 'view' } },
+    { id: 'returns', icon: 'refresh', label: () => L('Возвраты', 'Қайтарулар', 'Returns'), access: { admin: 'edit', store: 'edit', logist: 'view' } },
   ] },
   { label: () => L('Доставка', 'Жеткізу', 'Delivery'), pages: [
     { id: 'loading', icon: 'cells', label: () => L('Загрузка', 'Тиеу', 'Loading'), access: { admin: 'edit', logist: 'edit', store: 'edit' } },
+    { id: 'deliveries', icon: 'route', label: () => L('Доставки', 'Жеткізу', 'Deliveries'), access: { admin: 'edit', logist: 'edit' } },
+    { id: 'couriers', icon: 'users', label: () => L('Доставщики', 'Курьерлер', 'Couriers'), access: { admin: 'edit', logist: 'edit' } },
     { id: 'vehicles', icon: 'truck', label: () => L('Машины', 'Көліктер', 'Vans'), access: { admin: 'edit', logist: 'edit' } },
+  ] },
+  { label: () => L('Финансы', 'Қаржы', 'Finance'), pages: [
+    { id: 'cash', icon: 'cash', label: () => L('Касса доставщиков', 'Курьерлер кассасы', 'Couriers’ cash'), access: { admin: 'edit', cashier: 'edit' } },
   ] },
 ]
 

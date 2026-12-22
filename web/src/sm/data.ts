@@ -564,10 +564,10 @@ SM.D.distsExtra = [
   D.products.find(p => p.id === 'p14').offers[0].stock = 12;
   /* машины и доставщики */
   D.couriers = [
-    { id: 'c1', name: 'Бауыржан Сейтказы', phone: '+7 701 552 14 08', veh: 'v1' },
-    { id: 'c2', name: 'Арман Жумабеков', phone: '+7 705 318 77 21', veh: 'v2' },
-    { id: 'c3', name: 'Данияр Оспанов', phone: '+7 747 640 12 95', veh: 'v3' },
-    { id: 'c4', name: 'Ерболат Кенжебеков', phone: '+7 776 204 63 50', veh: 'v4' }];
+    { id: 'c1', name: 'Бауыржан Сейтказы', phone: '+7 701 552 14 08', since: '2026-05-18' },
+    { id: 'c2', name: 'Арман Жумабеков', phone: '+7 705 318 77 21', since: '2026-06-01' },
+    { id: 'c3', name: 'Данияр Оспанов', phone: '+7 747 640 12 95', since: '2026-08-10' },
+    { id: 'c4', name: 'Ерболат Кенжебеков', phone: '+7 776 204 63 50', since: '2026-09-07' }];
   D.courierMe = 'c2';
   /* агенты — пилот в Алматы */
   const AZ = { a4: 'Жетысуский р-н', a5: 'Наурызбайский р-н', a6: 'Турксибский р-н' }; D.agents.forEach(a => { if (AZ[a.id]) a.zone = AZ[a.id]; });
@@ -609,6 +609,9 @@ SM.D.distsExtra = [
   Object.assign(D.activatedBy, {
     s3: { agent: 'a2', date: '2026-05-28' }, s4: { agent: 'a2', date: '2026-06-09' }, s6: { agent: 'a2', date: '2026-06-20' }, s8: { agent: 'a5', date: '2026-09-22' },
     s10: { agent: 'a4', date: '2026-09-09' }, s11: { agent: 'a2', date: '2026-10-01' }, s12: { agent: 'a4', date: '2026-10-18' }, s13: { agent: 'a4', date: '2026-11-04' }, s14: { agent: 'a2', date: '2026-11-20' } });
+  /* одна дата подключения во всех приложениях */
+  D.activatedBy.s9.date = '2026-10-28';
+  D.shops.forEach(x => { if (D.activatedBy[x.id]) x.since = D.activatedBy[x.id].date; });
   /* точки доставки: у остальных магазинов одна точка — их адрес */
   D.me.points[0].area = 'auezov'; D.me.points[1].area = 'auezov';
   const pt = (id, n, addr, area) => ({ id, ru: n, kk: n, en: n, addr, area });
@@ -644,4 +647,17 @@ SM.D.distsExtra = [
   const KG = { p01: 6.3, p02: 9.4, p03: 6.3, p04: 12.5, p05: 12.4, p06: 6.3, p07: 9.3, p08: 12.8, p09: 12.6, p10: 9.4, p11: 3.5, p12: 2.4, p13: 2.3, p14: 6.4, p15: 5.6, p16: 2.5, p17: 2.6, p18: 6.6, p19: 2.8, p20: 2.9,
     p21: 6.8, p22: 20.3, p23: 25.2, p24: 19, p25: 20.2, p26: 10.6, p27: 6.4, p28: 12.7, p29: 12.6, p30: 10.4 };
   D.products.forEach(p => { p.kg = KG[p.id]; });
+  /* рейсы машин сегодня: выезд и возвращение на склад */
+  D.trips0 = { v1: { out: '08:10', back: '10:20' }, v2: { out: '09:45' }, v3: { out: '08:30' }, v4: { out: '08:20', back: '09:50' } };
+  Object.values(D.load0).forEach(l => { l.courier = D.vehicles.find(v => v.id === l.veh).courier; l.out = D.trips0[l.veh].out; });
+  /* расчёты по заказам, которые уже доставлены сегодня; один — с возвратом */
+  D.settle0 = {}; let backLine;
+  [['SM-24834', '08:55'], ['SM-24833', '09:40'], ['SM-24835', '09:25'], ['SM-24840', '09:10']].forEach(([id, tm]) => {
+    const o = D.orders.find(x => x.id === id), i = id === 'SM-24833' && o.items.find(x => x.pid === 'p16'), n = i ? 2 : 0, rs = i ? n * i.price : 0;
+    if (i) backLine = { o: id, pid: i.pid, n, why: 'expiry' };
+    D.settle0[id] = { how: o.pay, amount: ['now', 'card', 'qr'].includes(o.pay) ? o.total - rs : 0, ret: i ? { p16: n } : {}, back: i ? { p16: [{ n, why: 'expiry' }] } : {}, retSum: rs, tm, sign: true, by: D.load0[id].courier };
+  });
+  /* первый доставщик уже сдал возврат кладовщику и деньги кассиру: оба ждут проверки */
+  D.retIn0 = { 'RT-1216-1': { by: 'c1', veh: 'v1', date: '2026-12-16', tm: '10:25', lines: [backLine] } };
+  D.cashIn0 = { 'CS-1216-1': { by: 'c1', date: '2026-12-16', tm: '10:30', sum: D.settle0['SM-24833'].amount } };
 })();

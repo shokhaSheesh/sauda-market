@@ -4,7 +4,7 @@ import { Icon } from '../../ui/Icon'
 import { Sheet } from '../../ui/Sheet'
 import { Button } from '../../ui/Button'
 import { ScreenHeader } from '../shop/ScreenHeader'
-import { MANAGER, SUPPORT, initials, me, role, vehicle } from './role'
+import { MANAGER, SUPPORT, initials, me, role, courier, vehicle } from './role'
 
 const LANGS = [['ru', 'Русский'], ['kk', 'Қазақша'], ['en', 'English']] as const
 const tel = (phone: string) => 'tel:' + phone.replace(/[^+\d]/g, '')
@@ -106,6 +106,7 @@ export function ProfileDetails({ onBack }: { onBack: () => void }) {
     ] : [
       [L('Машина', 'Көлік', 'Van'), vehicle().model],
       [L('Госномер', 'Мемлекеттік нөмір', 'Plate'), vehicle().plate],
+      [L('Работает с', 'Жұмыс бастады', 'Since'), SM.date(courier().since, true)],
     ]) as [string, string][],
   ]
   return (

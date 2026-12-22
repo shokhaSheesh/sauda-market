@@ -23,7 +23,7 @@ export function Delivery({ id, onBack, onItems, onAccept, onClose }: { id: strin
   const sh = SM.shop(o.shop), to = toOf(o)
   const notes = [to.note, o.note].filter(Boolean)
   const done = o.status === 'delivered'
-  const se = SM.S.settle[id]
+  const se = SM.settleOf(id)
   const lines = orderLines(o)
   const stop = stopOf(id)
   const rows: [string, string][] = done && se ? [

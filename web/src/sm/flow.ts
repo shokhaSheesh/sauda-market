@@ -105,7 +105,7 @@ SM.payState = o => {
     return { k: 'factor', c: 'green', t: L('Оплачено банком-партнёром · факторинг до', 'Серіктес банк төледі · факторинг мерзімі', 'Paid by the partner bank · factoring due') + ' ' + SM.date(SM.fDue(o)) };
   }
   if (o.pay === 'kaspi') return { k: 'paid', c: 'green', t: L('Оплачено удалённо через Kaspi', 'Kaspi арқылы қашықтан төленді', 'Paid remotely via Kaspi') };
-  if (SM.ONDELIV.includes(o.pay)) { const st = SM.S.settle[o.id]; return o.status === 'delivered' ? { k: 'paid', c: 'green', t: L('Оплачено курьеру', 'Курьерге төленді', 'Paid to the courier') + ' · ' + SM.tx(SM.D.pays[(st && st.how) || o.pay]) + (st && st.tm ? ' · ' + st.tm : '') } : { k: 'later', c: 'gray', t: L('Оплата при получении', 'Алғанда төлеу', 'Pay on delivery') + ' · ' + SM.tx(SM.D.pays[o.pay]) }; }
+  if (SM.ONDELIV.includes(o.pay)) { const st = SM.settleOf(o.id); return o.status === 'delivered' ? { k: 'paid', c: 'green', t: L('Оплачено курьеру', 'Курьерге төленді', 'Paid to the courier') + ' · ' + SM.tx(SM.D.pays[(st && st.how) || o.pay]) + (st && st.tm ? ' · ' + st.tm : '') } : { k: 'later', c: 'gray', t: L('Оплата при получении', 'Алғанда төлеу', 'Pay on delivery') + ' · ' + SM.tx(SM.D.pays[o.pay]) }; }
   if (o.pay === 'transfer') return { k: 'reserve', c: 'brand', t: L('Перевод по счёту · счёт придёт после доставки, оплата в течение 3 дней', 'Шот бойынша аударым · шот жеткізуден кейін келеді, 3 күн ішінде төлеу', 'Bank transfer · invoice after delivery, pay within 3 days') };
   return { k: 'reserve', c: 'brand', t: L('Отсрочка', 'Кейінге қалдыру', 'Deferred') + ' ' + SM.DEFER[o.pay] + ' ' + L('дн. с даты доставки · лимит зарезервирован', 'күн жеткізуден бастап · лимит брондалды', 'days from delivery · limit reserved') };
 };
@@ -314,9 +314,14 @@ SM.unreserve = o => { if (!o) return; SM.S.resv.filter(r => r.order === o.id).fo
 /* машины: демо-данные и то, что изменила админка */
 SM.vehicles = () => SM.D.vehicles.map(v => SM.S.vans[v.id] || v).concat(Object.values(SM.S.vans).filter(v => !SM.D.vehicles.some(x => x.id === v.id)));
 /* заказ в машине: {veh, cell}; загрузка и отправка — apps/admin/delivery/loadData.ts */
-SM.loadOf = id => SM.S.load[id] || SM.D.load0[id] || null;
+SM.loadOf = id => (id in SM.S.load ? SM.S.load[id] : SM.D.load0[id]) || null;
+SM.tripOf = v => SM.S.trips[v] || SM.D.trips0[v] || null;
 SM.vehOrders = v => SM.orders().filter(o => { const l = SM.loadOf(o.id); return l && l.veh === v && o.status !== 'cancelled'; });
-SM.courierOf = o => { const l = SM.loadOf(o.id), v = l && SM.vehicles().find(x => x.id === l.veh); return (v && SM.D.couriers.find(c => c.id === v.courier)) || { id: '', name: '', phone: '' }; };
+/* доставщики; вошедший в приложение */
+SM.couriers = () => SM.D.couriers.map(c => SM.S.couriers[c.id] || c).concat(Object.values(SM.S.couriers).filter(c => !SM.D.couriers.some(x => x.id === c.id)));
+SM.courierMe = () => { const on = SM.couriers().filter(c => !c.off); return (on.find(c => c.id === SM.S.crMe) || on.find(c => c.id === SM.D.courierMe) || on[0] || SM.D.couriers[1]).id; };
+/* кто везёт заказ: при отправке машины доставщик записывается в заказ, до этого — водитель машины */
+SM.courierOf = o => { const l = SM.loadOf(o.id), v = l && SM.vehicles().find(x => x.id === l.veh), id = l && (l.courier || (v && v.courier)); return SM.couriers().find(c => c.id === id) || { id: '', name: '', phone: '' }; };
 /* вес заказа: упаковки × вес упаковки */
 SM.kgOf = pid => SM.prod(pid).kg || 0;
 SM.kgOfOrder = o => o.items.reduce((t, i) => t + i.qty * SM.kgOf(i.pid), 0);
@@ -326,16 +331,16 @@ SM.deliver = (id, d) => {
   const o = SM.order(id); if (!o || o.status === 'delivered') return;
   const ret = d.ret || {}; const rs = SM.retSum(o, ret); const ex = SM.S.orders.find(x => x.id === id);
   const due = Math.max(0, SM.toPay(o) - rs);
-  SM.S.settle[id] = { how: d.how || o.pay, amount: SM.ONDELIV.includes(d.how || o.pay) ? due : 0, ret, retSum: rs, tm: now(), sign: !!d.sign, by: SM.D.courierMe };
+  SM.S.settle[id] = { how: d.how || o.pay, amount: SM.ONDELIV.includes(d.how || o.pay) ? due : 0, ret, retSum: rs, tm: now(), sign: !!d.sign, by: SM.courierMe() };
   if (rs && ex) { ex.items.forEach(i => { if (ret[i.pid] && !i.gift) i.qty = Math.max(0, i.qty - ret[i.pid]); }); ex.items = ex.items.filter(i => i.qty > 0); ex.total = ex.items.reduce((t, i) => t + i.qty * i.price, 0); }
   if (ex && d.how && d.how !== ex.pay && SM.ONDELIV.includes(d.how) && SM.ONDELIV.includes(ex.pay)) ex.pay = d.how;
   mark('deliver');
-  const c = SM.D.couriers.find(x => x.id === SM.D.courierMe);
+  const c = SM.couriers().find(x => x.id === SM.courierMe());
   SM.log(c.name, TL(() => L('доставил', 'жеткізді', 'delivered') + ` ${id} · ${SM.nm(SM.shop(o.shop).name)} · ${L('подпись на планшете', 'планшеттегі қолтаңба', 'signed on tablet')}` + (rs ? ' · ' + L('возврат', 'қайтару', 'return') + ' ' + SM.money(rs) : '') + (SM.S.settle[id].amount ? ' · ' + L('получено', 'алынды', 'collected') + ' ' + SM.money(SM.S.settle[id].amount) + ' · ' + SM.tx(SM.D.pays[SM.S.settle[id].how]) : '')), 'check-c');
   SM.setStatus(id, 'delivered', 'courier');
 };
 /* касса курьера за смену */
-SM.cashOf = cid => Object.keys(SM.S.settle).filter(k => SM.S.settle[k].by === cid).reduce((m, k) => { const x = SM.S.settle[k]; m[x.how] = (m[x.how] || 0) + x.amount; return m; }, {});
+SM.cashOf = cid => Object.values(SM.settles()).filter(x => x.by === cid).reduce((m, x) => { m[x.how] = (m[x.how] || 0) + x.amount; return m; }, {});
 
 /* ================= КЕШБЭК ОТ ЗАВОДОВ (доход Sauda) ================= */
 /* кешбэк завода Sauda по каждой строке заказа — по договору с заводом (f.cb, %) */

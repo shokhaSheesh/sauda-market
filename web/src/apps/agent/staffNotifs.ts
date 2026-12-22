@@ -4,7 +4,7 @@ import type { Notif } from '../shop/Notifications'
 import { BONUS, bonusOf, dayVisits, pastMonths, visits } from './agentData'
 import { ownerOf } from './clientData'
 import { cashShift, returnsState, myOrders } from './courierData'
-import { role, vehicle } from './role'
+import { role } from './role'
 
 type Item = Omit<Notif, 'u'> & { read?: boolean }
 const readIds = (): string[] => SM.S.agRead || []
@@ -36,16 +36,17 @@ function agentItems(): Item[] {
 
 /** Courier: orders the warehouse puts in the van. */
 function courierItems(): Item[] {
-  const van = vehicle().id
-  const live: Item[] = Object.entries(SM.S.load as Record<string, { veh: string; cell: number; tm: string }>)
-    .filter(([id, l]) => l.veh === van && ['shipping', 'delivered'].includes(SM.order(id)?.status))
+  const me = SM.courierMe()
+  const live: Item[] = Object.entries(SM.S.load as Record<string, { cell: number; tm: string } | null>)
+    .flatMap(([id, l]) => (l && SM.order(id) ? [[id, l] as const] : []))
+    .filter(([id]) => ['shipping', 'delivered'].includes(SM.order(id).status) && SM.courierOf(SM.order(id)).id === me)
     .map(([id, l]) => ({ id: 'load-' + id, day: 0, tm: SM.hist(id).shipping ?? l.tm, to: `courier/${id}`, t: L('Новый заказ в машине', 'Көлікте жаңа тапсырыс', 'New order in the van'), d: `${id} · ${L('ячейка', 'ұяшық', 'cell')} ${l.cell}` }))
-  for (const h of cashShift().accepted) live.push({ id: 'cash-' + h.tm + h.sum, day: 0, tm: h.ok!, to: 'courier/cash', t: L('Кассир принял деньги', 'Кассир ақшаны қабылдады', 'The cashier accepted the cash'), d: SM.money(h.sum) })
-  for (const g of returnsState().done) live.push({ id: 'back-' + g.keys[0], day: 0, tm: g.ok!, to: 'courier/van', t: L('Склад принял возврат', 'Қойма қайтаруды қабылдады', 'The warehouse accepted the returns'), d: L(`Позиций: ${g.keys.length}`, `Позиция: ${g.keys.length}`, `Items: ${g.keys.length}`) })
+  for (const h of cashShift().accepted) live.push({ id: 'cash-' + h.id, day: 0, tm: h.ok!, to: 'courier/cash', t: L('Кассир принял деньги', 'Кассир ақшаны қабылдады', 'The cashier accepted the cash'), d: SM.money(h.fact ?? h.sum) + ((h.fact ?? h.sum) < h.sum ? ` · ${L('не хватило', 'жетпеді', 'short by')} ${SM.money(h.sum - h.fact!)}` : '') })
+  for (const g of returnsState().done) live.push({ id: 'back-' + g.id, day: 0, tm: g.ok!, to: 'courier/van', t: L('Склад принял возврат', 'Қойма қайтаруды қабылдады', 'The warehouse accepted the returns'), d: L(`Позиций: ${g.lines.length}`, `Позиция: ${g.lines.length}`, `Items: ${g.lines.length}`) })
   live.sort((a, b) => b.tm.localeCompare(a.tm))
-  const n = myOrders().filter(o => !SM.S.load[o.id]).length
+  const morning = myOrders().filter(o => !SM.S.load[o.id]), n = morning.length
   return [...live, ...(n ? [
-    { id: 'c1', day: 0, tm: '08:10', to: 'courier', t: L('Машина загружена', 'Көлік тиелді', 'The van is loaded'), d: L(`Заказов: ${n}`, `Тапсырыс: ${n}`, `Orders: ${n}`) },
+    { id: 'c1', day: 0, tm: SM.D.trips0[SM.D.load0[morning[0].id].veh].out, to: 'courier', t: L('Машина загружена', 'Көлік тиелді', 'The van is loaded'), d: L(`Заказов: ${n}`, `Тапсырыс: ${n}`, `Orders: ${n}`) },
   ] : [])]
 }
 

@@ -54,6 +54,7 @@ export function ClientCard({ id, onBack, onVisit, onOrders }: { id: string; onBa
               <b className="block text-[17px] font-semibold leading-snug">{SM.nm(s.name)}</b>
               <span className="block text-[13px] leading-snug text-muted">{SM.nm(s.district)}</span>
               <span className={`mt-0.5 block text-[13px] ${STAGE[st].cls}`}>{STAGE[st].label()}</span>
+              {s.blocked && <span className="mt-0.5 block text-[13px] text-[#D92D20]">{L('Заказы приостановлены', 'Тапсырыстар тоқтатылған', 'Orders are paused')}</span>}
             </div>
           </div>
           <div className="mt-3"><ContactButtons phone={s.phone} /></div>

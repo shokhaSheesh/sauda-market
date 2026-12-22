@@ -63,7 +63,16 @@ SM.fac = id => by(SM.D.factories || [], id);
 /* заводы, которые отгружают заказ (покупатель их не видит) */
 SM.facsOf = o => [...new Set((o.items || []).map(i => (SM.prod(i.pid) || {}).factory).filter(Boolean))];
 SM.brand = id => by(SM.D.brands, id);
-SM.shop = id => by(SM.D.shops, id) || (SM.S && (SM.S.leadsNew || []).find(x => x.id === id));
+/* магазин с изменениями из админки (S.clients) и из «Моих данных» владельца (S.myName, S.myPhone) */
+SM.shop = id => {
+  const s = by(SM.D.shops, id) || (SM.S && (SM.S.leadsNew || []).find(x => x.id === id));
+  if (!s || !SM.S) return s;
+  const r = { ...s, ...SM.S.clients[id] };
+  if (id === SM.D.me.shop) { if (SM.S.myName) r.owner = SM.S.myName; if (SM.S.myPhone) r.phone = SM.S.myPhone; }
+  if (!r.since && SM.S.onb[id]) r.since = SM.TODAY;
+  return r;
+};
+SM.shops = () => (SM.S.leadsNew || []).slice().reverse().concat(SM.D.shops).map(s => SM.shop(s.id));
 SM.cat = id => by(SM.D.cats, id);
 SM.promo = id => by(SM.D.promos, id);
 SM.unit = (u, n) => SM.tx(SM.D.units[u]);
@@ -125,8 +134,12 @@ const defaults = () => ({
   vans: {},                 // машины, изменённые или добавленные в админке: {vanId: машина} — apps/admin/delivery/loadData.ts
   load: {},                 // заказы в машинах: {orderId: {veh, cell, tm}}
   settle: {},               // взаиморасчёт курьера: {orderId: {how, amount, ret, tm}}
-  backs: [],                // возвраты, сданные кладовщику: {tm, keys, ok}
-  handins: [],              // сдача наличных кассиру: {tm, sum, ok}
+  retIn: {},                // возвраты, сданные кладовщику: {id: {by, veh, date, tm, lines, got, where, ok, who}} — apps/agent/courierData.ts
+  cashIn: {},               // наличные, сданные кассиру: {id: {by, date, tm, sum, ok, fact, note, who}}
+  trips: {},                // последний рейс машины: {vanId: {out, back}}
+  fails: {},                // не доставлено: {orderId: {tm, why, next, by, courier, veh, out, items}} — apps/admin/delivery/deliveryData.ts
+  clients: {},              // клиенты, изменённые в админке: {shopId: {name, …, limit, agent, blocked}} — apps/admin/clients/clientsData.ts
+  couriers: {},             // доставщики, изменённые или добавленные в админке: {id: доставщик}
   role: 'owner',            // роль в админке: owner | store
   onb: {},                  // подключённые агентом магазины: {shopId: 'hh:mm'}
   seq: 24900, nseq: 0
@@ -138,11 +151,14 @@ SM.reset = () => { localStorage.removeItem(KEY); SM.S = defaults(); SM.emit('sta
 
 /* Все заказы = сгенерированные + созданные в демо, со статусами-переопределениями */
 SM.orders = () => SM.S.orders.concat(SM.D.orders.map(edited).map(afterReturn)).map(o => (SM.S.status[o.id] ? Object.assign({}, o, { status: SM.S.status[o.id] }) : o));
+/* расчёты доставщиков с клиентами: демо-данные и сделанные в приложении */
+SM.settles = () => Object.assign({}, SM.D.settle0, SM.S.settle);
+SM.settleOf = id => SM.S.settle[id] || SM.D.settle0[id];
 /* сгенерированный заказ, в котором админ изменил количество */
 const edited = o => (SM.S.edits[o.id] ? Object.assign({}, o, SM.S.edits[o.id]) : o);
 /* сгенерированный заказ с возвратом при доставке: состав и сумма — по принятому (созданные в демо меняет сам SM.deliver) */
 const afterReturn = o => {
-  const se = SM.S.settle && SM.S.settle[o.id]; if (!se || !se.retSum) return o;
+  const se = SM.settleOf(o.id); if (!se || !se.retSum) return o;
   const items = o.items.map(i => (i.gift || !se.ret[i.pid] ? i : Object.assign({}, i, { qty: i.qty - se.ret[i.pid] }))).filter(i => i.qty > 0);
   return Object.assign({}, o, { items, total: o.total - se.retSum });
 };

@@ -9,7 +9,7 @@ import { Btn, Card, PageHead, useBack } from '../ui/Page'
 import { savedToast } from '../ui/QtyInput'
 import { RadioList } from '../ui/RadioList'
 import { TextField } from '../ui/TextField'
-import { canDelete, cellNo, deleteVan, kgIn, kgText, loaded, onRoad, plateTaken, saveVan, VAN, vanById, vanOfCourier, vanState } from './loadData'
+import { away, canDelete, cellNo, deleteVan, kgIn, kgText, loaded, onRoad, plateTaken, saveVan, VAN, vanById, vanOfCourier, vanState } from './loadData'
 
 /** /admin/vehicles/new and /admin/vehicles/:id — add or edit a van. */
 export function VehiclePage() {
@@ -27,7 +27,7 @@ function Form({ id }: { id?: string }) {
   const [asking, setAsking] = useState(false)
   if (id && !v) return null
   const put = (p: Partial<typeof f>) => setF(o => ({ ...o, ...p }))
-  const st = v && vanState(v), out = st === 'out', busy = out || st === 'load'
+  const st = v && vanState(v), out = !!v && away(v), busy = out || st === 'load'
   const minCells = v ? Math.max(0, ...[...loaded(v), ...onRoad(v)].map(cellNo)) : 0, minKg = v ? kgIn(v) : 0
   const need = L('Заполните поле', 'Өрісті толтырыңыз', 'Fill this in')
   const err = {
@@ -79,9 +79,9 @@ function Form({ id }: { id?: string }) {
         <div className="flex flex-col gap-4">
           <Card title={L('Доставщик', 'Курьер', 'Courier')}>
             <RadioList label={L('Доставщик', 'Курьер', 'Courier')} value={f.courier || 'none'} onPick={x => put({ courier: x === 'none' ? '' : x })} items={[
-              ...SM.D.couriers.map((c: any) => {
-                const other = vanOfCourier(c.id), taken = !!other && other.id !== id, away = taken && ['out', 'load'].includes(vanState(other))
-                return { id: c.id, title: SM.nm(c.name), disabled: (out && c.id !== v?.courier) || away, sub: taken ? `${L('Сейчас на', 'Қазір', 'Now drives')} ${other.plate}` : c.phone }
+              ...SM.couriers().filter((c: any) => !c.off).map((c: any) => {
+                const other = vanOfCourier(c.id), taken = !!other && other.id !== id, locked = taken && ['out', 'back', 'load'].includes(vanState(other))
+                return { id: c.id, title: SM.nm(c.name), disabled: (out && c.id !== v?.courier) || locked, sub: taken ? `${L('Сейчас на', 'Қазір', 'Now drives')} ${other.plate}` : c.phone }
               }),
               { id: 'none', title: L('Без доставщика', 'Курьерсіз', 'No courier'), disabled: busy },
             ]} />
@@ -90,7 +90,7 @@ function Form({ id }: { id?: string }) {
             <RadioList label={L('Состояние', 'Жағдайы', 'Condition')} value={f.repair ? 'repair' : 'ok'} onPick={x => put({ repair: x === 'repair' })} items={[
               { id: 'ok', title: L('Работает', 'Жұмыс істейді', 'In use') }, { id: 'repair', title: L('В ремонте', 'Жөндеуде', 'In repair'), disabled: busy }]} />
           </Card>
-          {busy && <p className="px-1 text-[13px] text-muted">{out ? L('Машина в пути: доставщика и состояние можно изменить, когда все заказы доставлены.', 'Көлік жолда: курьер мен жағдайын барлық тапсырыс жеткізілгенде өзгертуге болады.', 'The van is on the way: the courier and condition can be changed once everything is delivered.')
+          {busy && <p className="px-1 text-[13px] text-muted">{out ? L('Машина в пути: доставщика и состояние можно изменить, когда она вернётся на склад.', 'Көлік жолда: курьер мен жағдайын қоймаға оралғанда өзгертуге болады.', 'The van is on the way: the courier and condition can be changed once it is back.')
             : L('В машине есть заказы, поэтому ей нужен доставщик.', 'Көлікте тапсырыстар бар, сондықтан курьер керек.', 'There are orders in the van, so it needs a courier.')}</p>}
         </div>
       </div>

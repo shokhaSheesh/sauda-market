@@ -9,6 +9,8 @@ export type VState = 'plan' | 'work' | 'done'
 
 /** Every visit, past and planned, by date and time. A visit without a date is today's; moved ones use their new slot. */
 export const visits = (): Visit[] => SM.routeAll()
+  // a client moved to another agent takes its planned visits away
+  .filter((r: any) => SM.vState(r) === 'done' || (SM.S.clients[r.shop]?.agent ?? SM.D.agentMe) === SM.D.agentMe)
   .map((r: any) => ({ ...r, date: r.date ?? SM.TODAY, ...(SM.S.visitMoves || {})[r.id] }))
   .sort((a: Visit, b: Visit) => (a.date + a.time).localeCompare(b.date + b.time))
 export const dayVisits = (date: string): Visit[] => visits().filter(r => r.date === date)

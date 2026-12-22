@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useSM, L } from '../../sm/useSM'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
@@ -6,20 +6,14 @@ import { Sheet } from '../../ui/Sheet'
 import { ScreenHeader } from '../shop/ScreenHeader'
 import { TAB_H } from '../shop/order'
 import { DayList } from './CashHistory'
-import { acceptCash, cashShift, handInCash, pastDays } from './courierData'
+import { cashShift, handInCash, pastDays } from './courierData'
 
 /** /agent/courier/cash: cash the courier holds (kept until it is handed in), today's money, past days.
- *  Cash is handed to the warehouse cashier, who confirms it (demo: confirmed after 5 s). */
+ *  Cash is handed to the warehouse cashier, who accepts it in the admin panel («Касса доставщиков»). */
 export function Cash({ onOpen, onHistory }: { onOpen: (id: string) => void; onHistory: () => void }) {
   const SM = useSM()
   const [ask, setAsk] = useState(false)
   const k = cashShift()
-  const waiting = k.waiting?.tm
-  useEffect(() => {
-    if (!waiting) return
-    const t = setTimeout(acceptCash, 5000)
-    return () => clearTimeout(t)
-  }, [waiting])
 
   const row = 'flex items-center gap-3 py-3 text-[14px]'
   return (
@@ -51,8 +45,8 @@ export function Cash({ onOpen, onHistory }: { onOpen: (id: string) => void; onHi
               {k.accepted.map((h, i) => (
                 <div key={i} className={row}>
                   <Icon name="check" size={18} stroke={2.6} className="shrink-0 text-[#16A34A]" />
-                  <span className="flex-1">{L('Принято', 'Қабылданды', 'Accepted')} · {h.ok}</span>
-                  <b className="font-semibold">{SM.money(h.sum)}</b>
+                  <span className="flex-1">{L('Принято', 'Қабылданды', 'Accepted')} · {h.ok}{(h.fact ?? h.sum) < h.sum && <span className="block text-[13px] text-[#DC2626]">{L('Не хватило', 'Жетпеді', 'Short by')} {SM.money(h.sum - h.fact!)}</span>}</span>
+                  <b className="font-semibold">{SM.money(h.fact ?? h.sum)}</b>
                 </div>
               ))}
             </div>

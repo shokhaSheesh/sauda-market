@@ -47,7 +47,7 @@ export function AgentApp() {
   const showTabs = AGENT_TABS[tabRole].some(t => t.path === pathname)
 
   const [phone, setPhone] = useState('')
-  const enter = (as: Role) => { signIn(as); nav(HOME[as], { replace: true }) }
+  const enter = (as: Role) => { signIn(as, phone); nav(HOME[as], { replace: true }) }
   const isLogin = /^\/agent\/(welcome|login)/.test(pathname)
 
   // every navigation starts at the top of the new screen

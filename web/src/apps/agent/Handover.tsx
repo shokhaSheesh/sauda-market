@@ -3,6 +3,7 @@ import { useSM, L } from '../../sm/useSM'
 import { dirOptions } from '../../sm/directories'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
+import { NumInput } from '../../ui/NumInput'
 import { ProductThumb } from '../../ui/ProductThumb'
 import { Qr } from '../../ui/Brand'
 import { Select } from '../../ui/Select'
@@ -230,7 +231,7 @@ function Pay({ o, due, back, onFinish }: { o: any; due: number; back: number; on
           <div className="mx-4 mt-3 rounded-2xl bg-white p-4">
             <label className="block rounded-xl border border-line px-3.5 py-2.5 focus-within:border-brand">
               <small className="block text-xs text-muted">{L('Сколько дал клиент', 'Клиент қанша берді', 'Cash given')}</small>
-              <input inputMode="numeric" value={given && SM.num(Number(given))} placeholder={SM.num(due)} onChange={e => setGiven(e.target.value.replace(/\D/g, '').slice(0, 9))}
+              <NumInput value={given} placeholder={SM.num(due)} onChange={setGiven}
                 className="w-full bg-transparent text-[17px] font-medium outline-none placeholder:text-[#C4C6CC]" />
             </label>
             {change !== 0 && (

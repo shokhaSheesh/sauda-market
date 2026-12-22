@@ -1,29 +1,22 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useSM, L } from '../../sm/useSM'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { ProductThumb } from '../../ui/ProductThumb'
 import { Sheet } from '../../ui/Sheet'
-import { dirOptions } from '../../sm/directories'
 import { ScreenHeader } from '../shop/ScreenHeader'
 import { TAB_H } from '../shop/order'
 import { unitN } from '../shop/units'
 import { vanText, vehicle } from './role'
-import { acceptReturns, backKey, handInReturns, returnsState, stops, vanCells, vanLoad, type Back } from './courierData'
+import { backKey, handInReturns, returnsState, stops, vanCells, vanLoad, whyText, type Back } from './courierData'
 
 /** /agent/courier/van: how full the van is, what lies in each cell, what goes back to the warehouse.
- *  Returns are handed to the storekeeper, who confirms them (demo: confirmed after 5 s). */
+ *  Returns are handed to the storekeeper, who accepts them in the admin panel («Возвраты»). */
 export function Van({ onOpen }: { onOpen: (id: string) => void }) {
   const SM = useSM()
   const v = vehicle(), kg = vanLoad(), cells = vanCells(), ret = returnsState()
   const route = stops()
   const [ask, setAsk] = useState(false)
-  const waiting = ret.waiting?.tm
-  useEffect(() => {
-    if (!waiting) return
-    const t = setTimeout(acceptReturns, 5000)
-    return () => clearTimeout(t)
-  }, [waiting])
   const kgText = L('кг', 'кг', 'kg')
   return (
     <div className="flex flex-col bg-canvas">
@@ -77,7 +70,7 @@ export function Van({ onOpen }: { onOpen: (id: string) => void }) {
         {ret.accepted.length > 0 && (
           <>
             <Title>{L('Сдано на склад', 'Қоймаға тапсырылды', 'Handed to the warehouse')}</Title>
-            <Card>{ret.accepted.map(r => <ReturnRow key={backKey(r)} r={r} onOpen={onOpen} note={<span className="text-[#16A34A]">{L('Принято', 'Қабылданды', 'Accepted')} · {r.ok}</span>} />)}</Card>
+            <Card>{ret.accepted.map(r => <ReturnRow key={backKey(r)} r={r} onOpen={onOpen} note={<span className={r.got < r.n ? 'text-[#DC2626]' : 'text-[#16A34A]'}>{L('Принято', 'Қабылданды', 'Accepted')}{r.got < r.n && ` ${r.got} ${L('из', '/', 'of')} ${r.n}`} · {r.ok}</span>} />)}</Card>
           </>
         )}
       </div>
@@ -104,7 +97,7 @@ const Card = ({ children }: { children: ReactNode }) => <div className="mx-4 div
 /** A returned product: name, reason, shop (each on its own line so nothing is cut), quantity. */
 function ReturnRow({ r, note, onOpen }: { r: Back; note?: ReactNode; onOpen?: (id: string) => void }) {
   const SM = useSM()
-  const p = SM.prod(r.pid), why = Object.fromEntries(dirOptions('returnReasons'))[r.why]
+  const p = SM.prod(r.pid), why = whyText(r.why)
   const cls = 'flex w-full items-center gap-3 py-3 text-left'
   const body = (
     <>

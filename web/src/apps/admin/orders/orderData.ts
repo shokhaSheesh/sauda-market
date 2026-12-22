@@ -1,5 +1,6 @@
 import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
+import { dirLabel } from '../../../sm/directories'
 import { ownerName } from '../../agent/clientData'
 import { adminRole, roleName } from '../access'
 import { pickOf } from '../picking/pickState'
@@ -28,13 +29,13 @@ export function paidSum(o: any): number {
   if (prepaid(o)) return payable(o)
   const debt = SM.debtOfOrder(o.id)
   if (debt) return debt.amount - SM.debtLeft(debt)
-  return o.status === 'delivered' ? SM.S.settle[o.id]?.amount || payable(o) : 0
+  return o.status === 'delivered' ? SM.settleOf(o.id)?.amount || payable(o) : 0
 }
 /** Owed back if the order is cancelled now. */
 export const refundIfCancelled = (o: any): number => (prepaid(o) ? payable(o) + (SM.S.refunds[o.id] || 0) : 0)
 /** Owed back to a client who paid in advance: fewer goods, returns at the door, or a cancelled order (old demo ones are settled). */
 export const refundOf = (o: any): number => !prepaid(o) ? 0
-  : (SM.S.refunds[o.id] || 0) + (SM.S.settle[o.id]?.retSum || 0) + (o.status === 'cancelled' && SM.hist(o.id).cancelled ? payable(o) : 0)
+  : (SM.S.refunds[o.id] || 0) + (SM.settleOf(o.id)?.retSum || 0) + (o.status === 'cancelled' && SM.hist(o.id).cancelled ? payable(o) : 0)
 
 export const payText = (o: any): string =>
   o.status === 'delivered' && o.pay === 'transfer' && !SM.debtOfOrder(o.id) ? L('Оплачено', 'Төленді', 'Paid') : SM.payState(o).t
@@ -109,7 +110,7 @@ export function changePoint(id: string, pointId: string) {
   if (!p || !canMove(o)) return
   const was = orderArea(o)
   setTo(id, p); log(id, 'to')
-  if (orderArea(o) !== was) delete SM.S.load[id] // another district: the van has to be chosen again
+  if (orderArea(o) !== was) SM.S.load[id] = null // another district: the van has to be chosen again
   if (o.shop === SM.D.me.shop) SM.notify('shop', { ic: 'map', go: ['order', id],
     t: SM.TL(() => `${L('Адрес доставки изменён', 'Жеткізу мекенжайы өзгертілді', 'Delivery address changed')} · ${id}`),
     d: SM.TL(() => `${SM.tx(p)}, ${streetOf(p)}`) })
@@ -131,7 +132,13 @@ export function history(o: any): { t: string; when: string; who: string }[] {
     shop: client, courier: SM.nm(SM.courierOf(o).name),
   } as Record<string, string>)[by[s]] ?? (by[s] ? roleName(by[s]) : '')
   const at = (tm?: string) => (tm ? `${SM.date(SM.TODAY)}, ${tm}` : '')
-  const step = (s: string) => ({ t: SM.status(s) as string, when: at(hist[s]), who: who(s) })
+  const l = SM.loadOf(o.id), fail = SM.S.fails[o.id]
+  const times: Record<string, string> = { shipping: l?.out, delivered: SM.settleOf(o.id)?.tm, ...hist }
+  const step = (s: string) => ({ t: SM.status(s) as string, when: at(times[s]), who: who(s) })
+  // came back in the van: that trip and its reason stand before the next one
+  const failed = !fail ? [] : [
+    ...(fail.next === 'again' ? [{ t: SM.status('shipping') as string, when: at(fail.out), who: '' }] : []),
+    { t: `${L('Не доставлен', 'Жеткізілмеді', 'Not delivered')}: ${dirLabel('failReasons', fail.why)}`, when: at(fail.tm), who: roleName(fail.by) }]
   const reached: string[] = o.status === 'cancelled' ? SM.FLOW.filter((s: string) => hist[s]) : SM.FLOW.slice(0, SM.stepIx(o.status) + 1)
   const edits = (SM.S.editLog[o.id] || []).map((e: any) => ({
     t: e.k === 'to' ? L('Адрес изменён', 'Мекенжай өзгертілді', 'Address changed') : L('Количество изменено', 'Саны өзгертілді', 'Quantities changed'),
@@ -143,7 +150,9 @@ export function history(o: any): { t: string; when: string; who: string }[] {
     ...(pick ? [] : edits),
     ...reached.filter(s => s !== 'new' && s !== 'erp').flatMap(s => s !== 'picking' || !pick ? [step(s)] : [
       { t: step(s).t, when: `${SM.date(pick.date)}, ${pick.start}`, who: roleName(pick.by) }, ...edits,
-      ...(pick.done ? [{ t: L('Собран', 'Жиналды', 'Picked'), when: `${SM.date(pick.date)}, ${pick.done}`, who: roleName(pick.by) }] : [])]),
+      ...(pick.done ? [{ t: L('Собран', 'Жиналды', 'Picked'), when: `${SM.date(pick.date)}, ${pick.done}`, who: roleName(pick.by) }] : []),
+      ...(fail && ['shipping', 'delivered'].includes(o.status) ? failed : [])]),
+    ...(fail && !['shipping', 'delivered'].includes(o.status) ? failed : []),
     ...(o.status === 'cancelled' ? [step('cancelled')] : []),
   ]
 }

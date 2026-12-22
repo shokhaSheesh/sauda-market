@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { useSM, L } from '../../sm/useSM'
 import { Sheet } from '../../ui/Sheet'
+import { NumInput } from '../../ui/NumInput'
 import { Button } from '../../ui/Button'
 import { applyFilters, NO_FILTERS, priceOf, type Filters } from './filters'
 import { SORTS, type Sort } from './FilterBar'
 
-const digits = (s: string) => { const d = s.replace(/\D/g, '').slice(0, 7); return d ? Number(d) : undefined }
 
 /** Filters: price range, category, brand (no distributor: the client sells as Sauda only). Changes are a draft until «Показать N товаров». */
 export function FilterSheet({ base, value, sort: sort0, showCats, onApply, onClose }: {
@@ -35,12 +35,11 @@ export function FilterSheet({ base, value, sort: sort0, showCats, onApply, onClo
   const chip = (on: boolean, off: boolean) =>
     `flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-medium transition-colors ${
       on ? 'bg-ink text-white' : off ? 'bg-canvas text-[#C2C4C9]' : 'bg-canvas text-ink hover:bg-line'}`
-  const fmt = (n?: number) => (n == null ? '' : SM.num(n))
 
   const input = (v: number | undefined, ph: string, label: string, on: (n?: number) => void) => (
     <label className="flex h-12 flex-1 items-center gap-2 rounded-xl bg-canvas px-3 focus-within:ring-2 focus-within:ring-brand">
       <span className="text-[13px] text-muted">{label}</span>
-      <input inputMode="numeric" value={fmt(v)} placeholder={ph} onChange={e => on(digits(e.target.value))}
+      <NumInput max={7} value={v == null ? '' : String(v)} placeholder={ph} onChange={d => on(d ? Number(d) : undefined)}
         className="w-full min-w-0 bg-transparent text-[15px] font-medium outline-none placeholder:font-normal placeholder:text-[#B5B7BC]" />
       <span className="text-[15px] text-muted">₸</span>
     </label>
