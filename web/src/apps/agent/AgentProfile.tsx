@@ -5,7 +5,7 @@ import { Sheet } from '../../ui/Sheet'
 import { Button } from '../../ui/Button'
 import { ScreenHeader } from '../shop/ScreenHeader'
 import { zoneOf } from './agentData'
-import { MANAGER, SUPPORT, initials, me, role, courier, vehicle } from './role'
+import { manager, support, initials, me, role, courier, vehicle } from './role'
 
 const LANGS = [['ru', 'Русский'], ['kk', 'Қазақша'], ['en', 'English']] as const
 const tel = (phone: string) => 'tel:' + phone.replace(/[^+\d]/g, '')
@@ -17,9 +17,10 @@ export function AgentProfile({ onDetails, onSignOut }: { onDetails: () => void; 
   const [askOut, setAskOut] = useState(false)
   const r = role()
   const p = me(r)
+  const boss = manager()
   const calls: [string, string, string, string][] = [
-    ['user', L('Руководитель', 'Басшы', 'Manager'), SM.nm(MANAGER.name), MANAGER.phone],
-    ['chat', L('Поддержка Sauda', 'Sauda қолдауы', 'Sauda support'), SUPPORT, SUPPORT],
+    ...(boss ? [['user', L('Руководитель', 'Басшы', 'Manager'), SM.nm(boss.name), boss.phone] as [string, string, string, string]] : []),
+    ['chat', L('Поддержка Sauda', 'Sauda қолдауы', 'Sauda support'), support(), support()],
   ]
 
   return (

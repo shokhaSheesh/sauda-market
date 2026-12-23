@@ -27,12 +27,10 @@ export function deliveredOn(SM: any, o: any): string {
   return SM.hist(o.id).delivered || d > SM.TODAY ? SM.TODAY : d
 }
 
-/** «18–19 дек»: expected delivery window, 2–3 days after the order date; «сегодня» once the van has left. */
+/** «18–19 дек»: expected delivery window, by the days the order was placed with; «сегодня» once the van has left. */
 export function etaOf(SM: any, o: any) {
   if (o.status === 'shipping') return L('сегодня', 'бүгін', 'today')
-  const a = SM.date(addDays(o.date, 2)), b = SM.date(addDays(o.date, 3))
-  const [da, ma] = a.split(' '), [db, mb] = b.split(' ')
-  return ma === mb ? `${da}–${db} ${mb}` : `${a} – ${b}`
+  return SM.daysRange(o.date, o.days) as string
 }
 
 /** /shop/orders — Активные / Завершённые, one card per order. */

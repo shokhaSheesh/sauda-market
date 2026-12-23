@@ -1,7 +1,7 @@
 import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
 import { cashIns, cashShift, pastDays, type CashDay } from '../../agent/courierData'
-import { adminRole } from '../access'
+import { meId } from '../access'
 import { couriers, type Courier } from '../delivery/deliveryData'
 
 export type CashState = 'wait' | 'hand' | 'ok' | 'none'
@@ -20,7 +20,7 @@ export const cashRows = (): CashRow[] => couriers().map(cashOf).filter(r => r.k.
 export function acceptCash(id: string, fact: number, note: string) {
   const h = cashIns().find(x => x.id === id)
   if (!h || h.ok || (fact !== h.sum && !note.trim())) return
-  SM.S.cashIn[id] = { ...h, ok: SM.now(), fact, note: note.trim(), who: adminRole() }
+  SM.S.cashIn[id] = { ...h, ok: SM.now(), fact, note: note.trim(), who: meId() }
   SM.save()
 }
 export type PastRow = CashDay & { c: Courier }

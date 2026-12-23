@@ -41,7 +41,7 @@ export function Scan({ onClose, onOpen }: { onClose: () => void; onOpen: Open })
   const p = hit ? SM.prod(hit) : null
   const of = p ? SM.bestOffer(p) : null
   const q = p ? SM.cart.qty(p.id, of.dist) : 0
-  const add = () => { changeQty(p.id, of.dist, of.minQty); setAdded(a => (a.includes(p.id) ? a : [...a, p.id])) }
+  const add = () => { changeQty(p.id, of.dist, of.minQty, 'scan'); setAdded(a => (a.includes(p.id) ? a : [...a, p.id])) }
 
   const photo = SM.photo('shelf')
   const corner = `absolute size-9 border-[4px] transition-colors duration-200 ${hit ? 'border-[#34C759]' : 'border-white'}`

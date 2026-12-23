@@ -6,7 +6,7 @@ import { MAIN, whById, whName, whs } from '../../../sm/warehouses'
 import { Dialog } from '../../../ui/Dialog'
 import { ProductThumb } from '../../../ui/ProductThumb'
 import { unitN } from '../../shop/units'
-import { canEdit } from '../access'
+import { canEdit, myWh } from '../access'
 import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
 import { savedToast } from '../ui/QtyInput'
 import { RadioList } from '../ui/RadioList'
@@ -23,7 +23,7 @@ export function StockPage() {
   const SM = useSM()
   const { pid = '' } = useParams()
   const back = useBack('/admin/stock'), nav = useNavigate(), { get, set } = useQuery()
-  const wh = whById(get('wh') || curWh() || MAIN).id
+  const wh = whById(myWh() || get('wh') || curWh() || MAIN).id
   const [act, setAct] = useState<'' | 'cell' | 'off'>('')
   const r = stock(wh).find(x => x.p.id === pid)
   if (!r) return <Navigate to="/admin/stock" replace />
@@ -36,7 +36,7 @@ export function StockPage() {
           <Btn onClick={() => nav(`/admin/corrections/new?pid=${pid}&wh=${wh}`)}>{L('Скорректировать', 'Түзету', 'Correct')}</Btn>
           <Btn disabled={here <= 0} className="disabled:opacity-40" onClick={() => setAct('off')}>{L('Списать', 'Есептен шығару', 'Write off')}</Btn>
         </>} />
-      {whs().length > 1 && <Tabs value={wh} onPick={id => set({ wh: id })} items={whs().map(w => ({ id: w.id, label: whName(w.id) }))} />}
+      {whs().length > 1 && !myWh() && <Tabs value={wh} onPick={id => set({ wh: id })} items={whs().map(w => ({ id: w.id, label: whName(w.id) }))} />}
       <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-4">
         <Table rows={moves(pid, wh).map((m, k) => ({ ...m, key: String(k) }))} columns={moveColumns(false)} rowKey={m => m.key} to={m => m.to ?? `/admin/stock/${pid}?wh=${wh}`} empty={L('Движений нет', 'Қозғалыс жоқ', 'No movements')} />
         <div className="flex flex-col gap-4">

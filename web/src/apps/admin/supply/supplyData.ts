@@ -2,7 +2,7 @@ import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
 import { MAIN, openWhs } from '../../../sm/warehouses'
 import { whOf } from '../../shop/orderPoint'
-import { adminRole, roleName, type AdminRole } from '../access'
+import { meId, who } from '../access'
 
 /* Client orders → producer orders → receiving. Nothing here is typed in by hand: quantities come from the clients' orders.
  * A producer gets one order a day for each warehouse, with totals per product; it never sees the shops. */
@@ -12,13 +12,13 @@ export type Line = { pid: string; paid: number; gift: number; price: number }
 /** Which client orders the producer order covers: {orderId: {pid: [paid, gift]}}. */
 type Alloc = Record<string, Record<string, [number, number]>>
 export type Recv = {
-  start: string; by: AdminRole; done?: string
+  start: string; by: string; done?: string
   got: Record<string, number>; bad: Record<string, number>; exp: Record<string, string>; photo: Record<string, string>
 }
 export type PO = {
   /** Where the producer brings the goods. */
   wh?: string
-  id: string; f: string; date: string; tm: string; by: AdminRole; lines: Line[]; alloc: Alloc
+  id: string; f: string; date: string; tm: string; by: string; lines: Line[]; alloc: Alloc
   /** From the producer's confirmation. */
   truck?: string; eta?: string
   recvDate?: string; recv?: Recv
@@ -98,7 +98,7 @@ export function sendPO(f: string, wh: string): string | null {
   const c = cover(reserves().filter(r => r.wh === wh), f)
   if (poById(id) || !c.lines.length) return null
   for (const o of Object.keys(c.alloc)) SM.S.orderWh[o] = wh // the goods come here, so the order stays with this warehouse
-  patch(id, { id, f, wh, date: SM.TODAY, tm: SM.now(), by: adminRole(), ...c })
+  patch(id, { id, f, wh, date: SM.TODAY, tm: SM.now(), by: meId(), ...c })
   return id
 }
 /** Truck plate as it is typed. */
@@ -115,7 +115,7 @@ export const poStatus = (p: PO): { t: string; cls: string } =>
       : { t: L('Отправлен', 'Жіберілді', 'Sent'), cls: 'text-brand' }
 export const DRAFT = () => ({ t: L('Собирается', 'Жиналуда', 'Collecting'), cls: 'text-[#A35A00]' })
 export const at = (iso: string): string => `${SM.date(iso.slice(0, 10))}, ${iso.slice(11)}`
-export const byName = roleName
+export const byName = who
 
 /** «до отсечки 2 ч 10 мин», or that it has passed. */
 export function cutoffLeft(d: Draft): { t: string; late: boolean } {
@@ -136,7 +136,7 @@ export const RECV: Record<RecvState, { t: () => string; cls: string }> = {
   done: { t: () => L('Принята', 'Қабылданды', 'Received'), cls: 'text-[#16803C]' },
 }
 export const startRecv = (id: string) => {
-  if (!poById(id)?.recv) patch(id, { recvDate: SM.TODAY, recv: { start: SM.now(), by: adminRole(), got: {}, bad: {}, exp: {}, photo: {} } })
+  if (!poById(id)?.recv) patch(id, { recvDate: SM.TODAY, recv: { start: SM.now(), by: meId(), got: {}, bad: {}, exp: {}, photo: {} } })
 }
 const editRecv = (id: string, f: (r: Recv) => Partial<Recv>) => {
   const r = poById(id)?.recv

@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
+import { conf } from '../../../sm/settings'
 import { ExcelList } from '../ui/Excel'
 import { ClearFilters, FilterSelect, SearchBox } from '../ui/Filters'
 import { PageHead } from '../ui/Page'
@@ -24,7 +25,7 @@ export function Cash() {
   const none = <span className="text-muted">—</span>, small = 'block text-[13px] text-muted', money = (n = 0) => (n ? SM.money(n) : none)
   const columns: Column<CashRow>[] = [
     { id: 'courier', title: L('Доставщик', 'Курьер', 'Courier'), sort: name, cell: r => <><Link to={`/admin/cash/${r.c.id}`} onClick={e => e.stopPropagation()} className="font-semibold hover:text-brand">{name(r)}</Link><span className={small}>{plate(r)}</span></> },
-    { id: 'hand', title: L('Наличные на руках', 'Қолдағы ақша', 'Cash on hand'), right: true, sort: r => r.k.hand, cell: r => r.k.hand > 0 ? <><b className="font-semibold">{SM.money(r.k.hand)}</b>{r.k.since && <span className={small}>{L('с', '', 'since')} {r.k.since}</span>}</> : none },
+    { id: 'hand', title: L('Наличные на руках', 'Қолдағы ақша', 'Cash on hand'), right: true, sort: r => r.k.hand, cell: r => r.k.hand > 0 ? <><b className="font-semibold">{SM.money(r.k.hand)}</b>{r.k.since && <span className={small}>{L('с', '', 'since')} {r.k.since}</span>}{conf().cashLimit > 0 && r.k.hand >= conf().cashLimit && <span className="block text-[13px] text-[#D92D20]">{L('больше лимита', 'лимиттен асты', 'over the limit')}</span>}</> : none },
     { id: 'wait', title: L('Сдаёт кассиру', 'Кассирге тапсыруда', 'Being handed in'), right: true, sort: r => r.k.waiting?.sum ?? 0, cell: r => r.k.waiting ? <><b className="font-semibold">{SM.money(r.k.waiting.sum)}</b><span className={small}>{r.k.waiting.tm}</span></> : none },
     { id: 'card', title: SM.tx(SM.D.pays.card), right: true, sort: r => r.k.by.card ?? 0, cell: r => money(r.k.by.card) },
     { id: 'qr', title: SM.tx(SM.D.pays.qr), right: true, sort: r => r.k.by.qr ?? 0, cell: r => money(r.k.by.qr) },

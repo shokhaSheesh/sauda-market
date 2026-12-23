@@ -9,7 +9,7 @@ import { toast } from '../../../ui/Toast'
 import { whName } from '../../../sm/warehouses'
 import { orderArea, streetOf, toOf, whOf } from '../../shop/orderPoint'
 import { unitN } from '../../shop/units'
-import { canEdit, roleName } from '../access'
+import { canEdit, who } from '../access'
 import { vanOf } from '../orders/orderData'
 import { at, facOf } from '../supply/supplyData'
 import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
@@ -103,7 +103,7 @@ export function PickingPage() {
             <Info k={L('Адрес', 'Мекенжай', 'Address')}>{streetOf(to)}</Info>
             <Info k={L('Район', 'Аудан', 'District')}>{dirLabel('districts', orderArea(o))}</Info>
             <Info k={L('Комментарий', 'Түсініктеме', 'Note')}>{o.note}</Info>
-            {p && <Info k={L('Сборщик', 'Жинаушы', 'Picker')}>{roleName(p.by)}</Info>}
+            {p && <Info k={L('Сборщик', 'Жинаушы', 'Picker')}>{who(p.by)}</Info>}
             {p && <Info k={L('Начата', 'Басталды', 'Started')}>{SM.date(p.date)}, {p.start}</Info>}
             {van && <Info k={L('Машина', 'Көлік', 'Van')}>{van.plate}, {L('ячейка', 'ұяшық', 'cell')} {van.cell}</Info>}
             {p?.done && <Info k={L('Завершена', 'Аяқталды', 'Finished')}>{SM.date(p.date)}, {p.done}</Info>}

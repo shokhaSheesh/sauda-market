@@ -4,7 +4,7 @@ import { dirLabel } from '../../../sm/directories'
 import { whName } from '../../../sm/warehouses'
 import { ProductThumb } from '../../../ui/ProductThumb'
 import { unitN } from '../../shop/units'
-import { roleName } from '../access'
+import { who } from '../access'
 import { correctionDoc } from '../exports'
 import { signed } from '../supply/supplyData'
 import { ExcelBtn } from '../ui/Excel'
@@ -33,7 +33,7 @@ export function CorrectionPage() {
           <Info k={L('Склад', 'Қойма', 'Warehouse')}>{whName(c.wh)}</Info>
           <Info k={L('Причина', 'Себебі', 'Reason')}>{dirLabel('correctReasons', c.why)}</Info>
           <Info k={L('Комментарий', 'Түсініктеме', 'Note')}>{c.note}</Info>
-          <Info k={L('Кто', 'Кім', 'By')}>{roleName(c.by)}</Info>
+          <Info k={L('Кто', 'Кім', 'By')}>{who(c.by)}</Info>
         </Card>
       </div>
     </div>

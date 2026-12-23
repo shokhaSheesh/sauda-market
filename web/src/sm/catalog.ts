@@ -42,7 +42,7 @@ export function parseMeasure(s: string, unit = ''): Measure | null {
 }
 /** «12 × 0,5 л»; one piece in a pack: «мешок 25 кг». */
 export const packOf = (per: number, unit: string, size: Measure | null): T3 => each(l => {
-  const s = size && measureT(size)[l], u = SM.D.units[unit][l]
+  const s = size && measureT(size)[l], u = SM.unitT(unit)[l] || SM.unitT(unit).ru
   return per > 1 ? `${numIn(per, l)} × ${s ?? MEASURES.pcs.n[l]}` : s ? `${u} ${s}` : `1 ${MEASURES.pcs.n[l]}`
 })
 
@@ -148,7 +148,7 @@ SM.photosOf = (p: any): string[] => ((p.photos?.length ? p.photos : SM.card(p.gi
 
 /** Photos that no product uses any more (an abandoned form, for example). A day is left for forms that are still open. */
 export function cleanPhotos(all = false) {
-  const used = all ? '' : JSON.stringify([SM.S.goods, SM.S.cards, SM.S.cats])
+  const used = all ? '' : JSON.stringify([SM.S.goods, SM.S.cards, SM.S.cats, SM.S.bannerList, SM.S.raffles])
   for (let i = localStorage.length - 1; i >= 0; i--) {
     const k = localStorage.key(i)
     if (k?.startsWith(PH) && (all || (!used.includes(k.slice(PH.length)) && Date.now() - Number(k.slice(PH.length).split('-')[0]) > 864e5))) localStorage.removeItem(k)

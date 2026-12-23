@@ -38,12 +38,14 @@ import { StorePoints, PointForm } from './StorePoints'
 import { pointById } from './storePoint'
 import { TabBar, type Tab } from './TabBar'
 import { TAB_H } from './order'
+import { bannersFor } from '../../sm/banners'
+import { BannerGoods } from './BannerGoods'
 
 /* URL map of the client app (mounted at /shop):
  *   /shop/welcome · /shop/login/qr · /shop/login/found · /shop/login/phone · /shop/login/sms
  *   /shop (home) · /shop/catalog · /shop/catalog/:catId · /shop/product/:id · /shop/search · /shop/scan
  *   /shop/cart · /shop/checkout · /shop/checkout/done?o=<ids>
- *   /shop/ai (floating AI button on Home + Catalog) · /shop/orders · /shop/orders/:id · /shop/debts · /shop/notif · /shop/account · /shop/account/phone(/sms) · /shop/help · /shop/staff · /shop/staff/new · /shop/staff/:id/edit · /shop/loyalty (Sauda Club) · /shop/promos · /shop/promos/:id · /shop/point · /shop/point/new · /shop/point/:id/edit · /shop/profile (tab) · /shop/<other> (not ported yet) */
+ *   /shop/ai (floating AI button on Home + Catalog) · /shop/orders · /shop/orders/:id · /shop/debts · /shop/notif · /shop/account · /shop/account/phone(/sms) · /shop/help · /shop/staff · /shop/staff/new · /shop/staff/:id/edit · /shop/loyalty (Sauda Club) · /shop/promos · /shop/promos/:id · /shop/banner/:id · /shop/point · /shop/point/new · /shop/point/:id/edit · /shop/profile (tab) · /shop/<other> (not ported yet) */
 export const TAB_PATH: Record<Tab, string> = { home: '/shop', catalog: '/shop/catalog', cart: '/shop/cart', orders: '/shop/orders', profile: '/shop/profile' }
 
 const tabOf = (path: string): Tab => {
@@ -129,13 +131,14 @@ export function ShopApp() {
           <Route path="notif" element={<Notifications onBack={back('/shop')} onGo={to => nav(`/shop/${to}`)} />} />
           <Route path="promos" element={<Promos onBack={back('/shop')} onOpen={open} />} />
           <Route path="promos/:id" element={<PromoRoute onBack={back('/shop/promos')} onOpen={open} />} />
+          <Route path="banner/:id" element={<BannerRoute onBack={back('/shop')} onOpen={open} />} />
           <Route path="loyalty" element={<Club onBack={back('/shop/profile')} />} />
           <Route path="profile" element={<Profile onOpen={open} onSignOut={() => nav('/shop/welcome')} />} />
           <Route path="*" element={<NotPorted onBack={back()} />} />
         </Routes>
       </div>
       {/^\/shop\/?(catalog)?$/.test(loc.pathname) && <AiFab onClick={() => nav('/shop/ai')} />}
-      {!/^\/shop\/(scan|product\/|promos|checkout|orders\/|debts|point|notif|staff|help|ai|account)/.test(loc.pathname) && <TabBar active={tabOf(loc.pathname)} onPick={t => nav(TAB_PATH[t])} />}
+      {!/^\/shop\/(scan|product\/|promos|banner|checkout|orders\/|debts|point|notif|staff|help|ai|account)/.test(loc.pathname) && <TabBar active={tabOf(loc.pathname)} onPick={t => nav(TAB_PATH[t])} />}
     </div>
   )
 
@@ -156,6 +159,12 @@ function ProductRoute({ onBack, onOpen }: { onBack: () => void; onOpen: Open }) 
   const { id = '' } = useParams()
   useEffect(() => { if (id) markViewed(id) }, [id])
   return <Product key={id} id={id} onBack={onBack} onOpen={onOpen} />
+}
+
+/** A banner that is no longer shown sends home. */
+function BannerRoute({ onBack, onOpen }: { onBack: () => void; onOpen: Open }) {
+  const { id } = useParams(), b = bannersFor().find(x => x.id === id)
+  return b ? <BannerGoods b={b} onBack={onBack} onOpen={onOpen} /> : <Navigate to="/shop" replace />
 }
 
 /** An ended or switched-off promotion sends to the list. */

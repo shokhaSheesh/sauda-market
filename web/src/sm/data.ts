@@ -241,14 +241,6 @@ SM.D.promos = [
 /* Бонусный кошелёк магазина s1 по дистрибьюторам (₸) */
 SM.D.bonus = { d1: 18420, d2: 6300, d3: 2150, d5: 0, d4: 940 };
 
-/* ---------- Отсрочка и долги магазина s1 ---------- */
-SM.D.debts = [
-  { id:'db1', shop:'s1', dist:'d2', order:'SM-24791', amount:412000, issued:'2026-12-04', due:'2026-12-18', terms:14 },
-  { id:'db2', shop:'s1', dist:'d1', order:'SM-24802', amount:184500, issued:'2026-12-06', due:'2026-12-20', terms:14 },
-  { id:'db3', shop:'s1', dist:'d4', order:'SM-24688', amount:96000,  issued:'2026-11-13', due:'2026-12-13', terms:30 },
-  { id:'db4', shop:'s1', dist:'d3', order:'SM-24798', amount:57000,  issued:'2026-12-09', due:'2027-01-08', terms:30 }
-];
-
 /* ---------- Тарифы платформы ---------- */
 SM.D.plans = [
   { id:'start', name:'Start', usd:0, commission:3.0, ai:0,
@@ -257,22 +249,6 @@ SM.D.plans = [
     f:{ ru:['Всё из Start','Акции и бонусы','ИИ-агент: 1 000 диалогов/мес','Аналитика по брендам','Комиссия 1,5%'], kk:['Start-тағының бәрі','Акциялар мен бонустар','ЖИ-агент: айына 1 000 диалог','Брендтер аналитикасы','Комиссия 1,5%'], en:['Everything in Start','Promotions & bonuses','AI agent: 1,000 chats/mo','Brand analytics','1.5% commission'] } },
   { id:'business', name:'Business', usd:300, commission:1.0, ai:-1,
     f:{ ru:['Всё из Pro','ИИ-агент без лимита','API и вебхуки','Персональный менеджер','Комиссия 1%'], kk:['Pro-дағының бәрі','Шектеусіз ЖИ-агент','API және вебхуктар','Жеке менеджер','Комиссия 1%'], en:['Everything in Pro','Unlimited AI agent','API & webhooks','Dedicated manager','1% commission'] } }
-];
-
-/* ---------- Реклама ---------- */
-SM.D.adSlots = [
-  { id:'home',   ru:'Баннер на главной',     kk:'Басты беттегі баннер',    en:'Home banner',        price:150000, per:'week', ctr:3.8, cap:4 },
-  { id:'cat',    ru:'Топ в категории',       kk:'Санаттағы топ',            en:'Top of category',    price:40000,  per:'week', ctr:5.1, cap:3 },
-  { id:'search', ru:'Продвижение в поиске',  kk:'Іздеудегі жылжыту',        en:'Sponsored search',   price:25,     per:'click', ctr:7.4, cap:0 },
-  { id:'push',   ru:'Push-рассылка',          kk:'Push-хабарлама',           en:'Push campaign',      price:12,     per:'shop', ctr:11.2, cap:0 }
-];
-SM.D.ads = [
-  { id:'ad1', dist:'d2', brand:'b_cola',   slot:'home',   t:{ru:'Новогодняя Coca-Cola',kk:'Жаңажылдық Coca-Cola',en:'Coca-Cola holidays'}, from:'2026-12-01', to:'2026-12-31', budget:600000, spent:342000, views:48200, clicks:1830, orders:212, status:'live', img:'bn_cola' },
-  { id:'ad2', dist:'d1', brand:'b_akkar',  slot:'cat',    t:{ru:'Ақ Қар в «Молочке»',kk:'«Сүт өнімдерінде» Ақ Қар',en:'Ak Kar in Dairy'}, from:'2026-12-08', to:'2026-12-22', budget:80000, spent:52000, views:11900, clicks:610, orders:94, status:'live', img:'bn_dairy' },
-  { id:'ad3', dist:'d3', brand:'b_rakhat', slot:'home',   t:{ru:'Рахат: подарки к Новому году',kk:'Рахат: Жаңа жылға сыйлықтар',en:'Rakhat: New Year gifts'}, from:'2026-12-10', to:'2026-12-31', budget:450000, spent:118000, views:21400, clicks:880, orders:76, status:'live', img:'bn_rakhat' },
-  { id:'ad4', dist:'d5', brand:'b_frost',  slot:'search', t:{ru:'Фри для HoReCa',kk:'HoReCa-ға арналған фри',en:'Fries for HoReCa'}, from:'2026-12-01', to:'2027-01-31', budget:120000, spent:31400, views:6100, clicks:1256, orders:48, status:'live', img:'bn_horeca' },
-  { id:'ad5', dist:'d4', brand:'b_ariel',  slot:'push',   t:{ru:'Ariel −6%',kk:'Ariel −6%',en:'Ariel −6%'}, from:'2026-11-15', to:'2026-11-30', budget:60000, spent:60000, views:5000, clicks:560, orders:41, status:'done', img:'bn_chem' },
-  { id:'ad6', dist:'d1', brand:'b_elma',   slot:'home',   t:{ru:'Elma: путёвка в хадж',kk:'Elma: қажылыққа жолдама',en:'Elma: Hajj trip'}, from:'2026-12-23', to:'2027-01-12', budget:450000, spent:0, views:0, clicks:0, orders:0, status:'review', img:'bn_hajj' }
 ];
 
 /* ---------- ИИ-агент дистрибьютора (вместо торговых агентов) ---------- */
@@ -425,7 +401,6 @@ SM.D.distsExtra = [
     const of = p.offers.find(o => o.dist === own) || p.offers.slice().sort((a, b) => a.price - b.price)[0];
     p.factory = own || of.dist; p.offers = [Object.assign({}, of, { dist: 'sm' })]; });
   SM.D.bonus = { sm: 27810 };
-  SM.D.debts.forEach(d => { d.factory = d.dist; d.dist = 'sm'; });
   SM.D.orders.forEach(o => { o.factory = o.dist; o.dist = 'sm'; });
   const FX = ['Шымкентский завод соков', 'Kazakh Beverage Plant', 'Сарыарқа Мелькомбинат', 'Батыс Фуд', 'Жетісу Сүт', 'Астанинский мясокомбинат', 'Кофейная фабрика «Алтын»'];
   SM.D.distsExtra.forEach((d, i) => { if (FX[i]) d.name = FX[i]; });
@@ -536,13 +511,6 @@ SM.D.distsExtra = [
     gmvByMonth: [{ m: 'Июл', v: 64 }, { m: 'Авг', v: 118 }, { m: 'Сен', v: 176 }, { m: 'Окт', v: 241 }, { m: 'Ноя', v: 318 }, { m: 'Дек', v: 412 }],
     cities: [{ c: 'Алматы', shops: 298, gmv: 326 }, { c: 'Алматинская обл.', shops: 88, gmv: 86 }]
   });
-  /* баллы и розыгрыши: 1 балл за каждые 1 000 ₸ доставленных закупок */
-  D.pts0 = { s1: 2340 };
-  D.raffles = [
-    { id: 'r1', img: 'rf_iphone', ic: 'phone', cost: 500, date: '2026-12-31', tickets: 1284, t: { ru: 'iPhone 17 Pro 256 ГБ', kk: 'iPhone 17 Pro 256 ГБ', en: 'iPhone 17 Pro 256 GB' }, d: { ru: 'Главный приз новогоднего розыгрыша · 3 телефона', kk: 'Жаңа жылдық ұтыстың басты жүлдесі · 3 телефон', en: 'New Year draw main prize · 3 phones' } },
-    { id: 'r2', img: 'gift_fridge', ic: 'fridge', cost: 300, date: '2027-01-15', tickets: 612, t: { ru: 'Холодильник-витрина для магазина', kk: 'Дүкенге арналған витрина-тоңазытқыш', en: 'Display fridge for your shop' }, d: { ru: '5 холодильников с доставкой и установкой', kk: 'Жеткізу мен орнатуы бар 5 тоңазытқыш', en: '5 fridges, delivered and installed' } },
-    { id: 'r3', ic: 'gift', cost: 150, date: '2026-12-25', tickets: 2210, t: { ru: 'Сертификат 100 000 ₸ на закуп', kk: 'Сатып алуға 100 000 ₸ сертификат', en: '₸100,000 purchase voucher' }, d: { ru: '20 сертификатов каждую неделю', kk: 'Апта сайын 20 сертификат', en: '20 vouchers every week' } }
-  ];
   /* склад: адресное хранение по зонам */
   D.wh = { name: { ru: 'Склад Sauda · Алматы, Илийский тракт, 7', kk: 'Sauda қоймасы · Алматы, Іле тас жолы, 7', en: 'Sauda warehouse · Almaty, Ili highway 7' },
     racks: 6, shelves: 3,   /* стеллажей в зоне и полок на стеллаже */
@@ -633,8 +601,7 @@ SM.D.distsExtra = [
     moved.forEach(([id, l]) => { D.load0[id] = l; });
     D.orders.sort((a, b) => b.id.localeCompare(a.id));
     /* три машины уже вернулись: их заказы доставлены сегодня; в пути только машина нашего доставщика */
-    D.orders.forEach(o => { if (o.status === 'shipping' && D.load0[o.id].veh !== 'v2') { o.status = 'delivered';
-      if (o.pay === 'transfer') D.debts.push({ id: 'db-' + o.id, shop: o.shop, dist: 'sm', order: o.id, amount: o.total, issued: SM.TODAY, due: '2026-12-19', terms: 3 }); } });
+    D.orders.forEach(o => { if (o.status === 'shipping' && D.load0[o.id].veh !== 'v2') { o.status = 'delivered'; } });
   })();
   /* вес одной упаковки, кг (брутто) */
   const KG = { p01: 6.3, p02: 9.4, p03: 6.3, p04: 12.5, p05: 12.4, p06: 6.3, p07: 9.3, p08: 12.8, p09: 12.6, p10: 9.4, p11: 3.5, p12: 2.4, p13: 2.3, p14: 6.4, p15: 5.6, p16: 2.5, p17: 2.6, p18: 6.6, p19: 2.8, p20: 2.9,

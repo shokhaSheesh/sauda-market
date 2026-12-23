@@ -2,4 +2,4 @@ Banner art (demo):
 iphone.png — https://getunited.com/product/apple-iphone-17-pro/ (product image)
 fridge.png — https://idw.global (Coca-Cola G12 glass-door cooler product image)
 mecca.jpg — "The Kaaba during Hajj", Wikimedia Commons, https://commons.wikimedia.org/wiki/File:The_Kaaba_during_Hajj.jpg (see page for licence/author)
-Brand banners are composed in code from the product cut-outs in /products.
+cola-*, rakhat-*, hajj-*, iphone-* (.webp, ru/kk/en, 1074 x 468) — demo banners made from the pictures above and the product cut-outs in /products.

@@ -4,7 +4,8 @@ import { Icon } from '../../ui/Icon'
 import { Sheet } from '../../ui/Sheet'
 import { Button } from '../../ui/Button'
 import { ProductImg } from '../../ui/ProductImg'
-import { promosFor } from '../../sm/promos'
+import { bannerPath, bannersFor, countBanner } from '../../sm/banners'
+import { BannerCard } from './BannerCard'
 import { ProductCard } from './ProductCard'
 import { allProducts, catProduct, liveCats } from './catalogData'
 import { clearViewed, viewedIds } from './viewed'
@@ -127,70 +128,25 @@ function Section({ title, action, onAction }: { title: string; action?: string; 
   )
 }
 
-/** Art for each banner: brand gradient + product cut-outs (like Kaspi / Magnum promo banners).
- *  `photo` = full-bleed background photo instead of a gradient. Items: [src, right px, bottom px, height px, z]. */
-type Art = { bg: string; photo?: string; items: [string, number, number, number, number?][] }
-const ART: Record<string, Art> = {
-  bn_cola:   { bg: 'linear-gradient(120deg,#F5333D 0%,#C3141D 60%,#8E0A12 100%)',
-               items: [['/products/p03.png', 74, -6, 118], ['/products/p02.png', 14, -14, 168, 2], ['/products/p01.png', -6, -10, 120, 3]] },
-  bn_rakhat: { bg: 'linear-gradient(120deg,#8A5A2B 0%,#5B3518 55%,#2E1A0B 100%)',
-               items: [['/products/p14.png', 70, -8, 104], ['/products/p15.png', -4, -10, 150, 2]] },
-  bn_hajj:   { bg: '#0B5C4A', photo: '/banners/mecca.jpg', items: [['/products/p06.png', 12, -10, 140, 2]] },
-  rf_iphone: { bg: 'radial-gradient(120% 140% at 85% 30%,#3A5BD9 0%,#14235E 55%,#0A1230 100%)',
-               items: [['/banners/iphone.png', 8, -18, 176, 2]] },
-}
-
-/** Which promotion a banner opens. */
-const AD_PROMO: Record<string, string> = { ad1: 'pr1', ad3: 'pr4', ad6: 'pr2' }
-
-/** One banner carousel: brand ads + the points raffle. Text on the left, product art on the right. */
+/** Banner carousel. The list, its order and dates come from the admin panel; views and taps are counted for it. */
 function Banners({ onOpen }: Props) {
-  const SM = useSM()
-  const [i, setI] = useState(0)
-  const live = promosFor()
-  const ads = SM.D.ads.filter((a: any) => a.slot === 'home' && live.some(pr => pr.id === AD_PROMO[a.id])) // a banner goes away with its promotion
-  const r = SM.D.raffles[0]
-  const slides: { key: string; art?: Art; img: string | null; eyebrow: string; title: string; cta: string; go: string }[] = [
-    ...ads.map((a: any) => ({ key: a.id, art: ART[a.img], img: SM.photo(a.img), eyebrow: SM.brand(a.brand).name, title: SM.tx(a.t),
-      cta: L('Смотреть', 'Қарау', 'View'), go: `promos/${AD_PROMO[a.id]}` })),
-    { key: 'raffle', art: ART.rf_iphone, img: SM.photo(r.img), eyebrow: L('Розыгрыш за баллы', 'Ұпайға ұтыс', 'Points prize draw'), title: SM.tx(r.t),
-      cta: `${L('Итоги', 'Қорытынды', 'Draw')} ${SM.date(r.date)}`, go: 'loyalty' },
-  ]
+  useSM()
+  const [i, setI] = useState(0), seen = useRef(new Set<string>())
+  const list = bannersFor(), now = list[Math.min(i, list.length - 1)]?.id
+  useEffect(() => { if (now && !seen.current.has(now)) { seen.current.add(now); countBanner(now, 'v') } }, [now]) // one view for each opening of the page
+  if (!list.length) return null
   return (
     <div className="pt-4">
       <div onScroll={e => { const el = e.currentTarget; setI(Math.round(el.scrollLeft / el.clientWidth)) }}
         className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]">
-        {slides.map(s => (
-          <div key={s.key} className="w-full shrink-0 snap-center px-4">
-            <button type="button" onClick={() => onOpen(s.go)} style={{ background: s.art?.bg || '#1D5BE8' }}
-              className="relative flex h-[156px] w-full flex-col items-start justify-between overflow-hidden rounded-[20px] p-4 text-left text-white">
-              {s.art?.photo && <>
-                <img src={s.art.photo} alt="" className="absolute inset-0 size-full object-cover" />
-                <span className="absolute inset-0 bg-gradient-to-r from-[#062F26]/95 via-[#062F26]/70 to-[#062F26]/10" />
-              </>}
-              {!s.art && s.img && <><img src={s.img} alt="" className="absolute inset-0 size-full object-cover" /><span className="absolute inset-0 bg-black/40" /></>}
-              {/* soft light behind the products */}
-              {s.art && !s.art.photo && <span className="absolute -right-10 top-1/2 size-[220px] -translate-y-1/2 rounded-full bg-white/15 blur-2xl" />}
-              {s.art?.items.map(([src, right, bottom, h, z]) => (
-                <img key={src} src={src} alt="" draggable={false} className="absolute w-auto drop-shadow-[0_10px_14px_rgba(0,0,0,.35)]"
-                  style={{ right, bottom, height: h, zIndex: z || 1 }} />
-              ))}
-              <span className="relative z-10 max-w-[58%]">
-                <small className="block text-[12px] font-semibold uppercase tracking-[0.6px] text-white/75">{s.eyebrow}</small>
-                <b className="mt-1 block text-[19px] font-bold leading-[23px] tracking-[-0.2px]">{s.title}</b>
-              </span>
-              <span className="relative z-10 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-semibold text-ink">{s.cta}</span>
-            </button>
-          </div>
-        ))}
+        {list.map(b => <div key={b.id} className="w-full shrink-0 snap-center px-4"><BannerCard b={b} onClick={() => { countBanner(b.id, 'c'); onOpen(bannerPath(b)) }} /></div>)}
       </div>
-      <div className="mt-2.5 flex justify-center gap-1.5">
-        {slides.map((s, k) => <i key={s.key} className={`h-1.5 rounded-full transition-all ${k === i ? 'w-4 bg-ink' : 'w-1.5 bg-ink/20'}`} />)}
-      </div>
+      {list.length > 1 && <div className="mt-2.5 flex justify-center gap-1.5">
+        {list.map((b, k) => <i key={b.id} className={`h-1.5 rounded-full transition-all ${k === i ? 'w-4 bg-ink' : 'w-1.5 bg-ink/20'}`} />)}
+      </div>}
     </div>
   )
 }
-
 
 const PAGE = 10
 

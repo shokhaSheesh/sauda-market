@@ -2,7 +2,7 @@ import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
 import { dirLabel } from '../../../sm/directories'
 import { ownerName } from '../../agent/clientData'
-import { adminRole, roleName } from '../access'
+import { meId, who } from '../access'
 import { pickOf } from '../picking/pickState'
 import { orderArea, pointsOf, setTo, streetOf } from '../../shop/orderPoint'
 
@@ -49,7 +49,7 @@ export function vanOf(o: any): { plate: string; cell: number } | null {
 /** Total for a set of quantities: {pid: qty}. */
 export const sumOf = (o: any, qty: Record<string, number>): number => goods(o).reduce((t, i) => t + (qty[i.pid] ?? i.qty) * i.price, 0)
 /** Bonuses can pay for a share of the order only, so a smaller order may give some back. */
-const bonusFor = (o: any, total: number): number => Math.min(o.cb || 0, Math.floor((total - (o.bonus || 0)) * SM.CB.cap / 100))
+const bonusFor = (o: any, total: number): number => Math.min(o.cb || 0, Math.floor((total - (o.bonus || 0)) * (o.cap ?? SM.CB.cap) / 100))
 export const payableFor = (o: any, total: number): number => total - (o.bonus || 0) - bonusFor(o, total)
 
 /** Save new quantities (0 removes the line): total, reservation, gifts, bonuses and refund follow. */
@@ -90,7 +90,7 @@ export function applyQty(id: string, qty: Record<string, number>, have?: Record<
   SM.save()
 }
 
-const log = (id: string, k: 'qty' | 'to') => { SM.S.editLog[id] = [...(SM.S.editLog[id] || []), { tm: SM.now(), k, by: adminRole() }] }
+const log = (id: string, k: 'qty' | 'to') => { SM.S.editLog[id] = [...(SM.S.editLog[id] || []), { tm: SM.now(), k, by: meId() }] }
 
 /** Send the order to another point of the same client. */
 export function changePoint(id: string, pointId: string) {
@@ -109,36 +109,36 @@ export function cancelOrder(id: string, why: string) {
   const o = SM.order(id)
   if (!o || !canCancel(o)) return
   SM.S.cancelWhy[id] = why
-  SM.setStatus(id, 'cancelled', 'admin')
+  SM.setStatus(id, 'cancelled', meId())
 }
 
 /** Steps the order went through. Demo orders from past days have no saved times. */
 export function history(o: any): { t: string; when: string; who: string }[] {
   const hist = SM.hist(o.id), by = SM.S.histBy[o.id] || {}, client = SM.nm(SM.shop(o.shop).name)
-  const who = (s: string): string => s === 'erp' && !by[s] ? L('Автоматически', 'Автоматты түрде', 'Automatically') : ({
+  const doer = (s: string): string => s === 'erp' && !by[s] ? L('Автоматически', 'Автоматты түрде', 'Automatically') : ({
     auto: L('Автоматически', 'Автоматты түрде', 'Automatically'),
     shop: client, courier: SM.nm(SM.courierOf(o).name),
-  } as Record<string, string>)[by[s]] ?? (by[s] ? roleName(by[s]) : '')
+  } as Record<string, string>)[by[s]] ?? (by[s] ? who(by[s]) : '')
   const at = (tm?: string) => (tm ? `${SM.date(SM.TODAY)}, ${tm}` : '')
   const l = SM.loadOf(o.id), fail = SM.S.fails[o.id]
   const times: Record<string, string> = { shipping: l?.out, delivered: SM.settleOf(o.id)?.tm, ...hist }
-  const step = (s: string) => ({ t: SM.status(s) as string, when: at(times[s]), who: who(s) })
+  const step = (s: string) => ({ t: SM.status(s) as string, when: at(times[s]), who: doer(s) })
   // came back in the van: that trip and its reason stand before the next one
   const failed = !fail ? [] : [
     ...(fail.next === 'again' ? [{ t: SM.status('shipping') as string, when: at(fail.out), who: '' }] : []),
-    { t: `${L('Не доставлен', 'Жеткізілмеді', 'Not delivered')}: ${dirLabel('failReasons', fail.why)}`, when: at(fail.tm), who: roleName(fail.by) }]
+    { t: `${L('Не доставлен', 'Жеткізілмеді', 'Not delivered')}: ${dirLabel('failReasons', fail.why)}`, when: at(fail.tm), who: who(fail.by) }]
   const reached: string[] = o.status === 'cancelled' ? SM.FLOW.filter((s: string) => hist[s]) : SM.FLOW.slice(0, SM.stepIx(o.status) + 1)
   const edits = (SM.S.editLog[o.id] || []).map((e: any) => ({
     t: e.k === 'to' ? L('Адрес изменён', 'Мекенжай өзгертілді', 'Address changed') : L('Количество изменено', 'Саны өзгертілді', 'Quantities changed'),
-    when: at(e.tm ?? e), who: roleName(e.by ?? 'admin') }))
+    when: at(e.tm ?? e), who: who(e.by ?? 'admin') }))
   const pick = pickOf(o.id)
   return [
     { t: L('Оформлен', 'Рәсімделді', 'Placed'), when: `${SM.date(o.date)}, ${o.time}`, who: (o.src === 'rep' && ownerName(o.shop)) || client },
     ...reached.filter(s => s === 'erp').map(step),
     ...(pick ? [] : edits),
     ...reached.filter(s => s !== 'new' && s !== 'erp').flatMap(s => s !== 'picking' || !pick ? [step(s)] : [
-      { t: step(s).t, when: `${SM.date(pick.date)}, ${pick.start}`, who: roleName(pick.by) }, ...edits,
-      ...(pick.done ? [{ t: L('Собран', 'Жиналды', 'Picked'), when: `${SM.date(pick.date)}, ${pick.done}`, who: roleName(pick.by) }] : []),
+      { t: step(s).t, when: `${SM.date(pick.date)}, ${pick.start}`, who: who(pick.by) }, ...edits,
+      ...(pick.done ? [{ t: L('Собран', 'Жиналды', 'Picked'), when: `${SM.date(pick.date)}, ${pick.done}`, who: who(pick.by) }] : []),
       ...(fail && ['shipping', 'delivered'].includes(o.status) ? failed : [])]),
     ...(fail && !['shipping', 'delivered'].includes(o.status) ? failed : []),
     ...(o.status === 'cancelled' ? [step('cancelled')] : []),

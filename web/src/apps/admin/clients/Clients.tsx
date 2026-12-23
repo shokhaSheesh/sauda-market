@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
-import { dirLabel, dirOptions, districtOf } from '../../../sm/directories'
+import { dirLabel, dirNames, districtOf } from '../../../sm/directories'
 import { orderCount, ownerName, ownerOf, STAGE, stageOf, type Stage } from '../../agent/clientData'
 import { digits } from '../delivery/deliveryData'
 import { ExcelList } from '../ui/Excel'
@@ -51,8 +51,8 @@ export function Clients() {
       <Tabs value={st} onPick={s => set({ stage: s })} items={[{ id: '', label: L('Все', 'Барлығы', 'All'), n: found.length }, ...STAGES.map(s => ({ id: s as string, label: STAGE[s].label(), n: found.filter(c => stageOf(c.id) === s).length }))]} />
       <div className="flex flex-wrap items-center gap-2">
         <SearchBox value={get('q')} onChange={v => set({ q: v })} placeholder={L('Название, БИН, телефон', 'Атауы, БСН, телефон', 'Name, BIN, phone')} />
-        <FilterSelect label={L('Район', 'Аудан', 'District')} value={get('area')} options={dirOptions('districts')} onPick={v => set({ area: v })} />
-        <FilterSelect label={L('Тип точки', 'Нүкте түрі', 'Outlet type')} value={get('type')} options={dirOptions('outletTypes')} onPick={v => set({ type: v })} />
+        <FilterSelect label={L('Район', 'Аудан', 'District')} value={get('area')} options={dirNames('districts')} onPick={v => set({ area: v })} />
+        <FilterSelect label={L('Тип точки', 'Нүкте түрі', 'Outlet type')} value={get('type')} options={dirNames('outletTypes')} onPick={v => set({ type: v })} />
         <FilterSelect label={L('Уровень', 'Деңгей', 'Tier')} value={get('level')} options={SM.LEVELS.map((l: any): [string, string] => [l.id, SM.lvlName(l)])} onPick={v => set({ level: v })} />
         <FilterSelect label={L('Агент', 'Агент', 'Agent')} value={get('agent')} options={SM.agents().map((a: any): [string, string] => [a.id, SM.nm(a.name)])} onPick={v => set({ agent: v })} />
         <AmountFilter min={min} max={max} onChange={(a, b) => set({ min: a, max: b })} />

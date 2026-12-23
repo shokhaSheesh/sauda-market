@@ -54,7 +54,6 @@ SM.modState = id => SM.S.mod[id] === 'ok' ? 'ok' : SM.S.mod[id] === 'no' ? 'no' 
 
 /* ---------- долги и лимит отсрочки ---------- */
 SM.debtsAll = () => SM.S.debts.concat(SM.D.debts);
-SM.debtLeft = d => SM.S.paid[d.id] ? 0 : Math.max(0, d.amount - (SM.S.credit[d.id] || 0));
 SM.debtsOf = (shop, dist) => SM.debtsAll().filter(d => (!shop || d.shop === shop) && (!dist || d.dist === dist));
 SM.debtOfOrder = id => SM.debtsAll().find(d => d.order === id);
 SM.toPay = o => o.total - (o.bonus || 0);
@@ -119,7 +118,7 @@ SM.placeOrder = (items, opts = {}) => {
     const lines = SM.priceLines(groups[dist], shop);   // скидки и бонусы акций — sm/promos.ts
     const total = lines.reduce((s, x) => s + x.qty * x.price, 0);
     const o = { id: 'SM-' + (++SM.S.seq), shop, dist, items: lines, total, status: 'new', src: opts.src || groups[dist][0].src || 'app',
-      pay: opts.pay || 'now', date: SM.TODAY, time, erpNo: null, fresh: true, bonus: 0, n1: SM.n1Of(lines, shop) };
+      pay: opts.pay || 'now', date: SM.TODAY, time, days: SM.deliveryDays(), erpNo: null, fresh: true, bonus: 0, n1: SM.n1Of(lines, shop), ...(opts.scan ? { scan: true } : {}) };
     const bon = Math.min((opts.bonus || {})[dist] || 0, SM.bonusBal(dist));
     if (bon > 0) { o.bonus = bon; SM.S.bonusUse[dist] = (SM.S.bonusUse[dist] || 0) + bon; }
     if (SM.loyOnPlace) SM.loyOnPlace(o, opts);
@@ -158,7 +157,7 @@ SM.setStatus = (id, s, by) => {
   const o = SM.order(id); const sh = SM.shop(o.shop), d = SM.dist(o.dist); const mine = o.shop === ME();
   const who = by === 'shop' ? sh.name : by === 'admin' ? 'Sauda' : d.name;
   const toShop = (ic, t, dd, go) => { if (mine) SM.notify('shop', { ic, t, d: dd, go: go || ['order', id] }); };
-  if (s === 'erp') toShop('check-c', TL(() => L('Заказ подтверждён', 'Тапсырыс расталды', 'Order confirmed') + ' · ' + id), TL(() => SM.nm(d.name) + ' · ' + L('доставка', 'жеткізу', 'delivery') + ' ' + SM.date(SM.addDays(SM.TODAY, d.delivery))));
+  if (s === 'erp') toShop('check-c', TL(() => L('Заказ подтверждён', 'Тапсырыс расталды', 'Order confirmed') + ' · ' + id), TL(() => SM.nm(d.name) + ' · ' + L('доставка', 'жеткізу', 'delivery') + ' ' + SM.daysRange(o.date, o.days)));
   if (s === 'picking') toShop('box', TL(() => L('Заказ собирают на складе', 'Тапсырыс қоймада жиналуда', 'Your order is being picked') + ' · ' + id), TL(() => SM.nm(d.name)));
   if (s === 'shipping') toShop('truck', TL(() => L('Заказ в пути', 'Тапсырыс жолда', 'Order on the way') + ' · ' + id), TL(() => L('Курьер', 'Курьер', 'Courier') + ' ' + SM.nm(SM.courierOf(o).name) + ' · ' + L('привезёт сегодня', 'бүгін жеткізеді', 'arrives today')));
   if (s === 'delivered') {
@@ -179,7 +178,7 @@ SM.setStatus = (id, s, by) => {
     if (SM.loyOnDelivered) SM.loyOnDelivered(o, ex);
     toShop('check-c', TL(() => L('Заказ доставлен', 'Тапсырыс жеткізілді', 'Order delivered') + ' · ' + id), TL(() => L('оцените доставку', 'жеткізуді бағалаңыз', 'rate the delivery')));
     if (by === 'shop') SM.notify('fac', { dist: o.dist, ic: 'check-c', go: ['orders', id], t: TL(() => L('Клиент принял заказ', 'Клиент тапсырысты қабылдады', 'Client accepted the order') + ' ' + id), d: TL(() => SM.nm(sh.name)) });
-    SM.log('Sauda', TL(() => L('кешбэк от заводов', 'зауыттардан кешбэк', 'factory cashback') + ` ${SM.pct(100 * SM.S.fee[id] / o.total, 1)} ${L('по', 'бойынша', 'on')} ${id}: ${SM.money(SM.S.fee[id])}`), 'coins');
+    SM.log('Sauda', TL(() => L('кешбек от заводов', 'зауыттардан кешбэк', 'factory cashback') + ` ${SM.pct(100 * SM.S.fee[id] / o.total, 1)} ${L('по', 'бойынша', 'on')} ${id}: ${SM.money(SM.S.fee[id])}`), 'coins');
   }
   if (s === 'cancelled' && ex) {
     if (ex.bonus) SM.S.bonusUse[o.dist] = (SM.S.bonusUse[o.dist] || 0) - ex.bonus;
@@ -195,8 +194,8 @@ SM.setStatus = (id, s, by) => {
 
 /* Оплата долга (Kaspi) — сразу закрывается в 1С Sauda */
 SM.payDebt = (id, how, cb) => {
-  const dbt = SM.debtsAll().find(x => x.id === id); if (!dbt || SM.S.paid[id]) return;
-  const amt = SM.debtLeft(dbt); cb = Math.min(cb || 0, amt); SM.S.paid[id] = { tm: now(), amt, how: how || 'kaspi', cb }; mark('paid');
+  const dbt = SM.debtsAll().find(x => x.id === id); if (!dbt || !SM.debtLeft(dbt)) return;
+  const amt = SM.debtLeft(dbt); cb = Math.min(cb || 0, amt); SM.S.paid[id] = { date: SM.TODAY, tm: now(), amt, how: how || 'kaspi', cb }; mark('paid');
   if (SM.loyOnPaid) SM.loyOnPaid(dbt, amt, cb);
   const sh = SM.shop(dbt.shop), d = SM.dist(dbt.dist);
   SM.notify('fac', { dist: dbt.dist, ic: 'card', go: ['debts'], t: TL(() => L('Оплата', 'Төлем', 'Payment') + ' ' + SM.money(amt) + ' · Kaspi'), d: TL(() => SM.nm(sh.name) + ' · ' + dbt.order + ' · ' + L('долг закрыт в 1С', 'қарыз 1С-те жабылды', 'debt closed in 1C')) });
@@ -326,7 +325,8 @@ SM.cashOf = cid => Object.values(SM.settles()).filter(x => x.by === cid).reduce(
 
 /* ================= КЕШБЭК ОТ ЗАВОДОВ (доход Sauda) ================= */
 /* кешбэк завода Sauda по каждой строке заказа — по договору с заводом (f.cb, %) */
-SM.feeOf = o => Math.round((o.items || []).reduce((t, i) => { const f = SM.fac((SM.prod(i.pid) || {}).factory); return t + i.qty * i.price * (f ? SM.cbAt(f, o.date, SM.prod(i.pid)) : 0) / 100; }, 0));
+SM.feeOfLine = (o, i) => { const p = SM.prod(i.pid) || {}, f = SM.fac(p.factory); return Math.round(i.qty * i.price * (f && !i.gift ? SM.cbAt(f, o.date, p) : 0) / 100); };
+SM.feeOf = o => (o.items || []).reduce((t, i) => t + SM.feeOfLine(o, i), 0);
 
 /* ================= АГЕНТ SAUDA: визит → обучение → первый заказ; всё уходит в Sales Doctor ================= */
 SM.agents = () => SM.D.agents.map(a => SM.S.agents[a.id] || a).concat(Object.values(SM.S.agents).filter(a => !SM.D.agents.some(x => x.id === a.id)));
@@ -337,12 +337,12 @@ SM.sdPush = t => { SM.S.sd.unshift({ tm: now(), t }); SM.S.sd = SM.S.sd.slice(0,
 SM.routeAll = () => SM.D.route.concat(SM.S.routeNew || []);
 SM.routeOf = vid => SM.routeAll().find(r => r.id === vid);
 SM.vState = r => { const v = SM.S.visits[r.id]; return v && v.done ? 'done' : v && v.start ? 'work' : r.st; };
-SM.vSteps = r => { const v = SM.S.visits[r.id]; return r.st === 'done' && !v ? SM.D.trainSteps.length : v ? Object.keys(v.steps).length : 0; };
+SM.vSteps = r => { const v = SM.S.visits[r.id]; return r.st === 'done' && !v ? SM.visitSteps().length : v ? SM.visitSteps(v).filter(x => v.steps[x.id]).length : 0; };
 SM.isLead = id => { const s = SM.shop(id); return !!(s && s.lead && !SM.S.onb[id]); };
 const ag = () => SM.agent().name;
 SM.visitStart = vid => {
   const r = SM.routeOf(vid); if (!r || SM.S.visits[vid]) return; const sh = SM.shop(r.shop);
-  SM.S.visits[vid] = { start: now(), steps: {}, gps: 18, agent: SM.agentMe() }; mark('vstart');
+  SM.S.visits[vid] = { start: now(), steps: {}, list: SM.trainIds(), gps: 18, agent: SM.agentMe() }; mark('vstart');
   SM.sdPush(TL(() => `POST /visits/check-in · ${SM.nm(ag())} → ${SM.nm(sh.name)} · GPS 18 ${L('м от точки', 'м нүктеден', 'm from the outlet')}`));
   SM.log(ag(), TL(() => L('начал визит', 'сапарды бастады', 'started a visit') + ` · ${SM.nm(sh.name)}`), 'map');
   SM.save();
@@ -354,7 +354,7 @@ SM.visitStep = (vid, sid) => {
 };
 SM.visitEnd = vid => {
   const r = SM.routeOf(vid), v = SM.S.visits[vid]; if (!r || !v || v.done) return; const sh = SM.shop(r.shop);
-  v.done = now(); const n = Object.keys(v.steps).length, tot = SM.D.trainSteps.length;
+  v.done = now(); const n = SM.vSteps(r), tot = SM.visitSteps(v).length;
   if (sh.lead && v.steps.install && v.steps.login && !SM.S.onb[sh.id]) { SM.S.onb[sh.id] = now(); SM.S.onbBy[sh.id] = SM.agentMe(); mark('onboard'); }
   mark('vdone');
   SM.sdPush(TL(() => `POST /visits/${vid} · ${SM.nm(sh.name)} · ${L('обучение', 'оқыту', 'training')} ${n}/${tot}${v.order ? ' · ' + L('заказ', 'тапсырыс', 'order') + ' ' + v.order : ''}`));
@@ -363,7 +363,7 @@ SM.visitEnd = vid => {
   SM.save();
 };
 SM.agentOrder = (vid, items, pay) => {
-  const r = SM.routeOf(vid); if (!r) return null; const v = SM.S.visits[vid] || (SM.S.visits[vid] = { start: now(), steps: {}, agent: SM.agentMe() });
+  const r = SM.routeOf(vid); if (!r) return null; const v = SM.S.visits[vid] || (SM.S.visits[vid] = { start: now(), steps: {}, list: SM.trainIds(), agent: SM.agentMe() });
   const [o] = SM.placeOrder(items.map(i => ({ pid: i.pid, dist: 'sm', qty: i.qty, src: 'rep' })), { shop: r.shop, pay: pay || 'now', src: 'rep' });
   v.order = o.id; v.steps.order = v.steps.order || now(); mark('vorder');
   SM.sdPush(TL(() => `POST /orders · ${L('заказ агента', 'агент тапсырысы', 'agent order')} ${o.id} · ${SM.money(o.total)} → 1С`));

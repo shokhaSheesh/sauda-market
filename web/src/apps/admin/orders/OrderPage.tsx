@@ -124,11 +124,12 @@ export function OrderPage() {
             <Info k={L('Оплачено кешбеком', 'Кешбэкпен төленді', 'Paid with cashback')}>{bonus > 0 && `−${SM.money(bonus)}`}</Info>
             <Info k={L('К оплате', 'Төлеуге', 'To pay')}><b className="font-semibold">{SM.money(payable(o))}</b></Info>
             <Info k={L('Оплачено', 'Төленді', 'Paid')}>{paid > 0 && SM.money(paid)}</Info>
+            <Info k={L('Счёт', 'Шот', 'Invoice')}>{SM.debtOfOrder(o.id) && canSee('invoices') && <Link to={`/admin/invoices/${SM.debtOfOrder(o.id).id}`} className="text-brand hover:underline">{payText(o)}</Link>}</Info>
             <Info k={L('Вернуть клиенту', 'Клиентке қайтару', 'Refund due')}>{refund > 0 && <b className="font-semibold text-[#D92D20]">{SM.money(refund)}</b>}</Info>
             {!cancelled && paid === 0 && !SM.ONDELIV.includes(o.pay) && <p className="py-1.5 text-[13px] text-muted">{payText(o)}</p>}
             {!cancelled && (
               <div className="mt-2 border-t border-line pt-2">
-                <Info k={L('Кешбек клиенту', 'Клиентке кешбэк', 'Client’s cashback')}>{SM.money(o.cbEarn ?? SM.cbEarnOf(o))}</Info>
+                <Info k={L('Кешбек клиенту', 'Клиентке кешбэк', 'Client’s cashback')}>{SM.money(SM.cbEarnOf(o))}</Info>
                 {seesIncome() && <Info k={L('Кешбек от производителей', 'Өндірушілер кешбэгі', 'Producers’ cashback')}>{SM.money(SM.feeOf(o))}</Info>}
               </div>
             )}

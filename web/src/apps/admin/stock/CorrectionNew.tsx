@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { dirOptions } from '../../../sm/directories'
-import { openWhs, whName } from '../../../sm/warehouses'
+import { whName } from '../../../sm/warehouses'
 import { Icon } from '../../../ui/Icon'
 import { NumInput } from '../../../ui/NumInput'
 import { ProductThumb } from '../../../ui/ProductThumb'
@@ -16,7 +16,7 @@ import { Scanner } from '../ui/Scanner'
 import { SelectField } from '../ui/SelectField'
 import { TextField } from '../ui/TextField'
 import { useQuery } from '../ui/useQuery'
-import { curWh } from '../ui/Warehouse'
+import { curWh, myOpenWhs } from '../ui/Warehouse'
 import { saveCor } from './correctionData'
 import { countedIn } from './inventoryData'
 import { inCells } from './stockData'
@@ -25,7 +25,7 @@ import { inCells } from './stockData'
 export function CorrectionNew() {
   const SM = useSM()
   const nav = useNavigate(), back = useBack('/admin/corrections'), { get } = useQuery()
-  const [wh, setWh] = useState(() => (openWhs().find(w => w.id === (get('wh') || curWh())) ?? openWhs()[0]).id)
+  const [wh, setWh] = useState(() => (myOpenWhs().find(w => w.id === (get('wh') || curWh())) ?? myOpenWhs()[0]).id)
   const [rows, setRows] = useState<{ pid: string; now: string }[]>(() => (SM.prod(get('pid')) ? [{ pid: get('pid'), now: '' }] : []))
   const [why, setWhy] = useState(''), [note, setNote] = useState('')
   const [picking, setPicking] = useState(false), [tried, setTried] = useState(false), [last, setLast] = useState('')
@@ -85,7 +85,7 @@ export function CorrectionNew() {
           )}
         </Card>
         <div className="flex flex-col gap-4">
-          <Card><SelectField label={L('Склад', 'Қойма', 'Warehouse')} value={wh} options={openWhs().map((w): [string, string] => [w.id, whName(w.id)])} onPick={x => { setWh(x); setRows(o => o.map(r => ({ ...r, now: '' }))) }} /></Card>
+          <Card><SelectField label={L('Склад', 'Қойма', 'Warehouse')} value={wh} options={myOpenWhs().map((w): [string, string] => [w.id, whName(w.id)])} onPick={x => { setWh(x); setRows(o => o.map(r => ({ ...r, now: '' }))) }} /></Card>
           <Card title={L('Причина', 'Себебі', 'Reason')}>
             <RadioList label={L('Причина', 'Себебі', 'Reason')} value={why} onPick={setWhy} items={dirOptions('correctReasons').map(([id, title]) => ({ id, title }))} />
             {tried && !why && <p role="alert" className="py-1 text-[13px] text-[#D92D20]">{L('Выберите причину', 'Себебін таңдаңыз', 'Choose a reason')}</p>}

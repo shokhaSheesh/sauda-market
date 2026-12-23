@@ -7,7 +7,7 @@ import { ProductThumb } from '../../../ui/ProductThumb'
 import { toast } from '../../../ui/Toast'
 import { lineKey, whyText } from '../../agent/courierData'
 import { unitN } from '../../shop/units'
-import { canEdit, roleName, type AdminRole } from '../access'
+import { canEdit, who } from '../access'
 import { returnDoc } from '../exports'
 import { courierById } from '../delivery/deliveryData'
 import { vanById } from '../delivery/loadData'
@@ -85,7 +85,7 @@ export function ReturnPage() {
           <Info k={L('Машина', 'Көлік', 'Van')}>{vanById(r.veh)?.plate}</Info>
           <Info k={L('Сдан', 'Тапсырылды', 'Handed in')}>{r.tm && `${SM.date(r.date)}, ${r.tm}`}</Info>
           <Info k={L('Принят', 'Қабылданды', 'Accepted')}>{r.ok && `${SM.date(r.date)}, ${r.ok}`}</Info>
-          <Info k={L('Принял', 'Қабылдаған', 'Accepted by')}>{r.who && roleName(r.who as AdminRole)}</Info>
+          <Info k={L('Принял', 'Қабылдаған', 'Accepted by')}>{r.who && who(r.who)}</Info>
           {st === 'van' && <p className="py-1.5 text-[13px] text-muted">{L('Доставщик ещё не сдал этот товар на склад.', 'Курьер бұл тауарды қоймаға әлі тапсырған жоқ.', 'The courier hasn’t handed these goods in yet.')}</p>}
         </Card>
       </div>

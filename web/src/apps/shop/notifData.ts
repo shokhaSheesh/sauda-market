@@ -1,4 +1,5 @@
 import { SM } from '../../sm'
+import { cbMoves } from './cbMoves'
 
 const L = (ru: string, kk: string, en: string) => SM.L(ru, kk, en)
 
@@ -19,22 +20,24 @@ const readIds = (): string[] => (SM.S.nRead ||= [])
 /** Live notifications (from order flow, cashback, levels) on top of the demo feed. No distributor names. */
 export const notifs = (): Notif[] => {
   const live: Notif[] = SM.notifs('shop').map((n: any) => ({ id: n.id, t: SM.tx(n.t), d: SM.tx(n.d), tm: n.tm, day: 0, to: route(n.go), u: !!n.u }))
+  const cb = cbMoves(SM.D.me.shop).find(m => m.kind === 'order' && m.date < SM.addDays(SM.TODAY, -1)) // the last credit before yesterday
+  const due = SM.debtsOf(SM.D.me.shop).filter((x: any) => SM.debtLeft(x) > 0).sort((x: any, y: any) => x.due.localeCompare(y.due))[0]
   const demo: Omit<Notif, 'u'>[] = [
     { id: 'd1', day: 0, tm: '10:20', to: 'ai',
       t: L('Пора дозаказать молоко Ақ Қар', 'Ақ Қар сүтін қайта алатын уақыт', 'Time to restock Ak Kar milk'),
       d: L('Обычно берёте раз в неделю — прошло 8 дней', 'Әдетте аптасына бір рет аласыз — 8 күн өтті', 'You usually order weekly — it\'s been 8 days') },
     { id: 'd2', day: 0, tm: '09:55', to: 'orders',
       t: L('Заказ в пути', 'Тапсырыс жолда', 'Order on the way'),
-      d: L('Курьер будет через 40 минут', 'Курьер 40 минуттан кейін келеді', 'Courier in 40 minutes') },
-    { id: 'd3', day: 0, tm: '09:00', to: 'debts',
-      t: L('Оплата через 2 дня', 'Төлем 2 күннен кейін', 'Payment due in 2 days'),
-      d: L('412 000 ₸ до 18 декабря', '412 000 ₸ 18 желтоқсанға дейін', '₸412,000 by Dec 18') },
+      d: L('Курьер привезёт сегодня', 'Курьер бүгін жеткізеді', 'The courier comes today') },
+    ...(due ? [{ id: 'd3', day: 0 as const, tm: '09:00', to: 'debts',
+      t: due.due < SM.TODAY ? L('Счёт просрочен', 'Шот мерзімі өтті', 'Invoice overdue') : L('Счёт к оплате', 'Төлеуге шот', 'Invoice to pay'),
+      d: L(`${SM.money(SM.debtLeft(due))} до ${SM.date(due.due)}`, `${SM.money(SM.debtLeft(due))} · ${SM.date(due.due)} дейін`, `${SM.money(SM.debtLeft(due))} by ${SM.date(due.due)}`) }] : []),
     { id: 'd4', day: 0, tm: '08:30', to: 'promos/pr1', t: `${L('Новая акция', 'Жаңа акция', 'New promotion')}: ${SM.tx(SM.D.promos0[0].n)}`, d: `${L('до', '', 'until')} ${SM.date(SM.D.promos0[0].till)}`.trim() },
     { id: 'd5', day: 1, tm: '15:12', to: 'orders',
       t: L('Заказ доставлен', 'Тапсырыс жеткізілді', 'Order delivered'),
       d: L('Оцените товары', 'Тауарларды бағалаңыз', 'Rate the products') },
-    { id: 'd6', day: 2, tm: SM.date('2026-12-14'), to: 'loyalty',
-      t: `${L('Кешбэк', 'Кешбэк', 'Cashback')} +${SM.money(1240)}`, d: `${L('за заказ', 'тапсырыс үшін', 'for order')} SM-24826` },
+    ...(cb ? [{ id: 'd6', day: 2 as const, tm: SM.date(cb.date), to: 'loyalty',
+      t: `${L('Кешбек', 'Кешбэк', 'Cashback')} +${SM.money(cb.amt)}`, d: `${L('за заказ', 'тапсырыс үшін', 'for order')} ${cb.ref}` }] : []),
     { id: 'd7', day: 0, tm: '08:30', to: 'promos/pr4', t: `${L('Новая акция', 'Жаңа акция', 'New promotion')}: ${SM.tx(SM.D.promos0[1].n)}`, d: `${L('до', '', 'until')} ${SM.date(SM.D.promos0[1].till)}`.trim() },
   ]
   // today's demo rows start unread, the older ones are already read

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
+import { dirOptions } from '../../../sm/directories'
 import type { Store } from '../../../sm/catalog'
 import { Dialog } from '../../../ui/Dialog'
 import { toast } from '../../../ui/Toast'
@@ -97,7 +98,7 @@ function Page({ id }: { id?: string }) {
                 <div><SelectField label={L('Категория', 'Санат', 'Category')} value={f.cat} bad={!!shown.form.cat} options={cats().map((c): [string, string] => [c.id, SM.tx(c)])} onPick={cat => put({ cat })} add={{ text: L('Новая категория', 'Жаңа санат', 'New category'), onClick: () => setAsk('cat') }} /><Problem>{shown.form.cat}</Problem></div>
                 <div><SelectField label={L('Бренд', 'Бренд', 'Brand')} value={f.brand} bad={!!shown.form.brand} options={brands().map((b): [string, string] => [b.id, b.name])} onPick={b => put({ brand: b })} add={{ text: L('Новый бренд', 'Жаңа бренд', 'New brand'), onClick: () => setAsk('brand') }} /><Problem>{shown.form.brand}</Problem>
                   {brand && <p className="mt-1 px-1 text-[13px] text-muted">{L('Производитель', 'Өндіруші', 'Producer')}: {SM.nm(SM.fac(brand.dist).name)}</p>}</div>
-                <SelectField label={L('Продаётся', 'Сатылады', 'Sold by')} value={f.unit} options={Object.keys(SM.D.units).map((u): [string, string] => [u, SM.unit(u)])} onPick={unit => put({ unit })} />
+                <SelectField label={L('Продаётся', 'Сатылады', 'Sold by')} value={f.unit} options={dirOptions('units', f.unit)} onPick={unit => put({ unit })} />
               </div>
             </div>
           </Card>

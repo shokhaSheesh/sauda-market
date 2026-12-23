@@ -1,12 +1,12 @@
 import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
-import { districtOf, dirOptions } from '../../../sm/directories'
+import { districtOf, dirNames } from '../../../sm/directories'
 import { allOrdersOf } from '../../agent/orderHistory'
 import { stageOf } from '../../agent/clientData'
 import { setMyName, setMyPhone } from '../../shop/Account'
 import { orderArea, pointsOf, setTo, streetOf, toOf } from '../../shop/orderPoint'
 import { pointById, type StorePoint } from '../../shop/storePoint'
-import { adminRole } from '../access'
+import { meId } from '../access'
 import { digits } from '../delivery/deliveryData'
 
 /* Clients come only from the agents' app; the panel edits them. Changes are kept in S.clients and SM.shop() applies them everywhere. */
@@ -21,7 +21,7 @@ const mine = (id: string) => id === SM.D.me.shop
 /** Client's street address without the district. */
 export const addrOf = (c: Client): string => streetOf({ addr: c.district } as StorePoint)
 /** Till as a directory option; null means the client has none. */
-export const tillOf = (c: Client): string => (!c.pos ? 'none' : dirOptions('tills').some(t => t[0] === c.pos) ? c.pos : 'other')
+export const tillOf = (c: Client): string => (!c.pos ? 'none' : dirNames('tills').some(t => t[0] === c.pos) ? c.pos : 'other')
 export const isLead = (c: Client): boolean => stageOf(c.id) === 'lead'
 export const lastOrder = (id: string): string => allOrdersOf(id)[0]?.date ?? ''
 
@@ -59,7 +59,7 @@ export function saveClient(id: string, f: Form) {
 export const setAgent = (id: string, agent: string) => patch(id, { agent })
 
 export function setBlocked(id: string, why: string | null) {
-  patch(id, { blocked: why == null ? null : { why: why.trim(), date: SM.TODAY, tm: SM.now(), by: adminRole() } })
+  patch(id, { blocked: why == null ? null : { why: why.trim(), date: SM.TODAY, tm: SM.now(), by: meId() } })
   if (mine(id)) SM.notify('shop', { ic: 'store', go: ['cart'],
     t: SM.TL(() => why == null ? L('Заказы снова доступны', 'Тапсырыстар қайта қолжетімді', 'Orders are open again') : L('Заказы приостановлены', 'Тапсырыстар тоқтатылды', 'Orders are paused')),
     d: SM.TL(() => why == null ? L('Можно оформлять заказы', 'Тапсырыс беруге болады', 'You can place orders') : L('Свяжитесь с вашим агентом', 'Агентіңізге хабарласыңыз', 'Please contact your agent')) })

@@ -4,7 +4,7 @@ import { dirLabel } from '../../../sm/directories'
 import { cellKey, MAIN, whById, whs } from '../../../sm/warehouses'
 import { whOf } from '../../shop/orderPoint'
 import { deliveredOn } from '../../shop/Orders'
-import { adminRole, roleName, type AdminRole } from '../access'
+import { meId, who } from '../access'
 import { arrived } from '../picking/pickData'
 import { needOf, pickOf, stillInVan } from '../picking/pickState'
 import { allPOs, whOfPO } from '../supply/supplyData'
@@ -16,7 +16,7 @@ import { whereOf } from '../returns/returnData'
 export type MoveKind = 'in' | 'out' | 'back' | 'off' | 'fac' | 'inv' | 'count' | 'cell'
 export type Move = { wh: string; pid: string; kind: MoveKind; qty: number; date: string; tm: string; ref?: string; to?: string; note?: string; by?: string }
 /** Actions made on the stock pages, saved in SM.S.moves. */
-type Saved = { wh?: string; pid: string; kind: 'off' | 'inv' | 'count' | 'cell'; qty: number; date: string; tm: string; by: AdminRole; why?: string; from?: string; to?: string; ref?: string }
+type Saved = { wh?: string; pid: string; kind: 'off' | 'inv' | 'count' | 'cell'; qty: number; date: string; tm: string; by: string; why?: string; from?: string; to?: string; ref?: string }
 
 export const KIND: Record<MoveKind, () => string> = {
   in: () => L('Приход', 'Кіріс', 'Received'),
@@ -35,10 +35,10 @@ const docOf = (m: Saved) => (m.ref ? { ref: m.ref, to: `/admin/${m.kind === 'inv
 export function moves(only?: string, at?: string): Move[] {
   const res: Move[] = []
   for (const m of SM.S.moves as Saved[]) if (!only || only === m.pid)
-    res.push({ wh: m.wh ?? MAIN, ...docOf(m), pid: m.pid, kind: m.kind, qty: m.qty, date: m.date, tm: m.tm, by: roleName(m.by), note: m.kind === 'cell' ? `${m.from} → ${m.to}` : dirLabel(m.kind === 'count' ? 'correctReasons' : 'writeOffReasons', m.why) })
+    res.push({ wh: m.wh ?? MAIN, ...docOf(m), pid: m.pid, kind: m.kind, qty: m.qty, date: m.date, tm: m.tm, by: who(m.by), note: m.kind === 'cell' ? `${m.from} → ${m.to}` : dirLabel(m.kind === 'count' ? 'correctReasons' : 'writeOffReasons', m.why) })
   for (const p of allPOs()) if (p.recv?.done) for (const l of p.lines) {
     const qty = (p.recv.got[l.pid] ?? 0) - (p.recv.bad[l.pid] ?? 0)
-    if (qty && (!only || only === l.pid)) res.push({ wh: whOfPO(p), pid: l.pid, kind: 'in', qty, date: p.recvDate!, tm: p.recv.done, ref: p.id, to: `/admin/receiving/${p.id}`, by: roleName(p.recv.by) })
+    if (qty && (!only || only === l.pid)) res.push({ wh: whOfPO(p), pid: l.pid, kind: 'in', qty, date: p.recvDate!, tm: p.recv.done, ref: p.id, to: `/admin/receiving/${p.id}`, by: who(p.recv.by) })
   }
   for (const o of SM.orders()) {
     const fail = o.status === 'cancelled' && SM.S.fails[o.id]?.next === 'cancel' ? SM.S.fails[o.id] : null // left, then was cancelled on the road
@@ -53,7 +53,7 @@ export function moves(only?: string, at?: string): Move[] {
   for (const r of retIns()) if (r.ok) for (const l of r.lines) {
     const n = r.got?.[lineKey(l)] ?? 0, where = whereOf(r, l)
     if (!n || (only && only !== l.pid)) continue
-    const m = { wh: r.wh ?? MAIN, pid: l.pid, date: r.date, tm: r.ok, ref: r.id, to: `/admin/returns/${r.id}`, note: whyText(l.why), by: roleName(r.who as AdminRole) }
+    const m = { wh: r.wh ?? MAIN, pid: l.pid, date: r.date, tm: r.ok, ref: r.id, to: `/admin/returns/${r.id}`, note: whyText(l.why), by: who(r.who) }
     res.push({ ...m, kind: 'back', qty: n })
     if (where !== 'shelf') res.push({ ...m, kind: where, qty: -n })
   }
@@ -105,7 +105,7 @@ export function batches(pid: string, wh: string, hand = onHand(pid, wh)): { po: 
 }
 
 /* ---- actions ---- */
-export const addMove = (m: Omit<Saved, 'date' | 'tm' | 'by'> & { wh: string }) => { SM.S.moves.unshift({ ...m, date: SM.TODAY, tm: SM.now(), by: adminRole() }); SM.save() }
+export const addMove = (m: Omit<Saved, 'date' | 'tm' | 'by'> & { wh: string }) => { SM.S.moves.unshift({ ...m, date: SM.TODAY, tm: SM.now(), by: meId() }); SM.save() }
 export const writeOff = (wh: string, pid: string, n: number, why: string) => { if (n > 0 && n <= inCell(pid, wh)) addMove({ wh, pid, kind: 'off', qty: -n, why }) }
 export const moveTo = (wh: string, pid: string, to: string) => {
   const from = SM.cellOf(pid, wh) || '—'

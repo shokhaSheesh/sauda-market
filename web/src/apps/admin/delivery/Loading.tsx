@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
-import { dirLabel, dirOptions } from '../../../sm/directories'
+import { dirLabel, dirNames } from '../../../sm/directories'
 import { whName } from '../../../sm/warehouses'
 import { toast } from '../../../ui/Toast'
 import { orderArea, streetOf, toOf, whOf } from '../../shop/orderPoint'
@@ -57,7 +57,7 @@ export function Loading() {
       <div className="flex flex-wrap items-center gap-2">
         <SearchBox value={get('q')} onChange={v => set({ q: v })} placeholder={L('Номер, клиент', 'Нөмір, клиент', 'Number, client')} />
         <PeriodFilter from={from} to={to} onChange={(a, b) => set({ from: a, to: b })} />
-        <FilterSelect label={L('Район', 'Аудан', 'District')} value={get('district')} options={dirOptions('districts')} onPick={v => set({ district: v })} />
+        <FilterSelect label={L('Район', 'Аудан', 'District')} value={get('district')} options={dirNames('districts')} onPick={v => set({ district: v })} />
         <ClearFilters keys={['q', 'from', 'to', 'district']} />
       </div>
       <Table rows={rows} columns={columns} rowKey={o => o.id} to={o => `/admin/orders/${o.id}`}

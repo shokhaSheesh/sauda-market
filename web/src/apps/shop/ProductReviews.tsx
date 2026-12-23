@@ -61,7 +61,7 @@ function Item({ x }: { x: Review }) {
         <span className="min-w-0 flex-1">
           <b className="block truncate text-[14px] font-semibold">{x.mine ? L('Ваш отзыв', 'Сіздің пікіріңіз', 'Your review') : x.shop}</b>
           <span className="flex items-center gap-1 text-[12px] text-muted">
-            {x.city} · {SM.date(x.date)}
+            {x.city} · {SM.date(x.date)}{x.st !== 'on' && <span className="text-[#A35A00]">· {x.st === 'wait' ? L('На проверке', 'Тексерілуде', 'Being checked') : L('Не опубликован', 'Жарияланбады', 'Not published')}</span>}
           </span>
         </span>
         <Stars value={x.rating} size={12} />
@@ -83,9 +83,9 @@ export function ReviewsSection({ p, onAll }: { p: any; onAll: () => void }) {
     <section id="reviews" className="mt-2 scroll-mt-[60px] rounded-[22px] bg-white px-4 pb-4 pt-4">
       <div className="flex items-baseline justify-between pb-3">
         <h3 className="text-[17px] font-semibold">{L('Отзывы', 'Пікірлер', 'Reviews')}</h3>
-        <button type="button" onClick={onAll} className="text-[14px] font-medium text-brand">{L('Все', 'Барлығы', 'All')} {r.count}</button>
+        <button type="button" onClick={onAll} className="text-[14px] font-medium text-brand">{L('Все', 'Барлығы', 'All')} {r.list.length}</button>
       </div>
-      <Summary r={r} />
+      {r.count > 0 && <Summary r={r} />}
       <div className="pt-3 [&>*:last-child]:pb-0">{r.list.slice(0, 2).map(x => <Item key={x.id} x={x} />)}</div>
     </section>
   )
@@ -103,7 +103,7 @@ export function ReviewsScreen({ p, onBack }: { p: any; onBack: () => void }) {
       <ScreenHeader title={L('Отзывы', 'Пікірлер', 'Reviews')} onBack={onBack} />
       <div className="px-4 pb-2 pt-1">
         <span className="line-clamp-1 pb-3 text-[13px] text-muted">{SM.pname(p)}</span>
-        <Summary r={r} />
+        {r.count > 0 && <Summary r={r} />}
       </div>
       <div className="flex gap-2 overflow-x-auto px-4 pb-1 pt-3 [scrollbar-width:none]">
         <button type="button" className={chip(!only)} onClick={() => setOnly(0)}>{L('Все', 'Барлығы', 'All')}</button>
@@ -124,19 +124,19 @@ export function ReviewsScreen({ p, onBack }: { p: any; onBack: () => void }) {
 const HINT = () => ['', L('Очень плохо', 'Өте нашар', 'Very bad'), L('Плохо', 'Нашар', 'Bad'), L('Нормально', 'Қалыпты', 'OK'), L('Хорошо', 'Жақсы', 'Good'), L('Отлично', 'Тамаша', 'Excellent')]
 
 /** Bottom sheet: tap stars, pick quick tags, optional comment (real keyboard). Send pinned at the bottom. */
-export function WriteReview({ p, onClose, initial = 0 }: { p: any; onClose: () => void; initial?: number }) {
+export function WriteReview({ p, order, onClose, initial = 0 }: { p: any; order: string; onClose: () => void; initial?: number }) {
   const SM = useSM()
   const [rating, setRating] = useState(initial)
   const [tags, setTags] = useState<string[]>([])
   const [text, setText] = useState('')
   const send = () => {
-    addReview(p, rating, text.trim(), tags)
-    toast(L('Спасибо! Отзыв опубликован', 'Рахмет! Пікір жарияланды', 'Thanks! Your review is live'))
+    addReview(p, order, rating, text.trim(), tags)
+    toast(L('Спасибо! Отзыв появится после проверки', 'Рахмет! Пікір тексерілген соң шығады', 'Thanks! Your review appears after a check'))
     onClose()
   }
   return (
     <Sheet title={L('Ваш отзыв', 'Сіздің пікіріңіз', 'Your review')} onClose={onClose}
-      footer={<Button onClick={send} disabled={!rating}>{L('Опубликовать', 'Жариялау', 'Publish')}</Button>}>
+      footer={<Button onClick={send} disabled={!rating}>{L('Отправить', 'Жіберу', 'Send')}</Button>}>
       <p className="line-clamp-1 text-center text-[13px] text-muted">{SM.pname(p)}</p>
       <div className="flex justify-center gap-2 pt-4">
         {[1, 2, 3, 4, 5].map(i => (
@@ -148,9 +148,9 @@ export function WriteReview({ p, onClose, initial = 0 }: { p: any; onClose: () =
       <p className="h-6 pt-1 text-center text-[14px] font-medium">{HINT()[rating]}</p>
       <h4 className="pb-2.5 pt-4 text-[15px] font-semibold">{L('Что понравилось?', 'Не ұнады?', 'What was good?')}</h4>
       <div className="flex flex-wrap gap-2">
-        {reviewTags().map(t => {
-          const on = tags.includes(t)
-          return <button key={t} type="button" onClick={() => setTags(on ? tags.filter(x => x !== t) : [...tags, t])}
+        {reviewTags().map(([id, t]) => {
+          const on = tags.includes(id)
+          return <button key={id} type="button" onClick={() => setTags(on ? tags.filter(x => x !== id) : [...tags, id])}
             className={`h-9 rounded-full px-3.5 text-[14px] font-medium transition-colors ${on ? 'bg-ink text-white' : 'bg-canvas text-ink hover:bg-line'}`}>{t}</button>
         })}
       </div>

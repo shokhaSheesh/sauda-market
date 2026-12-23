@@ -1,7 +1,7 @@
 import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
 import { whOf } from '../../shop/orderPoint'
-import { adminRole } from '../access'
+import { meId } from '../access'
 import { applyQty, goods } from '../orders/orderData'
 import { allPOs, type PO } from '../supply/supplyData'
 import { inCell } from '../stock/stockData'
@@ -56,8 +56,8 @@ export function startPick(id: string) {
   const o = SM.order(id)
   if (!o || pickState(o) !== 'ready') return
   SM.S.orderWh[id] = whOf(o)
-  SM.S.pick[id] = { date: SM.TODAY, start: SM.now(), by: adminRole(), got: {} }
-  SM.setStatus(id, 'picking', adminRole())
+  SM.S.pick[id] = { date: SM.TODAY, start: SM.now(), by: meId(), got: {} }
+  SM.setStatus(id, 'picking', meId())
 }
 export const setPicked = (id: string, pid: string, n: number) => {
   const l = pickLines(SM.order(id)).find(x => x.pid === pid)

@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
-import { dirLabel, districtOf } from '../../../sm/directories'
+import { dirLabel, districtOf, visitSteps } from '../../../sm/directories'
 import { Dialog } from '../../../ui/Dialog'
 import { Icon } from '../../../ui/Icon'
 import { toast } from '../../../ui/Toast'
 import { cancelVisit, GOAL, offOf, recOf, vState } from '../../agent/agentData'
-import { adminRole, canEdit, roleName, type AdminRole } from '../access'
+import { meId, canEdit, who } from '../access'
 import { addrOf, clientById } from '../clients/clientsData'
 import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
 import { addedBy, agentName, movedBy, visitOf } from './agentsData'
@@ -22,8 +22,8 @@ export function VisitPage() {
   if (!v) return <Navigate to="/admin/visits" replace />
   const st = vState(v), rec = recOf(v), off = offOf(v), c = clientById(v.shop)!, order = rec?.order ? SM.order(rec.order) : null
   const began = st === 'work' || st === 'done', full = st === 'done' && !rec?.steps // finished before this demo: the whole training was done
-  const steps = SM.D.trainSteps as { id: string; t: unknown }[], n = full ? steps.length : Object.keys(rec?.steps ?? {}).length
-  const cancel = () => { cancelVisit(v.id, adminRole()); setAsk(null); toast(L('Визит отменён', 'Сапар тоқтатылды', 'Visit cancelled')) }
+  const steps = visitSteps(rec), n = steps.filter(s => full || rec?.steps?.[s.id]).length
+  const cancel = () => { cancelVisit(v.id, meId()); setAsk(null); toast(L('Визит отменён', 'Сапар тоқтатылды', 'Visit cancelled')) }
   const link = 'text-brand hover:underline'
   return (
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
@@ -41,7 +41,7 @@ export function VisitPage() {
                 return (
                   <div key={s.id} className="flex items-center gap-3 border-b border-line py-2.5 text-[14px] last:border-b-0 last:pb-0">
                     <span className={`grid size-5 shrink-0 place-items-center rounded-full ${on ? 'bg-[#16803C] text-white' : 'border border-[#C4C6CC]'}`}>{on && <Icon name="check" size={12} stroke={3} />}</span>
-                    <span className={`flex-1 ${on ? '' : 'text-muted'}`}>{SM.tx(s.t)}</span>{at && <span className="tabular-nums text-muted">{at}</span>}
+                    <span className={`flex-1 ${on ? '' : 'text-muted'}`}>{SM.tx(s.n)}</span>{at && <span className="tabular-nums text-muted">{at}</span>}
                   </div>
                 )
               })}
@@ -53,7 +53,7 @@ export function VisitPage() {
             <Info k={L('Агент', 'Агент', 'Agent')}><Link to={`/admin/agents/${v.agent}`} className={link}>{agentName(v.agent)}</Link></Info>
             <Info k={L('Добавил', 'Қосқан', 'Added by')}>{addedBy(v)}</Info>
             <Info k={L('Перенёс', 'Ауыстырған', 'Moved by')}>{movedBy(v)}</Info>
-            <Info k={L('Отменил', 'Тоқтатқан', 'Cancelled by')}>{off && `${off.by ? roleName(off.by as AdminRole) : agentName(v.agent)}, ${off.tm}`}</Info>
+            <Info k={L('Отменил', 'Тоқтатқан', 'Cancelled by')}>{off && `${off.by ? who(off.by) : agentName(v.agent)}, ${off.tm}`}</Info>
             <Info k={L('Отметка GPS', 'GPS белгісі', 'GPS check')}>{rec?.gps != null && `${rec.gps} ${L('м от точки', 'м нүктеден', 'm from the outlet')}`}</Info>
             <Info k={L('Начат', 'Басталды', 'Started')}>{rec?.start}</Info>
             <Info k={L('Завершён', 'Аяқталды', 'Finished')}>{rec?.done}</Info>

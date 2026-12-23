@@ -5,6 +5,8 @@ import { Sheet } from '../../ui/Sheet'
 import { EmptyState } from '../../ui/EmptyState'
 import { toast } from '../../ui/Toast'
 import { ScreenHeader } from './ScreenHeader'
+import { conf } from '../../sm/settings'
+import { paidOn } from '../../sm/invoices'
 
 /** «счёт / счёта / счетов» */
 export const invoicesWord = (n: number) => L(
@@ -12,12 +14,12 @@ export const invoicesWord = (n: number) => L(
   'шот', n === 1 ? 'invoice' : 'invoices')
 
 /** /shop/debts — what the shop owes Sauda: total, deferral limit, open invoices (overdue first), paid ones.
- *  Pay one invoice or all of them via Kaspi; cashback can cover up to 20% of a payment. */
+ *  Pay one invoice or all of them via Kaspi; cashback can cover a part of a payment (SM.CB.cap). */
 export function Debts({ onBack, onOrder }: { onBack: () => void; onOrder: (id: string) => void }) {
   const SM = useSM()
   const all = SM.debtsOf(SM.D.me.shop)
   const open = all.filter((d: any) => SM.debtLeft(d) > 0).sort((a: any, b: any) => a.due.localeCompare(b.due))
-  const paid = all.filter((d: any) => SM.debtLeft(d) === 0)
+  const paid = all.filter((d: any) => SM.debtLeft(d) === 0).sort((a: any, b: any) => paidOn(b).localeCompare(paidOn(a)))
   const total = open.reduce((t: number, d: any) => t + SM.debtLeft(d), 0)
   const overdue = open.filter((d: any) => d.due < SM.TODAY)
   const overSum = overdue.reduce((t: number, d: any) => t + SM.debtLeft(d), 0)
@@ -59,6 +61,14 @@ export function Debts({ onBack, onOrder }: { onBack: () => void; onOrder: (id: s
             {paid.map((d: any) => <DebtRow key={d.id} d={d} onOrder={() => onOrder(d.order)} />)}
           </section>
         </>}
+        {open.length > 0 && conf().iik && <>
+          <h3 className="px-5 pb-2 pt-5 text-[17px] font-semibold">{L('Реквизиты для перевода', 'Аударым деректемелері', 'Bank details')}</h3>
+          <section className="mx-4 divide-y divide-line rounded-2xl bg-white px-4">
+            {([[L('Получатель', 'Алушы', 'Payee'), SM.nm(conf().legal)], [L('БИН', 'БСН', 'BIN'), conf().bin], [L('ИИК', 'ЖСК', 'IBAN'), conf().iik], [L('Банк', 'Банк', 'Bank'), conf().bank], [L('БИК', 'БСК', 'BIC'), conf().bik]] as [string, string][]).map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-4 py-3 text-[14px]"><span className="shrink-0 text-muted">{k}</span><b className="min-w-0 break-all text-right font-medium">{v}</b></div>
+            ))}
+          </section>
+        </>}
         <div className="h-4" />
 
         {open.length > 0 && (
@@ -79,8 +89,7 @@ function DebtRow({ d, onPay, onOrder }: { d: any; onPay?: () => void; onOrder: (
   const SM = useSM()
   const left = SM.debtLeft(d), done = left === 0
   const days = SM.daysBetween(SM.TODAY, d.due)
-  const p = SM.S.paid[d.id]
-  const [txt, color] = done ? [`${L('Оплачено', 'Төленді', 'Paid')}${p?.tm ? ' ' + p.tm : ''}`, '#1E9E4A']
+  const [txt, color] = done ? [`${L('Оплачено', 'Төленді', 'Paid')}${paidOn(d) ? ' ' + SM.date(paidOn(d)) : ''}`, '#1E9E4A']
     : days < 0 ? [L(`Просрочено ${-days} дн.`, `${-days} күн кешікті`, `${-days} d overdue`), '#D92D20']
     : days === 0 ? [L('Оплатить сегодня', 'Бүгін төлеу', 'Due today'), '#D97706']
     : [`${L('до', 'дейін', 'by')} ${SM.date(d.due)}`, days <= 3 ? '#D97706' : '#8A8D93']
@@ -91,14 +100,15 @@ function DebtRow({ d, onPay, onOrder }: { d: any; onPay?: () => void; onOrder: (
       <span className="min-w-0 flex-1">
         <b className="block truncate text-[15px] font-medium">{L('Заказ', 'Тапсырыс', 'Order')} {d.order}</b>
         <span className="block text-[13px] font-medium" style={{ color }}>{txt}</span>
+        {!done && left < d.amount && <span className="block text-[13px] text-muted">{L('Оплачено', 'Төленді', 'Paid')} {SM.money(d.amount - left)} {L('из', '/', 'of')} {SM.money(d.amount)}</span>}
       </span>
-      <b className={`whitespace-nowrap text-[15px] font-semibold ${done ? 'text-muted' : ''}`}>{SM.money(done ? (p?.amt || d.amount) : left)}</b>
+      <b className={`whitespace-nowrap text-[15px] font-semibold ${done ? 'text-muted' : ''}`}>{SM.money(done ? d.amount : left)}</b>
       {onPay && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A5A7AD" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 5 7 7-7 7" /></svg>}
     </button>
   )
 }
 
-/** Kaspi payment for one or several invoices. Cashback covers up to 20%, applied invoice by invoice. */
+/** Kaspi payment for one or several invoices. Cashback covers up to SM.CB.cap %, applied invoice by invoice. */
 function PaySheet({ debts, onClose }: { debts: any[]; onClose: () => void }) {
   const SM = useSM()
   const [useCb, setUseCb] = useState(true)

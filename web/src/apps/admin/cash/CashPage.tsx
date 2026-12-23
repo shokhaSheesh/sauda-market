@@ -4,7 +4,7 @@ import { useSM, L } from '../../../sm/useSM'
 import { Dialog } from '../../../ui/Dialog'
 import { toast } from '../../../ui/Toast'
 import type { HandIn } from '../../agent/courierData'
-import { canEdit, roleName, type AdminRole } from '../access'
+import { canEdit, who } from '../access'
 import { courierById } from '../delivery/deliveryData'
 import { vanOfCourier } from '../delivery/loadData'
 import { ExcelBtn, listSheet } from '../ui/Excel'
@@ -26,7 +26,7 @@ export function CashPage() {
   const doc = () => ({ name: `${L('Касса', 'Касса', 'Cash')} ${name} ${SM.TODAY}`, sheets: [
     listSheet(L('Оплаты', 'Төлемдер', 'Payments'), k.list, [[L('Время', 'Уақыты', 'Time'), x => `${SM.TODAY}T${x.se.tm}`], [L('Заказ', 'Тапсырыс', 'Order'), x => x.id], [L('Клиент', 'Клиент', 'Client'), x => client(x.id)], [L('Способ', 'Тәсілі', 'Method'), x => SM.tx(SM.D.pays[x.se.how])], [L('Сумма, ₸', 'Сомасы, ₸', 'Total, ₸'), x => x.se.amount]]),
     listSheet(L('Сдача кассиру', 'Кассирге тапсыру', 'Handed in'), given, [[L('Сдал', 'Тапсырды', 'Handed in'), h => `${h.date}T${h.tm}`], [L('Сумма, ₸', 'Сомасы, ₸', 'Amount, ₸'), h => h.sum], [L('Пересчитано, ₸', 'Саналды, ₸', 'Counted, ₸'), h => h.fact], [L('Разница, ₸', 'Айырма, ₸', 'Difference, ₸'), h => h.ok ? diff(h) : ''],
-      [L('Комментарий', 'Түсініктеме', 'Note'), h => h.note], [L('Принято', 'Қабылданды', 'Accepted'), h => h.ok && `${h.date}T${h.ok}`], [L('Принял', 'Қабылдаған', 'Accepted by'), h => h.who && roleName(h.who as AdminRole)]])] })
+      [L('Комментарий', 'Түсініктеме', 'Note'), h => h.note], [L('Принято', 'Қабылданды', 'Accepted'), h => h.ok && `${h.date}T${h.ok}`], [L('Принял', 'Қабылдаған', 'Accepted by'), h => h.who && who(h.who)]])] })
   return (
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead pin onBack={back} title={name} aside={<span className={`text-[15px] font-semibold ${CASH[st].cls}`}>{CASH[st].t()}</span>} sub={vanOfCourier(id)?.plate}
@@ -46,7 +46,7 @@ export function CashPage() {
                       <td className="py-3 pr-2">{SM.date(h.date)}, {h.tm}</td><td className={`${td} text-right font-semibold tabular-nums`}>{SM.money(h.sum)}</td>
                       <td className={`${td} text-right tabular-nums`}>{h.ok ? SM.money(h.fact ?? h.sum) : none}</td>
                       <td className={`${td} text-right tabular-nums`}>{!h.ok ? none : diff(h) ? <span className="font-medium text-[#D92D20]">{diff(h) < 0 ? '−' : '+'}{SM.money(Math.abs(diff(h)))}</span> : L('нет', 'жоқ', 'none')}{h.note && <span className="block text-[13px] text-muted">{h.note}</span>}</td>
-                      <td className={td}>{h.ok ? <>{roleName((h.who ?? 'cashier') as AdminRole)}<span className="block text-[13px] text-muted">{h.ok}</span></> : <span className={CASH.wait.cls}>{CASH.wait.t()}</span>}</td>
+                      <td className={td}>{h.ok ? <>{who(h.who ?? 'cashier')}<span className="block text-[13px] text-muted">{h.ok}</span></> : <span className={CASH.wait.cls}>{CASH.wait.t()}</span>}</td>
                     </tr>
                   ))}
                 </tbody>

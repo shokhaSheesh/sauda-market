@@ -1,9 +1,9 @@
 import { Link } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
-import { dirLabel, dirOptions } from '../../../sm/directories'
+import { dirLabel, dirNames } from '../../../sm/directories'
 import { linesWord } from '../../shop/order'
 import { orderArea, streetOf, toOf, whOf } from '../../shop/orderPoint'
-import { roleName } from '../access'
+import { who } from '../access'
 import { payable, vanOf } from '../orders/orderData'
 import { allPOs } from '../supply/supplyData'
 import { ClearFilters, FilterSelect, PeriodFilter, SearchBox } from '../ui/Filters'
@@ -40,7 +40,7 @@ export function Picking() {
     ...whColumn<Row>(r => whOf(r.o)),
     { id: 'sum', title: L('Сумма', 'Сомасы', 'Total'), right: true, sort: r => payable(r.o), cell: ({ o }) => { const n = Object.keys(needOf(o)).length; return <><b className="font-semibold">{SM.money(payable(o))}</b><span className={small}>{n} {linesWord(n)}</span></> } },
     { id: 'got', title: L('Собрано', 'Жиналды', 'Picked'), right: true, cell: ({ o, st }) => `${st === 'work' || st === 'done' ? SM.num(total(pickOf(o.id)?.got)) : 0} ${L('из', '/', 'of')} ${SM.num(total(needOf(o)))}` },
-    { id: 'by', title: L('Сборщик', 'Жинаушы', 'Picker'), cell: ({ o, st }) => { const p = st === 'work' || st === 'done' ? pickOf(o.id) : undefined; return p ? <span className="whitespace-nowrap">{roleName(p.by)}<span className={small}>{SM.date(p.date)}, {p.done ?? p.start}</span></span> : <span className="text-muted">—</span> } },
+    { id: 'by', title: L('Сборщик', 'Жинаушы', 'Picker'), cell: ({ o, st }) => { const p = st === 'work' || st === 'done' ? pickOf(o.id) : undefined; return p ? <span className="whitespace-nowrap">{who(p.by)}<span className={small}>{SM.date(p.date)}, {p.done ?? p.start}</span></span> : <span className="text-muted">—</span> } },
     { id: 'van', title: L('Машина', 'Көлік', 'Van'), cell: ({ o }) => { const v = vanOf(o); return v ? <span className="whitespace-nowrap">{v.plate}<span className={small}>{L('ячейка', 'ұяшық', 'cell')} {v.cell}</span></span> : <span className="text-muted">—</span> } },
     { id: 'status', title: L('Статус', 'Күйі', 'Status'), cell: r => <span className={`whitespace-nowrap font-medium ${PICK[r.st].cls}`}>{PICK[r.st].t()}</span> },
     excelColumn(r => pickDoc(r.o)),
@@ -52,13 +52,13 @@ export function Picking() {
         [L('Заказ', 'Тапсырыс', 'Order'), r => r.o.id], [L('Дата', 'Күні', 'Date'), r => `${r.o.date}T${r.o.time}`], [L('Клиент', 'Клиент', 'Client'), r => name(r.o)],
         [L('Адрес доставки', 'Жеткізу мекенжайы', 'Delivery address'), r => streetOf(toOf(r.o))], [L('Район', 'Аудан', 'District'), r => dirLabel('districts', orderArea(r.o))], ...whCols<Row>(r => whOf(r.o)), [L('Сумма, ₸', 'Сомасы, ₸', 'Total, ₸'), r => payable(r.o)],
         [L('Нужно', 'Керек', 'Needed'), r => total(needOf(r.o))], [L('Собрано', 'Жиналды', 'Picked'), r => total(picked(r)?.got)],
-        [L('Сборщик', 'Жинаушы', 'Picker'), r => { const p = picked(r); return p && roleName(p.by) }], [L('Машина', 'Көлік', 'Van'), r => vanOf(r.o)?.plate], [L('Ячейка', 'Ұяшық', 'Cell'), r => vanOf(r.o)?.cell], [L('Статус', 'Күйі', 'Status'), r => PICK[r.st].t()]]} />} />
+        [L('Сборщик', 'Жинаушы', 'Picker'), r => { const p = picked(r); return p && who(p.by) }], [L('Машина', 'Көлік', 'Van'), r => vanOf(r.o)?.plate], [L('Ячейка', 'Ұяшық', 'Cell'), r => vanOf(r.o)?.cell], [L('Статус', 'Күйі', 'Status'), r => PICK[r.st].t()]]} />} />
       <Tabs value={tab} onPick={s => set({ status: s })} items={[{ id: '', label: L('Все', 'Барлығы', 'All'), n: found.length }, ...STATES.map(s => ({ id: s as string, label: PICK[s].t(), n: found.filter(r => r.st === s).length }))]} />
       <div className="flex flex-wrap items-center gap-2">
         <SearchBox value={get('q')} onChange={v => set({ q: v })} placeholder={L('Номер, клиент', 'Нөмір, клиент', 'Number, client')} />
         <PeriodFilter from={from} to={to} onChange={(a, b) => set({ from: a, to: b })} />
         <WhFilter />
-        <FilterSelect label={L('Район', 'Аудан', 'District')} value={get('district')} options={dirOptions('districts')} onPick={v => set({ district: v })} />
+        <FilterSelect label={L('Район', 'Аудан', 'District')} value={get('district')} options={dirNames('districts')} onPick={v => set({ district: v })} />
         <ClearFilters keys={['q', 'from', 'to', 'district']} />
       </div>
       <Table rows={rows} columns={columns} rowKey={r => r.o.id} to={r => `/admin/picking/${r.o.id}`} empty={L('Заказов нет', 'Тапсырыс жоқ', 'No orders')} />

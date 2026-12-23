@@ -153,7 +153,7 @@ export function PointForm({ id, onBack, onDone }: { id?: string; onBack: () => v
             <input autoFocus={!old} value={name} onChange={e => setName(e.target.value)} maxLength={40}
               placeholder={L('Береке — Самал', 'Береке — Самал', 'Bereke — Samal')} className={field} />
           </label>
-          <div className="mt-4"><Select label={L('Район', 'Аудан', 'District')} value={area} options={dirOptions('districts')} onPick={setArea} /></div>
+          <div className="mt-4"><Select label={L('Район', 'Аудан', 'District')} value={area} options={dirOptions('districts', area)} onPick={setArea} /></div>
           <label className={label}>{L('Адрес', 'Мекенжай', 'Address')}
             <input value={addr} onChange={e => setAddr(e.target.value)} maxLength={80}
               placeholder={L('Улица, дом', 'Көше, үй', 'Street, building')} className={field} />

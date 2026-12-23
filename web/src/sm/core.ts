@@ -75,7 +75,9 @@ SM.shop = id => {
 SM.shops = () => (SM.S.leadsNew || []).slice().reverse().concat(SM.D.shops).map(s => SM.shop(s.id));
 SM.cat = id => by(SM.D.cats, id);
 SM.promo = id => by(SM.D.promos, id);
-SM.unit = (u, n) => SM.tx(SM.D.units[u]);
+/* единица из справочника «Единицы» (sm/directories.ts) */
+SM.unitT = u => ((SM.S.dirs.units || []).find(x => x.id === u) || {}).n || SM.D.units[u];
+SM.unit = u => SM.tx(SM.unitT(u));
 SM.pname = p => SM.tx((typeof p === 'string' ? SM.prod(p) : p).n);
 SM.status = s => SM.tx(SM.D.statuses[s]);
 SM.badge = (s, extra) => { const st = SM.D.statuses[s]; return `<span class="badge b-${st.c}">${SM.tx(st)}${extra || ''}</span>`; };
@@ -94,8 +96,12 @@ const defaults = () => ({
   to: {},                   // куда везти заказ, копия точки: {orderId: {id, ru, kk, en, addr, area, note}}
   cancelWhy: {},            // причина отмены из справочника: {orderId: reasonId}
   refunds: {},              // вернуть клиенту по предоплаченным заказам: {orderId: ₸}
-  adRole: 'admin',          // роль в админке (React): см. apps/admin/access.ts
+  adMe: 'u1',               // кто работает в админке (React): см. apps/admin/access.ts
   hist: {},                 // время каждого шага заказа: {orderId: {new:'10:02', erp:'10:03', ...}}
+  invPays: [],              // оплаты счетов, записанные в админке: {id, debt, sum, date, tm, how, by} — sm/invoices.ts
+  reminds: {},              // напоминания об оплате: {debtId: {date, tm, by}}
+  facPays: [],              // оплаты от производителей: {id, f, ym, sum, date, tm, by} — apps/admin/finance/settleData.ts
+  revMod: {},               // решения по отзывам: {reviewId: {st: 'on' | 'off', date, tm, by}}
   paid: {},                 // оплаченные долги: {debtId: {tm, amt, how}}
   debts: [],                // долги, возникшие в демо (отсрочка после доставки)
   credit: {},               // корректировки долга по претензиям: {debtId: ₸}
@@ -104,7 +110,9 @@ const defaults = () => ({
   disputes: [],             // претензии магазинов
   products: [],             // товары, добавленные дистрибьютором
   goods: {}, cards: {}, cats: {}, brands: {}, facs: {}, promos: {}, // каталог и акции, изменённые в админке: {id: запись или null} — sm/catalog.ts, sm/promos.ts
-  dirs: {},                 // новые пункты справочников: {список: [пункт]} — sm/directories.ts
+  dirs: {},                 // изменённые справочники: {список: [пункт]} — sm/directories.ts
+  conf: {},                 // общие настройки, изменённые в админке — sm/settings.ts
+  staff: {},                // сотрудники, изменённые или добавленные в админке: {id: сотрудник} — sm/staff.ts
   promosNew: [],            // акции, созданные дистрибьютором
   mod: {},                  // решения модерации: {id: 'ok' | 'no' | 'merged'}
   agentNew: [],             // новые диалоги ИИ-агента
@@ -123,7 +131,12 @@ const defaults = () => ({
   ship: {},                 // отгрузки заводов по заказу: {orderId: {factoryId: 'hh:mm'}}
   routeNew: [],             // визиты, добавленные агентом в маршрут
   t0: Date.now(),           // старт демо: от него «живые» остатки
-  tickets: [],              // билеты розыгрышей магазина
+  tickets: [],              // билеты розыгрышей: {rid, n, shop, cost, date, tm} — sm/raffles.ts
+  raffles: {},              // розыгрыши, изменённые или созданные в админке: {id: розыгрыш или null}
+  loy: {},                  // доставки в демо: закупки, баллы, кешбек: {orderId: {shop, sum, pts, earn, tm}} — sm/loyalty.ts
+  club: {},                 // уровни, лимит кешбека, ₸ за балл, задания из админки: {levels, cap, per, missions: {id: {cb, off}}}
+  bannerList: null,         // баннеры главной, если их меняли в админке — sm/banners.ts
+  adStat: {},               // показы и нажатия баннеров: {id: {v, c}}
   sold: {},                 // забронировано у заводов демо-заказами: {pid: qty}
   resv: [],                 // брони у заводов: {order, pid, qty, f, tm}
   pos: {},                  // сводные заказы производителям с приёмкой: {poId: заказ} — см. apps/admin/supply/supplyData.ts

@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { useSM } from '../../sm/useSM'
-import { adminRole, canEdit, canSee, homePath, ROLES, roleName, setAdminRole, type PageId } from './access'
+import { SM } from '../../sm'
+import { L } from '../../sm/useSM'
+import { staff } from '../../sm/staff'
+import { canEdit, canSee, homePath, meId, rolesText, setMe, type PageId } from './access'
+import { SelectField } from './ui/SelectField'
 import { Sidebar } from './ui/Sidebar'
 import { Orders } from './orders/Orders'
 import { OrderPage } from './orders/OrderPage'
@@ -50,12 +54,34 @@ import { Brands, Categories } from './catalog/Categories'
 import { ProducerPage, Producers } from './catalog/Producers'
 import { Promos } from './promos/Promos'
 import { PromoPage } from './promos/PromoPage'
+import { Levels } from './loyalty/Levels'
+import { Missions } from './loyalty/Missions'
+import { CashbackHistory } from './loyalty/CashbackHistory'
+import { Banners } from './banners/Banners'
+import { BannerPage } from './banners/BannerPage'
+import { Raffles } from './raffles/Raffles'
+import { RafflePage } from './raffles/RafflePage'
+import { Overview } from './overview/Overview'
+import { Reviews } from './reviews/Reviews'
+import { Invoices } from './finance/Invoices'
+import { InvoicePage } from './finance/InvoicePage'
+import { Settlements } from './finance/Settlements'
+import { SettlementPage } from './finance/SettlementPage'
 import { Cash } from './cash/Cash'
 import { CashHistory } from './cash/CashHistory'
 import { CashPage } from './cash/CashPage'
+import { Roles, StaffList } from './staff/StaffList'
+import { StaffPage } from './staff/StaffPage'
+import { Directories } from './directories/Directories'
+import { DirectoryPage } from './directories/DirectoryPage'
+import { SettingsPage } from './settings/SettingsPage'
 
 /* Admin + warehouse panel (desktop).
  *   /admin                    → the role's first page
+ *   /admin/overview           the month, orders by step, what needs attention
+ *   /admin/reviews            product reviews: publish, hide
+ *   /admin/invoices, /:id     client invoices: payments, reminders
+ *   /admin/settlements, /:id  producers' cashback by month («d1_2026-11»), their payments
  *   /admin/orders             list (?status=&q=&from=&to=&district=&pay=&producer=&agent=&sort=&page=)
  *   /admin/orders/:id         order
  *   /admin/orders/:id/edit    change quantities (before picking)
@@ -90,16 +116,30 @@ import { CashPage } from './cash/CashPage'
  *   /admin/categories, /brands  categories (order, warehouse zone); brands and their producers
  *   /admin/producers, /new, /:id  producers: contacts, cashback, cutoff
  *   /admin/promos, /new, /:id  promotions: what, for whom, when; results
+ *   /admin/loyalty            client tiers and cashback rules
+ *   /admin/loyalty/missions, /history  missions and their rewards; cashback of all clients
+ *   /admin/banners, /new, /:id  banners of the client's home page
+ *   /admin/raffles, /new, /:id  prize draws for points: tickets, winners
  *   /admin/cash, /:id         couriers' cash today; accepting it
- *   /admin/cash/history       past days */
+ *   /admin/cash/history       past days
+ *   /admin/staff, /new, /:id  people of the panel; agents and couriers open their own pages
+ *   /admin/staff/roles        what each role sees
+ *   /admin/directories, /:key option lists of all the apps
+ *   /admin/settings           minimum order, delivery days, payment methods, limits, company details */
 export function AdminApp() {
   useSM()
   return (
     <div className="flex min-w-[1160px] flex-1">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col bg-canvas">
-        <RoleSwitch />
+        <PersonSwitch />
         <Routes>
+          <Route path="overview" element={<Guard page="overview"><Overview /></Guard>} />
+          <Route path="reviews" element={<Guard page="reviews"><Reviews /></Guard>} />
+          <Route path="invoices" element={<Guard page="invoices"><Invoices /></Guard>} />
+          <Route path="invoices/:id" element={<Guard page="invoices"><InvoicePage /></Guard>} />
+          <Route path="settlements" element={<Guard page="settlements"><Settlements /></Guard>} />
+          <Route path="settlements/:id" element={<Guard page="settlements"><SettlementPage /></Guard>} />
           <Route path="orders" element={<Guard page="orders"><Orders /></Guard>} />
           <Route path="orders/:id" element={<Guard page="orders"><OrderPage /></Guard>} />
           <Route path="orders/:id/edit" element={<Guard page="orders" edit><OrderEdit /></Guard>} />
@@ -154,12 +194,28 @@ export function AdminApp() {
           <Route path="promos" element={<Guard page="promos"><Promos /></Guard>} />
           <Route path="promos/new" element={<Guard page="promos" edit><PromoPage /></Guard>} />
           <Route path="promos/:id" element={<Guard page="promos"><PromoPage /></Guard>} />
+          <Route path="loyalty" element={<Guard page="loyalty"><Levels /></Guard>} />
+          <Route path="loyalty/missions" element={<Guard page="loyalty"><Missions /></Guard>} />
+          <Route path="loyalty/history" element={<Guard page="loyalty"><CashbackHistory /></Guard>} />
+          <Route path="banners" element={<Guard page="banners"><Banners /></Guard>} />
+          <Route path="banners/new" element={<Guard page="banners" edit><BannerPage /></Guard>} />
+          <Route path="banners/:id" element={<Guard page="banners"><BannerPage /></Guard>} />
+          <Route path="raffles" element={<Guard page="raffles"><Raffles /></Guard>} />
+          <Route path="raffles/new" element={<Guard page="raffles" edit><RafflePage /></Guard>} />
+          <Route path="raffles/:id" element={<Guard page="raffles"><RafflePage /></Guard>} />
           <Route path="producers" element={<Guard page="producers"><Producers /></Guard>} />
           <Route path="producers/new" element={<Guard page="producers" edit><ProducerPage /></Guard>} />
           <Route path="producers/:id" element={<Guard page="producers"><ProducerPage /></Guard>} />
           <Route path="cash" element={<Guard page="cash"><Cash /></Guard>} />
           <Route path="cash/history" element={<Guard page="cash"><CashHistory /></Guard>} />
           <Route path="cash/:id" element={<Guard page="cash"><CashPage /></Guard>} />
+          <Route path="staff" element={<Guard page="staff"><StaffList /></Guard>} />
+          <Route path="staff/roles" element={<Guard page="staff"><Roles /></Guard>} />
+          <Route path="staff/new" element={<Guard page="staff" edit><StaffPage /></Guard>} />
+          <Route path="staff/:id" element={<Guard page="staff"><StaffPage /></Guard>} />
+          <Route path="directories" element={<Guard page="directories"><Directories /></Guard>} />
+          <Route path="directories/:key" element={<Guard page="directories"><DirectoryPage /></Guard>} />
+          <Route path="settings" element={<Guard page="settings"><SettingsPage /></Guard>} />
           <Route path="*" element={<Navigate to={homePath()} replace />} />
         </Routes>
       </div>
@@ -172,17 +228,11 @@ function Guard({ page, edit, children }: { page: PageId; edit?: boolean; childre
   return (edit ? canEdit(page) : canSee(page)) ? children : <Navigate to={homePath()} replace />
 }
 
-/** Demo only: in real life the account decides the role. */
-function RoleSwitch() {
-  const cur = adminRole()
+/** Demo only: in real life the person signs in with their phone number. */
+function PersonSwitch() {
   return (
-    <div className="flex justify-center px-8 pt-4">
-      <div className="flex rounded-[10px] bg-black/5 p-0.5">
-        {ROLES.map(r => (
-          <button key={r} type="button" aria-pressed={cur === r} onClick={() => setAdminRole(r)}
-            className={`rounded-lg px-3.5 py-1.5 text-[13px] font-semibold ${cur === r ? 'bg-white shadow-sm' : 'text-ink/70 hover:text-ink'}`}>{roleName(r)}</button>
-        ))}
-      </div>
-    </div>
+    <div className="flex justify-center px-8 pt-4"><div className="w-[420px]">
+      <SelectField label={L('Вы вошли как', 'Сіз кірдіңіз:', 'Signed in as')} value={meId()} options={staff().filter(s => !s.off).map((s): [string, string] => [s.id, `${SM.nm(s.name)} · ${rolesText(s)}`])} onPick={setMe} />
+    </div></div>
   )
 }

@@ -1,6 +1,6 @@
 import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
-import { dirItem, dirList } from '../../../sm/directories'
+import { dirItem, dirList, dirOptions } from '../../../sm/directories'
 import { MEASURES, measureT, parseMeasure, type T3, type Val as AxisVal } from '../../../sm/catalog'
 import type { Doc } from '../ui/Excel'
 import type { Val } from '../ui/xlsx'
@@ -41,7 +41,7 @@ export function productsDoc(name: string, skus: any[]): Doc {
 }
 /** An empty file with the columns, plus a sheet with the names that can be written in it. */
 export function templateDoc(): Doc {
-  const lists = [cats().map(c => SM.tx(c)), brands().map(b => b.name), Object.keys(SM.D.units).map(u => SM.unit(u)), Object.values(STORES).map(s => SM.tx(s))] as string[][]
+  const lists = [cats().map(c => SM.tx(c)), brands().map(b => b.name), dirOptions('units').map(u => u[1]), Object.values(STORES).map(s => SM.tx(s))] as string[][]
   return { name: L('Шаблон для товаров', 'Тауарларға арналған үлгі', 'Products template'), sheets: [
     { name: L('Товары', 'Тауарлар', 'Products'), head: headOf(attrs()), rows: [] },
     { name: L('Что можно писать', 'Не жазуға болады', 'Allowed values'), head: (['cat', 'brand', 'unit', 'store'] as Key[]).map(k => SM.tx(HEAD[k])), rows: Array.from({ length: Math.max(...lists.map(l => l.length)) }, (_, k) => lists.map(l => l[k] ?? '')) }] }
@@ -145,7 +145,7 @@ export function planImport(cells: string[][]): Plan {
     for (const k of ['on', 'hit'] as const) if (r.c[k]) { const y = hits(YES, r.c[k]) || r.c[k] === '1', n = hits(NO, r.c[k]) || r.c[k] === '0'; if (!y && !n) wrong(k, L('напишите «да» или «нет»', '«иә» не «жоқ» деп жазыңыз', 'write “yes” or “no”')); else if (k === 'on') next.off = n; else next.hit = y }
     if (r.c.cat) { const c = cats().find(x => hits(x, r.c.cat)); if (c) top.cat = c.id; else wrong('cat', L('нет в каталоге', 'каталогта жоқ', 'isn’t in the catalogue')) }
     if (r.c.brand) { const b = brands().find(x => norm(x.name) === norm(r.c.brand)); if (b) top.brand = b.id; else wrong('brand', L('нет в каталоге', 'каталогта жоқ', 'isn’t in the catalogue')) }
-    if (r.c.unit) { const u = Object.keys(SM.D.units).find(x => hits(SM.D.units[x], r.c.unit)); if (u) top.unit = u; else wrong('unit') }
+    if (r.c.unit) { const u = dirList('units').find(x => hits(x.n, r.c.unit))?.id; if (u) top.unit = u; else wrong('unit') }
     if (r.c.store) { const s = (Object.keys(STORES) as (keyof typeof STORES)[]).find(x => hits(STORES[x], r.c.store)); if (s) top.store = s; else wrong('store') }
     if (r.c.shelf) { const v = clean('shelf', r.c.shelf); if (v) top.shelf = v; else wrong('shelf') }
     for (const [k, v] of Object.entries(top)) if ((shared.get(id + k) ?? v) !== v) wrong(k as Key, L('у вариантов одной карточки должно быть одинаково', 'бір карточка нұсқаларында бірдей болуы керек', 'must be the same for all variants of a card'))

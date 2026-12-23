@@ -1,6 +1,7 @@
 import { SM } from '../../sm'
 import { L } from '../../sm/useSM'
 import type { Promo } from '../../sm/promos'
+import { daysText } from '../../sm/settings'
 import { shortText } from './cart'
 
 /** Shared cart / checkout helpers. One seller (Sauda, dist 'sm'), so one order per checkout. */
@@ -10,11 +11,9 @@ export const TAB_H = 78 // tab bar height in px: the cart's sticky CTA sits righ
 
 export const addDays = (iso: string, n: number): string => SM.addDays(iso, n)
 
-/** Delivery estimate: 2–3 days after the order (meeting 2026-12-18 [07:16]). e.g. «2–3 дня» · «18–19 дек». */
+/** Delivery estimate from the general settings: «2–3 дня» · «18–19 дек». */
 export function deliverySlot() {
-  const a = SM.date(addDays(SM.TODAY, 2)), b = SM.date(addDays(SM.TODAY, 3))
-  const [da, ma] = a.split(' '), [db, mb] = b.split(' ')
-  return { days: L('2–3 дня', '2–3 күн', '2–3 days'), range: ma === mb ? `${da}–${db} ${mb}` : `${a} – ${b}` }
+  return { days: daysText(), range: SM.daysRange(SM.TODAY, SM.deliveryDays()) as string }
 }
 
 /** Cart lines of the seller with prices, totals and the minimum-order gap. */

@@ -3,7 +3,7 @@ import { useSM, L } from '../../sm/useSM'
 import { Icon } from '../../ui/Icon'
 import { ProductThumb } from '../../ui/ProductThumb'
 import { ScreenHeader } from '../shop/ScreenHeader'
-import { dirOptions } from '../../sm/directories'
+import { dirNames } from '../../sm/directories'
 import { unitN } from '../shop/units'
 import { orderLines, type Line, type Ret } from './courierData'
 
@@ -16,7 +16,7 @@ export const SEARCH_FROM = 8
  *  With onEdit the lines are buttons; onAdd adds a return with another reason. */
 export function ReturnBox({ i, ret, onEdit, onAdd }: { i: any; ret: Ret[]; onEdit?: (at: number) => void; onAdd?: () => void }) {
   const SM = useSM()
-  const names = Object.fromEntries(dirOptions('returnReasons')), unit = SM.prod(i.pid).unit
+  const names = Object.fromEntries(dirNames('returnReasons')), unit = SM.prod(i.pid).unit
   const line = 'flex w-full items-center gap-3 py-2.5 text-left'
   return (
     <div className="pb-3">

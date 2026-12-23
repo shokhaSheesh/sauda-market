@@ -9,6 +9,7 @@ import { Row } from './CartScreen'
 import { SELLER, cartPromos, cartSummary, deliverySlot, linesWord } from './order'
 import { allPoints, curPoint } from './storePoint'
 import { setTo } from './orderPoint'
+import { courierPay, PAYS, payOn } from '../../sm/settings'
 import { PointSheet } from './StorePoints'
 
 type Pay = 'now' | 'card' | 'qr' | 'kaspi' | 'transfer' | 'factor'
@@ -16,19 +17,20 @@ type Pay = 'now' | 'card' | 'qr' | 'kaspi' | 'transfer' | 'factor'
 /** Payment methods, grouped the way a shop owner thinks about them: pay the courier / pay now / pay later.
  *  Shown as a 3-way switch, then only that group's methods. */
 type When = 'deliv' | 'now' | 'later'
-const GROUPS = (): { id: When; t: string; keys: Pay[] }[] => [
-  { id: 'deliv', t: L('Курьеру', 'Курьерге', 'Courier'), keys: ['now', 'card', 'qr'] },
-  { id: 'now', t: L('Сейчас', 'Қазір', 'Now'), keys: ['kaspi'] },
-  { id: 'later', t: L('Позже', 'Кейін', 'Later'), keys: ['transfer', 'factor'] },
-]
-const groupOf = (k: Pay): When => GROUPS().find(g => g.keys.includes(k))!.id
+/** Methods switched off in the admin panel aren't shown. */
+const GROUPS = (): { id: When; t: string; keys: Pay[] }[] => ([
+  { id: 'deliv', t: L('Курьеру', 'Курьерге', 'Courier'), keys: [...PAYS.deliv] },
+  { id: 'now', t: L('Сейчас', 'Қазір', 'Now'), keys: [...PAYS.now] },
+  { id: 'later', t: L('Позже', 'Кейін', 'Later'), keys: [...PAYS.later] },
+] as { id: When; t: string; keys: Pay[] }[]).map(g => ({ ...g, keys: g.keys.filter(payOn) })).filter(g => g.keys.length)
+const groupOf = (k: Pay): When | undefined => GROUPS().find(g => g.keys.includes(k))?.id
 const ICON: Record<Pay, string> = { now: 'cash', card: 'card', qr: 'qr', kaspi: 'wallet', transfer: 'file', factor: 'bank' }
 
 /** /shop/checkout — address, delivery slot, payment, cashback, comment, totals. «Оформить заказ» pinned at the bottom. */
 export function Checkout({ onBack, onDone, onAddPoint }: { onBack: () => void; onDone: (ids: string[]) => void; onAddPoint: () => void }) {
   const SM = useSM()
   const c = cartSummary()
-  const [pay, setPay] = useState<Pay>('now')
+  const [pay, setPay] = useState<Pay>(courierPay() as Pay)
   const [when, setWhen] = useState<When>('deliv')
   const [term, setTerm] = useState(30)
   const [useCb, setUseCb] = useState(true)
@@ -55,7 +57,7 @@ export function Checkout({ onBack, onDone, onAddPoint }: { onBack: () => void; o
   }
 
   const place = () => {
-    const made = SM.placeOrder(c.items, { pay, src: c.items.some((i: any) => i.src === 'chat') ? 'chat' : 'app', cb: { [SELLER]: cbUse }, fTerm: { [SELLER]: term } })
+    const made = SM.placeOrder(c.items, { pay, src: c.items.some((i: any) => i.src === 'chat') ? 'chat' : 'app', scan: c.items.some((i: any) => i.src === 'scan'), cb: { [SELLER]: cbUse }, fTerm: { [SELLER]: term } })
     made.forEach((o: any) => { setTo(o.id, pt); if (note.trim()) o.note = note.trim() })
     SM.S.cart = SM.S.cart.filter((x: any) => x.dist !== SELLER); SM.save()
     onDone(made.map((o: any) => o.id))
@@ -88,7 +90,7 @@ export function Checkout({ onBack, onDone, onAddPoint }: { onBack: () => void; o
 
       {/* payment: 3-way switch, then the methods of that group */}
       <h3 className="px-5 pb-2 pt-5 text-[17px] font-semibold">{L('Оплата', 'Төлем', 'Payment')}</h3>
-      <div className="mx-4 grid grid-cols-3 gap-1 rounded-[14px] bg-[#E4E6EA] p-1">
+      <div className="mx-4 grid auto-cols-fr grid-flow-col gap-1 rounded-[14px] bg-[#E4E6EA] p-1">
         {GROUPS().map(g => (
           <button key={g.id} type="button" aria-pressed={when === g.id}
             onClick={() => { setWhen(g.id); const k = g.keys.find(x => !blocked(x)); if (k && groupOf(pay) !== g.id) setPay(k) }}
@@ -181,7 +183,7 @@ export function Checkout({ onBack, onDone, onAddPoint }: { onBack: () => void; o
 
       <div className="sticky bottom-0 z-10 mt-auto border-t border-line bg-white/95 px-4 pb-7 pt-3 backdrop-blur">
         {SM.shop(SM.D.me.shop).blocked && <p className="pb-2 text-center text-[13px] text-[#D92D20]">{L('Заказы приостановлены. Свяжитесь с вашим агентом.', 'Тапсырыстар тоқтатылған. Агентіңізге хабарласыңыз.', 'Orders are paused. Please contact your agent.')}</p>}
-        <Button onClick={place} disabled={!!SM.shop(SM.D.me.shop).blocked || c.short}>{L('Оформить заказ', 'Тапсырыс беру', 'Place order')}<span className="font-normal opacity-80">·</span>{SM.money(toPay)}</Button>
+        <Button onClick={place} disabled={!!SM.shop(SM.D.me.shop).blocked || c.short || !payOn(pay)}>{L('Оформить заказ', 'Тапсырыс беру', 'Place order')}<span className="font-normal opacity-80">·</span>{SM.money(toPay)}</Button>
       </div>
 
       {pickPoint && <PointSheet value={point} onPick={setPoint} onClose={() => setPickPoint(false)} onAdd={onAddPoint} />}

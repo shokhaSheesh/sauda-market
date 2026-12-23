@@ -26,7 +26,7 @@ export function Sidebar() {
       <nav aria-label={L('Разделы', 'Бөлімдер', 'Sections')} onScroll={() => setTip(null)} className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
         {GROUPS.map(g => ({ g, pages: g.pages.filter(p => canSee(p.id)) })).filter(x => x.pages.length).map(({ g, pages }, i) => (
           <div key={g.label()} className={small ? (i ? 'mt-3 border-t border-line pt-3' : '') : 'mb-4'}>
-            {!small && <div className="px-3 pb-1.5 text-[12px] text-muted">{g.label()}</div>}
+            {!small && g.label() && <div className="px-3 pb-1.5 text-[12px] text-muted">{g.label()}</div>}
             {pages.map(p => (
               <NavLink key={p.id} to={`/admin/${p.id}`} {...hint(p.label())}
                 className={({ isActive }) => `${item} ${isActive ? 'bg-brand-050 text-brand' : 'hover:bg-canvas'}`}>

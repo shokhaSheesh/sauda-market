@@ -1,8 +1,9 @@
 import { Link, useNavigate } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
-import { dirOptions } from '../../../sm/directories'
+import { dirNames } from '../../../sm/directories'
 import { agentStats, zoneOf } from '../../agent/agentData'
 import { clientsOf } from '../../agent/clientData'
+import { bossOf } from '../../../sm/staff'
 import { canEdit } from '../access'
 import { accountText } from '../delivery/Couriers'
 import { digits } from '../delivery/deliveryData'
@@ -41,12 +42,12 @@ export function Agents() {
           [L('Агент', 'Агент', 'Agent'), name], [L('Телефон', 'Телефон', 'Phone'), a => a.phone], [L('Районы', 'Аудандар', 'Districts'), zoneOf], [L('Клиентов', 'Клиент', 'Clients'), a => a.clients],
           [L('Подключено', 'Қосылды', 'Connected'), a => a.k.onboarded], [L('План', 'Жоспар', 'Plan'), a => a.k.plan], [L('Первые заказы', 'Алғашқы тапсырыс', 'First orders'), a => a.k.first],
           [L('Визиты сегодня', 'Бүгінгі сапар', 'Visits today'), a => a.k.visits], [L('Из них завершено', 'Аяқталғаны', 'Of them done'), a => a.k.visitsDone], [L('Бонус за месяц, ₸', 'Айлық бонус, ₸', 'Bonus this month, ₸'), a => a.k.bonus],
-          [L('Работает с', 'Жұмыс бастады', 'Since'), a => a.since], [L('Статус', 'Күйі', 'Status'), a => accountText(a.off)]]} />
+          [L('Руководитель', 'Басшы', 'Manager'), a => SM.nm(bossOf(a, 'agents')?.name ?? '')], [L('Работает с', 'Жұмыс бастады', 'Since'), a => a.since], [L('Статус', 'Күйі', 'Status'), a => accountText(a.off)]]} />
         {canEdit('agents') && <Btn look="primary" onClick={() => nav('/admin/agents/new')}>{L('Добавить агента', 'Агент қосу', 'Add an agent')}</Btn>}
       </>} />
       <div className="flex flex-wrap items-center gap-2">
         <SearchBox value={get('q')} onChange={v => set({ q: v })} placeholder={L('Имя, телефон', 'Аты, телефон', 'Name, phone')} />
-        <FilterSelect label={L('Район', 'Аудан', 'District')} value={get('area')} options={dirOptions('districts')} onPick={v => set({ area: v })} />
+        <FilterSelect label={L('Район', 'Аудан', 'District')} value={get('area')} options={dirNames('districts')} onPick={v => set({ area: v })} />
         <FilterSelect label={L('Статус', 'Күйі', 'Status')} value={get('status')} options={[['on', accountText()], ['off', accountText(true)]]} onPick={v => set({ status: v })} />
         <ClearFilters keys={['q', 'area', 'status']} />
       </div>

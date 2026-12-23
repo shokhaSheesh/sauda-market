@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
-import { addDirItem, dirLabel, dirOptions } from '../../../sm/directories'
+import { addDirItem, dirLabel, dirNames, dirOptions } from '../../../sm/directories'
 import type { Spec, T3 } from '../../../sm/catalog'
 import { Dialog } from '../../../ui/Dialog'
 import { Icon } from '../../../ui/Icon'
@@ -27,7 +27,7 @@ export function Specs({ list, taken, lang, onChange }: { list: Spec[]; taken: st
   const ref = useRef<HTMLButtonElement>(null)
   const add = (id: string) => { onChange([...list, { id, v: { ru: '', kk: '', en: '' } }]); setOpen(false) }
   const options = dirOptions('specs').filter(([id]) => !list.some(s => s.id === id) && !taken.includes(id))
-  const exists = !!name && dirOptions('specs').some(o => same(o[1], name.ru))
+  const exists = !!name && dirNames('specs').some(o => same(o[1], name.ru))
   return (
     <div className="flex flex-col gap-2.5">
       {list.map(s => (

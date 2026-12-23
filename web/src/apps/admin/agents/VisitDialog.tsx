@@ -4,7 +4,7 @@ import { Dialog } from '../../../ui/Dialog'
 import { toast } from '../../../ui/Toast'
 import { daySlots, GOAL, moveVisit, type Visit } from '../../agent/agentData'
 import { addVisit, clientsOf, goalFor } from '../../agent/clientData'
-import { adminRole } from '../access'
+import { meId } from '../access'
 import { DateField } from '../ui/DateField'
 import { Btn, Info } from '../ui/Page'
 import { SelectField } from '../ui/SelectField'
@@ -18,7 +18,7 @@ export function VisitDialog({ visit, agent = '', onClose }: { visit?: Visit; age
   const slots = who ? daySlots(date, visit?.id, who).filter(s => s.free) : []
   const same = !!visit && date === visit.date && time === visit.time, ok = !!shop && slots.some(s => s.time === time) && !same
   const save = () => {
-    if (visit) moveVisit(visit.id, date, time, adminRole()); else addVisit(shop, date, time, adminRole())
+    if (visit) moveVisit(visit.id, date, time, meId()); else addVisit(shop, date, time, meId())
     onClose(); toast(visit ? L('Визит перенесён', 'Сапар ауыстырылды', 'Visit moved') : L('Визит добавлен', 'Сапар қосылды', 'Visit added'))
   }
   return (

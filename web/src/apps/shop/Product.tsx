@@ -9,6 +9,7 @@ import { changeQty } from './cart'
 import { unitN } from './units'
 import { describe } from './describe'
 import { dirLabel } from '../../sm/directories'
+import { daysText } from '../../sm/settings'
 import type { Spec } from '../../sm/catalog'
 import { bonusFor } from '../../sm/promos'
 import { promosOf } from '../../sm/promoText'
@@ -136,7 +137,7 @@ export function Product({ id, onBack, onOpen }: { id: string; onBack: () => void
 
       {/* 3 key facts */}
       <section className="mt-2 grid grid-cols-3 divide-x divide-line rounded-[22px] bg-white py-4">
-        <Fact icon={<TruckIcon />} v={L('2–3 дня', '2–3 күн', '2–3 days')} k={L('доставка', 'жеткізу', 'delivery')} />
+        <Fact icon={<TruckIcon />} v={daysText()} k={L('доставка', 'жеткізу', 'delivery')} />
         <Fact icon={<StackIcon />} v={`${L('от', '', 'from')} ${unitN(p.unit, of.minQty)}`.trim()} k={L('мин. заказ', 'ең аз тапсырыс', 'min. order')} />
         <Fact icon={<CheckBoxIcon />} v={unitN(p.unit, SM.inStock(p) ? SM.stk(p.id) : 0)} k={L('в наличии', 'қоймада', 'in stock')} />
       </section>
@@ -173,7 +174,7 @@ export function Product({ id, onBack, onOpen }: { id: string; onBack: () => void
         )}
       </section>
 
-      {rv.count > 0 && <ReviewsSection p={p} onAll={() => onOpen('reviews', p.id)} />}
+      {rv.list.length > 0 && <ReviewsSection p={p} onAll={() => onOpen('reviews', p.id)} />}
 
       {/* similar: vertical 2-column grid at the very bottom (there can be many) */}
       {similar.length > 0 && (

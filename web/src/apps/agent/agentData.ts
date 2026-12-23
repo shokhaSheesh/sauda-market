@@ -8,7 +8,7 @@ import { connectedById, ownerOf } from './clientData'
 import { allOrdersOf } from './orderHistory'
 
 /** What the agent's phone recorded: GPS check, start and finish, comment. */
-export type VisitRec = { agent?: string; gps?: number; start?: string; done?: string; note?: string; order?: string; steps?: Record<string, string> }
+export type VisitRec = { agent?: string; gps?: number; start?: string; done?: string; note?: string; order?: string; steps?: Record<string, string>; /** the training steps there were when it started */ list?: string[] }
 /** `by` = office role that planned it, `from` = agent who planned it; neither = the seeded route from the manager. */
 export type Visit = { id: string; shop: string; agent: string; date: string; time: string; goal: 'onboard' | 'train' | 'revisit'; st: string; added?: boolean; by?: string; from?: string; tm?: string; rec?: VisitRec }
 export type VState = 'plan' | 'work' | 'done' | 'off'

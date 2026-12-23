@@ -9,7 +9,7 @@ import { areaOf } from '../../shop/storePoint'
 import { streetOf } from '../../shop/orderPoint'
 import { staffRole } from '../../shop/Staff'
 import { team } from '../../shop/team'
-import { canEdit, canSee, roleName, type AdminRole } from '../access'
+import { canEdit, canSee, who } from '../access'
 import { digits, phoneInput } from '../delivery/deliveryData'
 import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
 import { savedToast } from '../ui/QtyInput'
@@ -76,7 +76,7 @@ function Details({ c, f, put, err, edit }: { c: Client; f: Form; put: (p: Partia
     ? <div key={k}><TextField label={label} value={f[k]} onChange={v => put({ [k]: clean(v) })} {...more} />{err[k] && <p role="alert" className="mt-1 px-1 text-[13px] text-[#D92D20]">{err[k]}</p>}</div>
     : <Info key={k} k={label}>{k === 'limit' ? SM.money(c.limit) : f[k]}</Info>
   const pick = (k: 'type' | 'till' | 'area', label: string, dir: 'outletTypes' | 'tills' | 'districts') => edit
-    ? <SelectField key={k} label={label} value={f[k]} options={dirOptions(dir)} onPick={v => put({ [k]: v })} /> : <Info key={k} k={label}>{dirLabel(dir, f[k])}</Info>
+    ? <SelectField key={k} label={label} value={f[k]} options={dirOptions(dir, f[k])} onPick={v => put({ [k]: v })} /> : <Info key={k} k={label}>{dirLabel(dir, f[k])}</Info>
   const col = edit ? 'flex flex-col gap-2.5 pt-1' : '', lead = isLead(c), owes = SM.debtOpen(c.id), mine = c.id === SM.D.me.shop
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-4">
@@ -104,7 +104,7 @@ function Details({ c, f, put, err, edit }: { c: Client; f: Form; put: (p: Partia
           <Card title={blockedText()}>
             <Info k={L('Причина', 'Себебі', 'Reason')}>{c.blocked.why}</Info>
             <Info k={L('Когда', 'Қашан', 'When')}>{SM.date(c.blocked.date)}, {c.blocked.tm}</Info>
-            <Info k={L('Кто', 'Кім', 'Who')}>{roleName(c.blocked.by as AdminRole)}</Info>
+            <Info k={L('Кто', 'Кім', 'Who')}>{who(c.blocked.by)}</Info>
           </Card>
         )}
         <Card>

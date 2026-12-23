@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
-import { dirOptions } from '../../../sm/directories'
+import { dirNames } from '../../../sm/directories'
 import { canEdit } from '../access'
 import { ClearFilters, FilterSelect, SearchBox } from '../ui/Filters'
 import { Btn, PageHead } from '../ui/Page'
@@ -37,7 +37,7 @@ export function Vehicles() {
         <SearchBox value={get('q')} onChange={v => set({ q: v })} placeholder={L('Номер, модель, доставщик', 'Нөмір, модель, курьер', 'Plate, model, courier')} />
         <WhFilter />
         <FilterSelect label={L('Статус', 'Күйі', 'Status')} value={get('status')} options={(Object.keys(VAN) as VanState[]).map((s): [string, string] => [s, VAN[s].t()])} onPick={v => set({ status: v })} />
-        <FilterSelect label={L('Район', 'Аудан', 'District')} value={get('district')} options={dirOptions('districts')} onPick={v => set({ district: v })} />
+        <FilterSelect label={L('Район', 'Аудан', 'District')} value={get('district')} options={dirNames('districts')} onPick={v => set({ district: v })} />
         <FilterSelect label={L('Холод', 'Салқындатқыш', 'Cooling')} value={get('cool')} options={[['yes', L('Есть', 'Бар', 'Yes')], ['no', L('Нет', 'Жоқ', 'No')]]} onPick={v => set({ cool: v })} />
         <ClearFilters keys={['q', 'status', 'district', 'cool']} />
       </div>

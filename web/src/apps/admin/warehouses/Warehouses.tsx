@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
-import { dirOptions } from '../../../sm/directories'
+import { dirNames } from '../../../sm/directories'
 import { whs, type Warehouse } from '../../../sm/warehouses'
 import { canEdit } from '../access'
 import { ExcelList } from '../ui/Excel'
@@ -36,7 +36,7 @@ export function Warehouses() {
       </>} />
       <div className="flex flex-wrap items-center gap-2">
         <SearchBox value={get('q')} onChange={v => set({ q: v })} placeholder={L('Название, адрес', 'Атауы, мекенжайы', 'Name, address')} />
-        <FilterSelect label={L('Район', 'Аудан', 'District')} value={get('district')} options={dirOptions('districts')} onPick={v => set({ district: v })} />
+        <FilterSelect label={L('Район', 'Аудан', 'District')} value={get('district')} options={dirNames('districts')} onPick={v => set({ district: v })} />
         <FilterSelect label={L('Статус', 'Күйі', 'Status')} value={get('status')} options={[['on', whStatus({}).t], ['off', whStatus({ off: true }).t]]} onPick={v => set({ status: v })} />
         <ClearFilters keys={['q', 'district', 'status']} />
       </div>

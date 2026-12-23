@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
-import { dirLabel, dirOptions } from '../../../sm/directories'
+import { dirLabel, dirNames } from '../../../sm/directories'
 import { ownerName, ownerOf } from '../../agent/clientData'
 import { linesWord } from '../../shop/order'
 import { orderArea, streetOf, toOf, whOf } from '../../shop/orderPoint'
@@ -65,7 +65,7 @@ export function Orders() {
         <SearchBox value={get('q')} onChange={v => set({ q: v })} placeholder={L('Номер, клиент, БИН, телефон', 'Нөмір, клиент, БСН, телефон', 'Number, client, BIN, phone')} />
         <PeriodFilter from={from} to={to} onChange={(a, b) => set({ from: a, to: b })} />
         <WhFilter />
-        <FilterSelect label={L('Район', 'Аудан', 'District')} value={get('district')} options={dirOptions('districts')} onPick={v => set({ district: v })} />
+        <FilterSelect label={L('Район', 'Аудан', 'District')} value={get('district')} options={dirNames('districts')} onPick={v => set({ district: v })} />
         <FilterSelect label={L('Оплата', 'Төлем', 'Payment')} value={get('pay')} options={pays} onPick={v => set({ pay: v })} />
         <FilterSelect label={L('Производитель', 'Өндіруші', 'Producer')} value={get('producer')} options={names(SM.D.factories)} onPick={v => set({ producer: v })} />
         <FilterSelect label={L('Агент', 'Агент', 'Agent')} value={get('agent')} options={names(SM.agents())} onPick={v => set({ agent: v })} />

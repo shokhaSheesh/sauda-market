@@ -13,7 +13,8 @@ import { ScreenHeader } from '../shop/ScreenHeader'
 import { unitN } from '../shop/units'
 import { collects, countOf, draftOf, finishDelivery, isMine, returnAll, returnSum, saveDraft, type Draft, type Ret } from './courierData'
 import { ItemSearch, NotFound, ReturnBox, SEARCH_FROM, useItemSearch } from './DeliveryItems'
-import { SUPPORT } from './role'
+import { payOn } from '../../sm/settings'
+import { support } from './role'
 
 type Step = 'goods' | 'sign' | 'pay'
 
@@ -97,7 +98,7 @@ function Goods({ o, d, back, onChange, onNext }: { o: any; d: Draft; back: numbe
         {refused && (
           <div className="mx-4 mt-3 rounded-2xl bg-white p-4 text-[14px]">
             {L('Клиент отказался от всего заказа. Позвоните в поддержку.', 'Клиент бүкіл тапсырыстан бас тартты. Қолдауға қоңырау шалыңыз.', 'The client refused the whole order. Call support.')}
-            <a href={`tel:${SUPPORT.replace(/[^+\d]/g, '')}`} className="mt-1.5 flex items-center gap-1.5 font-medium text-brand"><Icon name="phone" size={16} />{SUPPORT}</a>
+            <a href={`tel:${support().replace(/[^+\d]/g, '')}`} className="mt-1.5 flex items-center gap-1.5 font-medium text-brand"><Icon name="phone" size={16} />{support()}</a>
           </div>
         )}
       </div>
@@ -113,7 +114,7 @@ function ReturnSheet({ item, cur, others, onSave, onClose }: { item: any; cur?: 
   const [n, setN] = useState(cur?.n ?? 1)
   const [why, setWhy] = useState(cur?.why ?? '')
   const max = item.qty - countOf(others) // the rest is already returned for other reasons
-  const options = dirOptions('returnReasons').filter(([id]) => !others.some(r => r.why === id))
+  const options = dirOptions('returnReasons', cur?.why).filter(([id]) => !others.some(r => r.why === id))
   const set = (v: number) => setN(Math.min(max, Math.max(0, v || 0)))
   const step = 'grid size-12 place-items-center rounded-xl bg-canvas hover:bg-line disabled:opacity-40'
   return (
@@ -219,7 +220,7 @@ function Pay({ o, due, back, onFinish }: { o: any; due: number; back: number; on
           {back > 0 && <span className="text-[13px] text-muted">{L('с учётом возврата', 'қайтаруды ескергенде', 'after the return')} −{SM.money(back)}</span>}
         </div>
         <div role="radiogroup" className="mx-4 mt-3 divide-y divide-line rounded-2xl bg-white px-4">
-          {(SM.ONDELIV as string[]).map(k => (
+          {(SM.ONDELIV as string[]).filter(k => payOn(k) || k === o.pay).map(k => (
             <button key={k} type="button" role="radio" aria-checked={how === k} onClick={() => setHow(k)} className="flex h-[54px] w-full items-center gap-3 text-left text-[15px] font-medium">
               <Icon name={PAY_ICON[k]} size={20} className="text-muted" />
               <span className="flex-1">{SM.tx(SM.D.pays[k])}</span>

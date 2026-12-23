@@ -1,8 +1,7 @@
 import { SM } from '../../../sm'
-import type { AdminRole } from '../access'
 
 /** Picking of one order: packs put aside per product (paid and gift packs together). */
-export type Pick = { date: string; start: string; by: AdminRole; got: Record<string, number>; done?: string }
+export type Pick = { date: string; start: string; by: string; got: Record<string, number>; done?: string }
 
 /** Packs of each product the order needs. */
 export function needOf(o: any): Record<string, number> {

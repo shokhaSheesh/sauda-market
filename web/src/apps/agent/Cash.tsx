@@ -6,6 +6,7 @@ import { Sheet } from '../../ui/Sheet'
 import { ScreenHeader } from '../shop/ScreenHeader'
 import { TAB_H } from '../shop/order'
 import { DayList } from './CashHistory'
+import { conf } from '../../sm/settings'
 import { cashShift, handInCash, pastDays } from './courierData'
 
 /** /agent/courier/cash: cash the courier holds (kept until it is handed in), today's money, past days.
@@ -23,6 +24,7 @@ export function Cash({ onOpen, onHistory }: { onOpen: (id: string) => void; onHi
         <div className="mx-4 mt-3 rounded-2xl bg-white p-4">
           <span className="block text-[14px] text-muted">{L('Наличные на руках', 'Қолдағы қолма-қол ақша', 'Cash on hand')}</span>
           <b className="mt-0.5 block text-[28px] font-bold tracking-[-0.6px]">{SM.money(k.hand)}</b>
+          {conf().cashLimit > 0 && k.hand >= conf().cashLimit && !k.waiting && <span className="mt-1 block text-[13px] text-[#D92D20]">{L('Сдайте кассу: лимит', 'Кассаны тапсырыңыз: лимит', 'Hand the cash in: the limit is')} {SM.money(conf().cashLimit)}</span>}
           {k.waiting && <span className="mt-1 block text-[13px] text-[#B45309]">{L('Кассир пересчитывает', 'Кассир санап жатыр', 'The cashier is counting')} {SM.money(k.waiting.sum)}</span>}
         </div>
 

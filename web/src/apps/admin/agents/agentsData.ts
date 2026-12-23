@@ -1,10 +1,10 @@
 import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
-import { roleName, adminRole, type AdminRole } from '../access'
+import { who, meId } from '../access'
 import { allVisits, moveOf, nextMonth, thisMonth, vState, type Rates, type Visit } from '../../agent/agentData'
 import { clientsOf } from '../../agent/clientData'
 
-export type Agent = { id: string; name: string; phone: string; since: string; areas: string[]; off?: boolean }
+export type Agent = { id: string; name: string; phone: string; since: string; areas: string[]; off?: boolean; boss?: string }
 export const agents = (): Agent[] => SM.agents()
 export const agentById = (id: string): Agent | undefined => agents().find(a => a.id === id)
 export const agentName = (id: string): string => { const a = agentById(id); return a ? SM.nm(a.name) : '' }
@@ -32,10 +32,10 @@ export function moveClients(from: string, to: string) {
 
 /* ---- visits ---- */
 export const visitOf = (id: string): Visit | undefined => allVisits().find(v => v.id === id)
-const who = (by?: string) => roleName((by ?? 'agents') as AdminRole)
+const office = (by?: string) => who(by ?? 'agents')
 /** Who planned the visit: the agent or the office. */
-export const addedBy = (v: Visit): string => (v.from ? agentName(v.from) : who(v.by))
-export const movedBy = (v: Visit): string => { const m = moveOf(v); return m ? `${m.by ? who(m.by) : agentName(v.agent)}, ${m.tm ?? ''}` : '' }
+export const addedBy = (v: Visit): string => (v.from ? agentName(v.from) : office(v.by))
+export const movedBy = (v: Visit): string => { const m = moveOf(v); return m ? `${m.by ? office(m.by) : agentName(v.agent)}, ${m.tm ?? ''}` : '' }
 /** Two planned visits of one agent at the same time: it happens after clients are moved to another agent. */
 export const clashes = (list: Visit[]): Set<string> => {
   const seen = new Map<string, string>(), out = new Set<string>()
@@ -60,6 +60,6 @@ export function setRates(onboard: number, first: number) {
   SM.save()
 }
 export function setPaid(ym: string, agent: string) {
-  SM.S.bonusPaid[`${ym}:${agent}`] = { date: SM.TODAY, by: adminRole() }
+  SM.S.bonusPaid[`${ym}:${agent}`] = { date: SM.TODAY, by: meId() }
   SM.save()
 }

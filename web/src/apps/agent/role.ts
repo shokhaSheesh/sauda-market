@@ -1,5 +1,7 @@
 import { SM } from '../../sm'
 import { L } from '../../sm/useSM'
+import { conf } from '../../sm/settings'
+import { bossOf } from '../../sm/staff'
 import { zoneOf } from './agentData'
 
 /** One app for agents and couriers: the role decides the workspace (tab bar + home). In the demo it is switched in Profile. */
@@ -27,9 +29,9 @@ export function me(r: Role = role()) {
   return { name: SM.nm(c.name) as string, sub: `${L('Доставщик', 'Курьер', 'Courier')} · ${vanText()}`, phone: c.phone as string }
 }
 
-/** Who staff call (demo; set in the admin panel later). */
-export const MANAGER = { name: 'Асхат Тлеубаев', phone: '+7 701 330 45 60' }
-export const SUPPORT = '+7 727 355 00 00'
+/** Who staff call: their manager (set on the agent's or courier's page) and Sauda's support (general settings). */
+export const manager = () => (role() === 'agent' ? bossOf(SM.agent(), 'agents') : bossOf(courier(), 'logist'))
+export const support = (): string => conf().support
 
 export const initials = (name: string) => name.split(' ').map(x => x[0]).join('').slice(0, 2)
 

@@ -8,6 +8,7 @@ import { toast } from '../../../ui/Toast'
 import { plate } from '../supply/supplyData'
 import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
 import { savedToast } from '../ui/QtyInput'
+import { PickList } from '../ui/PickList'
 import { RadioList } from '../ui/RadioList'
 import { SelectField } from '../ui/SelectField'
 import { TextField } from '../ui/TextField'
@@ -71,12 +72,7 @@ function Form({ id }: { id?: string }) {
             </div>
           </Card>
           <Card title={L('Районы', 'Аудандар', 'Districts')}>
-            <div className="flex flex-wrap gap-2 pb-2 pt-1">
-              {dirOptions('districts').map(([a, t]) => {
-                const on = f.areas.includes(a)
-                return <button key={a} type="button" aria-pressed={on} onClick={() => put({ areas: on ? f.areas.filter(x => x !== a) : [...f.areas, a] })} className={`h-9 rounded-[10px] border px-3 text-[14px] ${on ? 'border-brand bg-brand-050 font-medium text-brand' : 'border-line hover:border-[#C4C6CC]'}`}>{t}</button>
-              })}
-            </div>
+              <PickList title={L('Районы', 'Аудандар', 'Districts')} items={dirOptions('districts', f.areas).map(([id, title]) => ({ id, title }))} value={f.areas} onChange={areas => put({ areas })} bad={tried && !!err.areas} />
             {problem('areas')}
           </Card>
         </div>

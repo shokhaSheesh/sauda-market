@@ -42,11 +42,11 @@ export function Profile({ onOpen, onSignOut }: { onOpen: Open; onSignOut: () => 
           <span className="grid size-10 shrink-0 place-items-center rounded-full text-white" style={{ background: `linear-gradient(135deg, ${lv.c1}, ${lv.c2})` }}><Icon name={lv.ic} size={20} /></span>
           <div className="min-w-0 flex-1">
             <small className="block text-xs text-muted">Sauda Club</small>
-            <b className="text-[15px] font-semibold">{SM.lvlName(lv)} · {L('кешбэк', 'кешбэк', 'cashback')} {SM.pct(lv.earn)}</b>
+            <b className="text-[15px] font-semibold">{SM.lvlName(lv)} · {L('кешбек', 'кешбэк', 'cashback')} {SM.pct(lv.earn)}</b>
           </div>
           <Icon name="chev-r" size={18} className="text-muted" />
         </div>
-        <div className="mt-4"><small className="block text-xs text-muted">{L('Кешбэк', 'Кешбэк', 'Cashback')}</small><b className="text-[22px] font-bold">{SM.money(SM.cbBal())}</b></div>
+        <div className="mt-4"><small className="block text-xs text-muted">{L('Кешбек', 'Кешбэк', 'Cashback')}</small><b className="text-[22px] font-bold">{SM.money(SM.cbBal())}</b></div>
         {nx && <>
           <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-canvas"><i className="block h-full rounded-full bg-brand" style={{ width: `${pc.toFixed(1)}%` }} /></span>
           <span className="mt-1.5 block text-xs text-muted">{L('До уровня', 'Деңгейге дейін', 'To')} {SM.lvlName(nx)} — {SM.money(nx.from - v)}</span>

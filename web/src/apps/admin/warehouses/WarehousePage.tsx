@@ -73,7 +73,7 @@ function Form({ id }: { id?: string }) {
           <div className="flex flex-col gap-4">
             <Card title={L('Районы доставки', 'Жеткізу аудандары', 'Delivery districts')}>
               <p className="mb-2 text-[13px] text-muted">{L('Заказы из этих районов собирает этот склад. Заказы, уже отправленные на завод, остаются на прежнем.', 'Осы аудандардың тапсырыстарын осы қойма жинайды. Зауытқа жіберілген тапсырыстар бұрынғысында қалады.', 'This warehouse handles orders from these districts. Orders already sent to a factory stay where they are.')}</p>
-              {dirOptions('districts').map(([a, t]) => {
+              {dirOptions('districts', w?.areas).map(([a, t]) => {
                 const mine = !!w?.areas.includes(a), on = f.areas.includes(a), other = whs().find(x => x.id !== id && x.areas.includes(a))
                 return (
                   <button key={a} type="button" role="checkbox" aria-checked={on} disabled={mine} onClick={() => put({ areas: on ? f.areas.filter(x => x !== a) : [...f.areas, a] })}

@@ -30,7 +30,7 @@ export function OrderDetail({ id, onBack, onCart, onOpen }: { id: string; onBack
   const canCancel = ['new', 'erp'].includes(o.status) // until picking starts
   const ps = SM.payState(o)
   const toPay = o.total - (o.cb || 0)
-  const cbE = o.cbEarn != null ? o.cbEarn : SM.cbEarnOf(o)
+  const cbE = SM.cbEarnOf(o)
   const label = (s: string) => s === 'new' ? L('Оформлен', 'Рәсімделді', 'Placed') : SM.status(s)
 
   const head = cancelled ? L('Заказ отменён', 'Тапсырыс жойылды', 'Order cancelled')
@@ -138,7 +138,7 @@ export function OrderDetail({ id, onBack, onCart, onOpen }: { id: string; onBack
       <section className="mx-4 mt-3 rounded-2xl bg-white p-4 text-[14px]">
         <Row k={L('Оплата', 'Төлем', 'Payment')} v={SM.tx(SM.D.pays[o.pay]) || o.pay} />
         <Row k={L('Товары', 'Тауарлар', 'Items')} v={SM.money(o.total)} />
-        {!cancelled && cbE > 0 && <Row k={delivered && o.cbEarn != null ? L('Кешбек начислен', 'Кешбэк есептелді', 'Cashback credited') : L('Кешбек после доставки', 'Жеткізуден кейін кешбэк', 'Cashback after delivery')} v={<span className="text-[#1E9E4A]">+{SM.money(cbE)}</span>} />}
+        {!cancelled && cbE > 0 && <Row k={delivered ? L('Кешбек начислен', 'Кешбэк есептелді', 'Cashback credited') : L('Кешбек после доставки', 'Жеткізуден кейін кешбэк', 'Cashback after delivery')} v={<span className="text-[#1E9E4A]">+{SM.money(cbE)}</span>} />}
         {o.cb > 0 && <Row k={L('Оплачено кешбеком', 'Кешбэкпен төленді', 'Paid with cashback')} v={<span className="text-[#1E9E4A]">−{SM.money(o.cb)}</span>} />}
         <Row k={L('Доставка', 'Жеткізу', 'Delivery')} v={<span className="text-[#1E9E4A]">{L('Бесплатно', 'Тегін', 'Free')}</span>} />
         <div className="mt-2 flex items-baseline justify-between border-t border-line pt-3">
@@ -158,7 +158,7 @@ export function OrderDetail({ id, onBack, onCart, onOpen }: { id: string; onBack
         )}
       </div>
 
-      {rate && <WriteReview p={SM.prod(rate.pid)} initial={rate.n} onClose={() => setRate(null)} />}
+      {rate && <WriteReview p={SM.prod(rate.pid)} order={o.id} initial={rate.n} onClose={() => setRate(null)} />}
 
       {askCancel && canCancel && (
         <Sheet title={L('Отменить заказ?', 'Тапсырыстан бас тарту керек пе?', 'Cancel the order?')} onClose={() => setAskCancel(false)}

@@ -97,7 +97,7 @@ export function ClientInvoices({ c }: { c: Client }) {
   const all = invoices(c.id), rows = all.filter(d => !get('inv') || invState(d) === get('inv')), left = (d: Invoice): number => SM.debtLeft(d)
   const late = all.filter(d => invState(d) === 'late').reduce((t, d) => t + left(d), 0), used: number = SM.limitUsed(c.id)
   const columns: Column<Invoice>[] = [
-    { id: 'order', title: L('Заказ', 'Тапсырыс', 'Order'), sort: d => d.order, cell: d => (SM.order(d.order) ? <Link to={`/admin/orders/${d.order}`} className="font-semibold hover:text-brand">{d.order}</Link> : <b className="font-semibold">{d.order}</b>) },
+    { id: 'order', title: L('Заказ', 'Тапсырыс', 'Order'), sort: d => d.order, cell: d => (SM.order(d.order) ? <Link to={`/admin/orders/${d.order}`} onClick={e => e.stopPropagation()} className="font-semibold hover:text-brand">{d.order}</Link> : <b className="font-semibold">{d.order}</b>) },
     { id: 'issued', title: L('Выставлен', 'Шығарылды', 'Issued'), sort: d => d.issued, cell: d => SM.date(d.issued) },
     { id: 'due', title: L('Оплатить до', 'Төлеу мерзімі', 'Due'), sort: d => d.due, cell: d => SM.date(d.due) },
     { id: 'amount', title: L('Сумма', 'Сомасы', 'Amount'), right: true, sort: d => d.amount, cell: d => SM.money(d.amount) },
@@ -112,7 +112,7 @@ export function ClientInvoices({ c }: { c: Client }) {
           <span className="ml-auto"><ExcelList name={`${L('Счета', 'Шоттар', 'Invoices')} ${SM.nm(c.name)}`} rows={rows} columns={columns} cols={[
             [L('Заказ', 'Тапсырыс', 'Order'), d => d.order], [L('Выставлен', 'Шығарылды', 'Issued'), d => d.issued], [L('Оплатить до', 'Төлеу мерзімі', 'Due'), d => d.due], [L('Сумма, ₸', 'Сомасы, ₸', 'Amount, ₸'), d => d.amount], [L('Осталось, ₸', 'Қалды, ₸', 'Left, ₸'), left], [L('Статус', 'Күйі', 'Status'), d => INV[invState(d)].t()]]} /></span>
         </div>
-        <Table rows={rows} columns={columns} rowKey={d => d.id} empty={L('Счетов нет', 'Шот жоқ', 'No invoices')} />
+        <Table rows={rows} columns={columns} rowKey={d => d.id} to={canSee('invoices') ? d => `/admin/invoices/${d.id}` : undefined} empty={L('Счетов нет', 'Шот жоқ', 'No invoices')} />
       </div>
       <Card>
         <Info k={L('К оплате', 'Төлеуге', 'To pay')}><b className="font-semibold">{SM.money(SM.debtOpen(c.id))}</b></Info>

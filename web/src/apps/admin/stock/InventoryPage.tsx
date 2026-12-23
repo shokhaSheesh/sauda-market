@@ -6,7 +6,7 @@ import { Dialog } from '../../../ui/Dialog'
 import { ProductThumb } from '../../../ui/ProductThumb'
 import { toast } from '../../../ui/Toast'
 import { unitN } from '../../shop/units'
-import { canEdit, roleName } from '../access'
+import { canEdit, who } from '../access'
 import { inventoryDoc } from '../exports'
 import { signed } from '../supply/supplyData'
 import { ExcelBtn } from '../ui/Excel'
@@ -59,8 +59,8 @@ export function InventoryPage() {
         </>} />
       <Card>
         <div className="flex gap-10 text-[14px]">
-          {([[L('Склад', 'Қойма', 'Warehouse'), whName(i.wh)], [L('Что считают', 'Не саналады', 'What is counted'), whatText(i)], [L('Начата', 'Басталды', 'Started'), `${SM.date(i.date)}, ${i.tm}`], [L('Начал', 'Бастаған', 'Started by'), roleName(i.by)],
-            ...(i.done ? [[L('Завершена', 'Аяқталды', 'Finished'), `${SM.date(i.done.date)}, ${i.done.tm}`], [L('Завершил', 'Аяқтаған', 'Finished by'), roleName(i.done.by)]] : [])] as [string, string][]).map(([k, v]) => <span key={k}><span className="block text-[13px] text-muted">{k}</span>{v}</span>)}
+          {([[L('Склад', 'Қойма', 'Warehouse'), whName(i.wh)], [L('Что считают', 'Не саналады', 'What is counted'), whatText(i)], [L('Начата', 'Басталды', 'Started'), `${SM.date(i.date)}, ${i.tm}`], [L('Начал', 'Бастаған', 'Started by'), who(i.by)],
+            ...(i.done ? [[L('Завершена', 'Аяқталды', 'Finished'), `${SM.date(i.done.date)}, ${i.done.tm}`], [L('Завершил', 'Аяқтаған', 'Finished by'), who(i.done.by)]] : [])] as [string, string][]).map(([k, v]) => <span key={k}><span className="block text-[13px] text-muted">{k}</span>{v}</span>)}
         </div>
       </Card>
       {work && <Scanner paused={!!ask} demo={(left[0] ?? lines[0]) && SM.prod((left[0] ?? lines[0]).pid).barcode} onRead={c => { const r = scanInv(id, c); setLast(r.pid ?? ''); if (r.pid) set({ q: '', show: '', sort: '' }); return r.err }} />}

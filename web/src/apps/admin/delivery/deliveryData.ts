@@ -1,10 +1,10 @@
 import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
 import { cashShift, courierStats, myOrders, returnsState, stops, type Stop } from '../../agent/courierData'
-import { adminRole } from '../access'
+import { meId } from '../access'
 import { away, loaded, saveVan, vanOfCourier, vanState, type Van } from './loadData'
 
-export type Courier = { id: string; name: string; phone: string; since: string; off?: boolean }
+export type Courier = { id: string; name: string; phone: string; since: string; off?: boolean; boss?: string }
 export const couriers = (): Courier[] => SM.couriers()
 export const courierById = (id: string): Courier | undefined => couriers().find(c => c.id === id)
 
@@ -16,8 +16,8 @@ export const failOf = (id: string): Fail | undefined => SM.S.fails[id]
 export function failOrder(id: string, why: string, next: Next) {
   const o = SM.order(id), l = SM.loadOf(id)
   if (!o || !l || o.status !== 'shipping') return
-  SM.S.fails[id] = { tm: SM.now(), why, next, by: adminRole(), courier: SM.courierOf(o).id, veh: l.veh, out: l.out ?? SM.tripOf(l.veh)?.out ?? '', items: o.items.map((i: any) => ({ ...i })) } satisfies Fail
-  if (next === 'cancel') { SM.setStatus(id, 'cancelled', adminRole()); return }
+  SM.S.fails[id] = { tm: SM.now(), why, next, by: meId(), courier: SM.courierOf(o).id, veh: l.veh, out: l.out ?? SM.tripOf(l.veh)?.out ?? '', items: o.items.map((i: any) => ({ ...i })) } satisfies Fail
+  if (next === 'cancel') { SM.setStatus(id, 'cancelled', meId()); return }
   const live = SM.S.orders.find((x: any) => x.id === id)
   if (live) live.status = 'picking'; else SM.S.status[id] = 'picking'
   SM.S.load[id] = null
@@ -54,8 +54,8 @@ export function phoneInput(v: string): string {
   d = d.slice(0, 10)
   return d ? '+7 ' + [d.slice(0, 3), d.slice(3, 6), d.slice(6, 8), d.slice(8)].filter(Boolean).join(' ') : ''
 }
-/** The phone is the sign-in, so agents and couriers can't share one. */
-export const phoneTaken = (phone: string, id?: string): boolean => [...couriers(), ...SM.agents()].some((x: any) => x.id !== id && digits(x.phone ?? '') === digits(phone))
+/** The phone is the sign-in, so agents, couriers and office staff can't share one. */
+export const phoneTaken = (phone: string, id?: string): boolean => [...couriers(), ...SM.agents(), ...SM.staff()].some((x: any) => x.id !== id && digits(x.phone ?? '') === digits(phone))
 /** The van can't be taken from the courier now. */
 export const vanLocked = (v?: Van): boolean => !!v && (away(v) || loaded(v).length > 0)
 /** Why the account can't be turned off, or ''. */

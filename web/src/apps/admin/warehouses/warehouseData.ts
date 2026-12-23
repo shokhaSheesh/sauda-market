@@ -2,6 +2,7 @@ import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
 import { dirLabel } from '../../../sm/directories'
 import { whById, whs, type Warehouse } from '../../../sm/warehouses'
+import { staff } from '../../../sm/staff'
 import { whOf } from '../../shop/orderPoint'
 import { vans, whOfVan } from '../delivery/loadData'
 import { stock, giveCells, homeZone, zones } from '../stock/stockData'
@@ -25,6 +26,7 @@ export function whyOpen(id: string): string {
   if (SM.orders().some((o: any) => ['new', 'erp', 'picking', 'shipping'].includes(o.status) && whOf(o) === id) || allPOs().some(p => whOfPO(p) === id && !p.recv?.done))
     return L('Есть незавершённые заказы или поставки', 'Аяқталмаған тапсырыстар немесе жеткізілімдер бар', 'There are unfinished orders or deliveries')
   if (goodsIn(id)) return L('На складе ещё есть товар', 'Қоймада тауар бар', 'There are still goods in it')
+  if (staff().some(s => !s.off && s.wh === id)) return L('К складу привязаны сотрудники', 'Қоймаға қызметкерлер бекітілген', 'Staff are still assigned to it')
   return vansOf(id) ? L('К складу привязаны машины', 'Қоймаға көліктер бекітілген', 'Vans are still assigned to it') : ''
 }
 

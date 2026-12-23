@@ -1,6 +1,6 @@
 import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
-import { adminRole, type AdminRole } from '../access'
+import { meId } from '../access'
 import { addMove, inCell, inCells } from './stockData'
 
 /* Inventory: the storekeeper counts what really lies in the cells of one warehouse.
@@ -8,7 +8,7 @@ import { addMove, inCell, inCells } from './stockData'
 export type What = 'all' | 'cat' | 'brand'
 /** `was` = what the system had at the moment of counting, so goods that move later don't spoil the difference. */
 export type Count = { was: number; fact: number }
-export type Inv = { id: string; wh: string; what: What; of: string[]; pids: string[]; date: string; tm: string; by: AdminRole; lines: Record<string, Count>; done?: { date: string; tm: string; by: AdminRole } }
+export type Inv = { id: string; wh: string; what: What; of: string[]; pids: string[]; date: string; tm: string; by: string; lines: Record<string, Count>; done?: { date: string; tm: string; by: string } }
 
 export const invs = (): Inv[] => (Object.values(SM.S.invs) as Inv[]).sort((a, b) => (b.date + b.tm + b.id).localeCompare(a.date + a.tm + a.id))
 export const invById = (id: string): Inv | undefined => SM.S.invs[id]
@@ -27,7 +27,7 @@ export const docId = (p: string, list: Record<string, unknown>): string => {
 }
 export function startInv(wh: string, what: What, of: string[]): string {
   const id = docId('INV', SM.S.invs)
-  SM.S.invs[id] = { id, wh, what, of: what === 'all' ? [] : of, pids: pidsOf(what, of), date: SM.TODAY, tm: SM.now(), by: adminRole(), lines: {} } satisfies Inv
+  SM.S.invs[id] = { id, wh, what, of: what === 'all' ? [] : of, pids: pidsOf(what, of), date: SM.TODAY, tm: SM.now(), by: meId(), lines: {} } satisfies Inv
   SM.save()
   return id
 }
@@ -56,7 +56,7 @@ export function finishInv(id: string) {
     const d = Math.max(c.fact - c.was, -Math.max(0, inCell(pid, i.wh)))
     if (d) addMove({ wh: i.wh, pid, kind: 'inv', qty: d, ref: id })
   }
-  SM.S.invs[id] = { ...i, done: { date: SM.TODAY, tm: SM.now(), by: adminRole() } }
+  SM.S.invs[id] = { ...i, done: { date: SM.TODAY, tm: SM.now(), by: meId() } }
   SM.save()
 }
 /** One scan = one pack. */

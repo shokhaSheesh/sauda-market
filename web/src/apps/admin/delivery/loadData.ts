@@ -3,7 +3,7 @@ import { L } from '../../../sm/useSM'
 import { dirLabel } from '../../../sm/directories'
 import { MAIN, whName } from '../../../sm/warehouses'
 import { orderArea, whOf } from '../../shop/orderPoint'
-import { adminRole } from '../access'
+import { meId } from '../access'
 import { pickState } from '../picking/pickData'
 import { stillInVan } from '../picking/pickState'
 import type { Cols } from '../ui/Excel'
@@ -108,7 +108,7 @@ export function sendVan(id: string) {
   SM.S.trips[id] = { out }
   // the order remembers its courier: the van may get another one later
   for (const o of list) SM.S.load[o.id] = { ...SM.S.load[o.id], courier: v.courier, out }
-  list.forEach(o => SM.setStatus(o.id, 'shipping', adminRole()))
+  list.forEach(o => SM.setStatus(o.id, 'shipping', meId()))
 }
 
 /* ---- the list of vans ---- */

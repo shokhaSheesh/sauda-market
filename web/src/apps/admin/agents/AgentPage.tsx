@@ -15,10 +15,13 @@ import { ExcelList } from '../ui/Excel'
 import { ClearFilters, FilterSelect, SearchBox } from '../ui/Filters'
 import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
 import { savedToast } from '../ui/QtyInput'
+import { PickList } from '../ui/PickList'
 import { RadioList } from '../ui/RadioList'
 import { Table, type Column } from '../ui/Table'
 import { Tabs } from '../ui/Tabs'
+import { SelectField } from '../ui/SelectField'
 import { TextField } from '../ui/TextField'
+import { bossOf, canLead, staff } from '../../../sm/staff'
 import { useQuery } from '../ui/useQuery'
 import { agentById, moveClients, saveAgent, whyKeepAgent, working, type Agent } from './agentsData'
 import { paidText } from './Plans'
@@ -37,7 +40,7 @@ function Page({ id }: { id?: string }) {
   const SM = useSM()
   const back = useBack('/admin/agents'), { get, set } = useQuery()
   const a = id ? agentById(id) : undefined, tab = a && TABS.includes(get('tab')) ? get('tab') : ''
-  const [f, setF] = useState({ name: a ? SM.nm(a.name) as string : '', phone: a?.phone ?? '', since: a?.since ?? SM.TODAY as string, areas: a?.areas ?? [], off: !!a?.off })
+  const [f, setF] = useState({ name: a ? SM.nm(a.name) as string : '', phone: a?.phone ?? '', since: a?.since ?? SM.TODAY as string, areas: a?.areas ?? [], off: !!a?.off, boss: bossOf(a ?? {}, 'agents')?.id ?? '' })
   const [tried, setTried] = useState(false), [ask, setAsk] = useState<'move' | 'visit' | null>(null)
   const put = (p: Partial<typeof f>) => setF(o => ({ ...o, ...p }))
   const n = a ? clientsOf(a.id).length : 0, keep = a && !a.off ? whyKeepAgent(a.id) : ''
@@ -50,7 +53,7 @@ function Page({ id }: { id?: string }) {
     setTried(true)
     if (Object.values(err).some(Boolean)) { toast(L('Проверьте поля', 'Өрістерді тексеріңіз', 'Check the fields'), 'error'); return }
     // the name stays as it was unless it is edited
-    saveAgent({ id, name: a && f.name.trim() === SM.nm(a.name) ? a.name : f.name.trim(), phone: f.phone, since: f.since, areas: f.areas, off: f.off && !keep })
+    saveAgent({ id, name: a && f.name.trim() === SM.nm(a.name) ? a.name : f.name.trim(), phone: f.phone, since: f.since, areas: f.areas, off: f.off && !keep, boss: f.boss })
     savedToast()
     if (!id) back()
   }
@@ -74,16 +77,12 @@ function Page({ id }: { id?: string }) {
                 <TextField autoFocus={!id} label={L('Имя и фамилия', 'Аты-жөні', 'Full name')} value={f.name} onChange={v => put({ name: v })} />{problem('name')}
                 <TextField label={L('Телефон', 'Телефон', 'Phone')} value={f.phone} onChange={v => put({ phone: phoneInput(v) })} placeholder="+7 700 000 00 00" />{problem('phone')}
                 <DateField label={L('Работает с', 'Жұмыс бастады', 'Since')} value={f.since} max={SM.TODAY} onChange={v => put({ since: v })} />
+                <SelectField label={L('Руководитель', 'Басшы', 'Manager')} value={f.boss} options={staff().filter(x => canLead(x, 'agents') || x.id === f.boss).map((x): [string, string] => [x.id, SM.nm(x.name)])} onPick={v => put({ boss: v })} />
                 <p className="px-1 text-[13px] text-muted">{L('По этому номеру агент входит в приложение.', 'Агент қосымшаға осы нөмірмен кіреді.', 'The agent signs in to the app with this number.')}</p>
               </div>
             </Card>
             <Card title={L('Районы', 'Аудандар', 'Districts')}>
-              <div className="flex flex-wrap gap-2 pt-1">
-                {dirOptions('districts').map(([x, t]) => {
-                  const on = f.areas.includes(x)
-                  return <button key={x} type="button" aria-pressed={on} onClick={() => put({ areas: on ? f.areas.filter(y => y !== x) : [...f.areas, x] })} className={`h-9 rounded-[10px] border px-3 text-[14px] ${on ? 'border-brand bg-brand-050 font-medium text-brand' : 'border-line hover:border-[#C4C6CC]'}`}>{t}</button>
-                })}
-              </div>
+              <PickList title={L('Районы', 'Аудандар', 'Districts')} items={dirOptions('districts', f.areas).map(([id, title]) => ({ id, title }))} value={f.areas} onChange={areas => put({ areas })} bad={tried && !!err.areas} />
               {tried && err.areas && <p role="alert" className="mt-2 text-[13px] text-[#D92D20]">{err.areas}</p>}
             </Card>
           </div>

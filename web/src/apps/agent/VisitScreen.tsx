@@ -6,6 +6,8 @@ import { Button } from '../../ui/Button'
 import { Sheet } from '../../ui/Sheet'
 import { ProductThumb } from '../../ui/ProductThumb'
 import { toast } from '../../ui/Toast'
+import { visitSteps } from '../../sm/directories'
+import { conf, courierPay } from '../../sm/settings'
 import { ScreenHeader } from '../shop/ScreenHeader'
 import { SELLER } from '../shop/order'
 import { ContactButtons } from './ContactButtons'
@@ -32,7 +34,7 @@ export function VisitScreen({ id, onBack, onFinished }: { id: string; onBack: ()
   const today = r.date === SM.TODAY
 
   const finish = () => {
-    if (!v || !Object.keys(v.steps).length) { toast(L('Отметьте хотя бы один пункт обучения', 'Кем дегенде бір оқыту тармағын белгілеңіз', 'Tick at least one training item')); return }
+    if (!v || !SM.vSteps(r)) { toast(L('Отметьте хотя бы один пункт обучения', 'Кем дегенде бір оқыту тармағын белгілеңіз', 'Tick at least one training item')); return }
     SM.visitEnd(r.id)
     toast(L('Визит завершён', 'Сапар аяқталды', 'Visit finished'))
     onFinished()
@@ -64,7 +66,7 @@ export function VisitScreen({ id, onBack, onFinished }: { id: string; onBack: ()
               className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[10px] bg-brand text-base font-semibold text-white hover:bg-brand-600 disabled:opacity-70">
               <Icon name="map" size={18} />{checking === r.id ? L('Проверяем GPS…', 'GPS тексеру…', 'Checking GPS…') : L('Начать визит', 'Сапарды бастау', 'Start visit')}
             </button>
-            <p className="mt-2 text-center text-[12.5px] text-muted">{L('Визит засчитается в 100 м от точки', 'Сапар нүктеден 100 м ішінде есептеледі', 'The visit counts within 100 m of the outlet')}</p>
+            <p className="mt-2 text-center text-[12.5px] text-muted">{L(`Визит засчитается в ${conf().gps} м от точки`, `Сапар нүктеден ${conf().gps} м ішінде есептеледі`, `The visit counts within ${conf().gps} m of the outlet`)}</p>
           </> : (
             <button type="button" onClick={finish}
               className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[10px] bg-brand text-base font-semibold text-white hover:bg-brand-600">
@@ -96,7 +98,7 @@ function Steps({ r }: { r: Visit }) {
   const vs = vState(r)
   const done = vs === 'done'
   const seeded = done && !v // finished before today's demo session: the full visit happened
-  const n = SM.D.trainSteps.length
+  const n = visitSteps(v).length
   const F: [string, boolean][] = [
     ['GPS', !!(v && v.start) || done],
     ['QR', !!SM.S.onb[r.shop] || !SM.isLead(r.shop)],
@@ -186,8 +188,7 @@ function ActivationQr({ r }: { r: Visit }) {
 function Training({ r }: { r: Visit }) {
   const SM = useSM()
   const v = SM.S.visits[r.id]
-  const steps = SM.D.trainSteps as { id: string; ic: string; t: unknown; d: unknown }[]
-  const n = Object.keys(v.steps).length
+  const steps = visitSteps(v), n = SM.vSteps(r)
   return (
     <>
       <Title right={`${n}/${steps.length}`}>{L('Обучение', 'Оқыту', 'Training')}</Title>
@@ -201,8 +202,8 @@ function Training({ r }: { r: Visit }) {
                 {on && <Icon name="check" size={13} stroke={3} />}
               </span>
               <span className={`min-w-0 flex-1 py-2.5 ${i < steps.length - 1 ? 'border-b border-line' : ''}`}>
-                <b className={`block text-[15px] font-medium ${on ? 'text-muted line-through decoration-[#C7CAD1]' : ''}`}>{SM.tx(t.t)}</b>
-                <span className="block text-[13px] leading-snug text-muted">{SM.tx(t.d)}</span>
+                <b className={`block text-[15px] font-medium ${on ? 'text-muted line-through decoration-[#C7CAD1]' : ''}`}>{SM.tx(t.n)}</b>
+                {t.d && <span className="block text-[13px] leading-snug text-muted">{SM.tx(t.d)}</span>}
               </span>
             </button>
           )
@@ -243,7 +244,7 @@ function FirstOrder({ r }: { r: Visit }) {
   })
   const place = () => {
     const items = lines.filter(l => l.q > 0).map(l => ({ pid: l.pid, qty: l.q }))
-    const o = SM.agentOrder(r.id, items, 'now')
+    const o = SM.agentOrder(r.id, items, courierPay())
     if (o) toast(`${L('Заказ', 'Тапсырыс', 'Order')} ${o.id} ${L('оформлен — клиент получил пуш', 'рәсімделді — клиент пуш алды', 'placed — the client got a push')}`)
   }
 
@@ -298,7 +299,7 @@ function Note({ r }: { r: Visit }) {
 function Summary({ r }: { r: Visit }) {
   const SM = useSM()
   const v = recOf(r)
-  const n = SM.D.trainSteps.length
+  const n = visitSteps(v).length
   const order = v?.order && SM.order(v.order)
   const rows: [string, string][] = [
     [L('Обучение', 'Оқыту', 'Training'), `${SM.vSteps(r)}/${n}`],

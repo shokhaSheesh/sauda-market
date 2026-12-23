@@ -5,7 +5,7 @@ import { whById, whName } from '../../sm/warehouses'
 import { ownerName } from '../agent/clientData'
 import { orderLines, payNote, toCollect, whyText } from '../agent/courierData'
 import { orderArea, streetOf, toOf, whOf } from '../shop/orderPoint'
-import { roleName, type AdminRole } from './access'
+import { who } from './access'
 import { RUN, type Run } from './delivery/deliveryData'
 import { gotOf, RET, WHERE, whereOf, whOfRet, type RetRow } from './returns/returnData'
 import { payable, refundOf, vanOf } from './orders/orderData'
@@ -15,6 +15,12 @@ import type { Cor } from './stock/correctionData'
 import { INV, invLines, whatText, type Inv } from './stock/inventoryData'
 import { byName, diffOf, facOf, qtyOf, RECV, recvState, whOfPO, type Line, type PO } from './supply/supplyData'
 import type { Doc } from './ui/Excel'
+import { conf } from '../../sm/settings'
+import { paidOf, type Invoice } from '../../sm/invoices'
+import { monthTitle } from '../../ui/MonthCalendar'
+import { INV as INVOICE, invState } from './clients/clientsData'
+import { invoiceOrder, leftOf } from './finance/invoiceData'
+import { facLeft, facPaid, pctOf, SETTLE, settleState, type Settle } from './finance/settleData'
 import type { Val } from './ui/xlsx'
 
 /* One document = one Excel file: its details on top, its products below. */
@@ -87,7 +93,7 @@ export function returnDoc({ r, st }: RetRow): Doc {
     name: sheet(),
     info: [
       [L('Возврат', 'Қайтару', 'Return'), r.id], WH(whOfRet(r)), [STATUS(), RET[st].t()], [L('Доставщик', 'Курьер', 'Courier'), name], [L('Машина', 'Көлік', 'Van'), v?.plate],
-      [L('Сдан', 'Тапсырылды', 'Handed in'), r.tm && `${r.date}T${r.tm}`], [L('Принят', 'Қабылданды', 'Accepted'), r.ok && `${r.date}T${r.ok}`], [L('Принял', 'Қабылдаған', 'Accepted by'), r.who && roleName(r.who as AdminRole)],
+      [L('Сдан', 'Тапсырылды', 'Handed in'), r.tm && `${r.date}T${r.tm}`], [L('Принят', 'Қабылданды', 'Accepted'), r.ok && `${r.date}T${r.ok}`], [L('Принял', 'Қабылдаған', 'Accepted by'), r.who && who(r.who)],
     ],
     head: [...product(), L('Заказ', 'Тапсырыс', 'Order'), L('Клиент', 'Клиент', 'Client'), L('Причина', 'Себебі', 'Reason'), UNIT(), L('Вернули', 'Қайтарылды', 'Returned'), ...(counted ? [L('Принято', 'Қабылданды', 'Received'), L('Куда', 'Қайда', 'Goes to')] : [])],
     rows: r.lines.map(l => [...nameOf(l.pid), l.o, clientOf(SM.order(l.o)), whyText(l.why), unitOf(l.pid), l.n, ...(counted ? [gotOf(r, l), WHERE().find(w => w[0] === whereOf(r, l))![1]] : [])]),
@@ -115,7 +121,7 @@ export function pickDoc(o: any): Doc {
     name: sheet(),
     info: [
       [L('Заказ', 'Тапсырыс', 'Order'), o.id], [STATUS(), st && PICK[st].t()], ...where(o),
-      [L('Сборщик', 'Жинаушы', 'Picker'), p && roleName(p.by)], [L('Начата', 'Басталды', 'Started'), p && `${p.date}T${p.start}`], [L('Завершена', 'Аяқталды', 'Finished'), p?.done && `${p.date}T${p.done}`],
+      [L('Сборщик', 'Жинаушы', 'Picker'), p && who(p.by)], [L('Начата', 'Басталды', 'Started'), p && `${p.date}T${p.start}`], [L('Завершена', 'Аяқталды', 'Finished'), p?.done && `${p.date}T${p.done}`],
     ],
     head: [L('Ячейка', 'Ұяшық', 'Cell'), ...product(), UNIT(), L('Нужно', 'Керек', 'Needed'), L('Собрано', 'Жиналды', 'Picked')],
     rows: pickLines(o).map(l => [l.cell, ...nameOf(l.pid), unitOf(l.pid), l.need, p ? l.got : 0]),
@@ -128,7 +134,7 @@ export function inventoryDoc(i: Inv): Doc {
     name: sheet(),
     info: [
       [L('Инвентаризация', 'Түгендеу', 'Inventory'), i.id], WH(i.wh), [L('Что считают', 'Не саналады', 'What is counted'), whatText(i)], [STATUS(), INV(i).t],
-      [L('Начата', 'Басталды', 'Started'), `${i.date}T${i.tm}`], [L('Завершена', 'Аяқталды', 'Finished'), i.done && `${i.done.date}T${i.done.tm}`], [L('Кто', 'Кім', 'By'), roleName(i.done?.by ?? i.by)],
+      [L('Начата', 'Басталды', 'Started'), `${i.date}T${i.tm}`], [L('Завершена', 'Аяқталды', 'Finished'), i.done && `${i.done.date}T${i.done.tm}`], [L('Кто', 'Кім', 'By'), who(i.done?.by ?? i.by)],
     ],
     head: [L('Ячейка', 'Ұяшық', 'Cell'), ...product(), UNIT(), L('Должно быть', 'Болуы керек', 'Should be'), L('По факту', 'Іс жүзінде', 'Counted'), L('Разница', 'Айырма', 'Difference')],
     rows: invLines(i).map(l => [l.cell, ...nameOf(l.pid), unitOf(l.pid), l.sys, l.fact ?? '', l.fact == null ? '' : l.diff]),
@@ -140,9 +146,39 @@ export function correctionDoc(c: Cor): Doc {
     name: sheet(),
     info: [
       [L('Корректировка', 'Түзету', 'Correction'), c.id], [L('Дата', 'Күні', 'Date'), `${c.date}T${c.tm}`], WH(c.wh), [L('Причина', 'Себебі', 'Reason'), dirLabel('correctReasons', c.why)],
-      [L('Комментарий', 'Түсініктеме', 'Note'), c.note], [L('Кто', 'Кім', 'By'), roleName(c.by)],
+      [L('Комментарий', 'Түсініктеме', 'Note'), c.note], [L('Кто', 'Кім', 'By'), who(c.by)],
     ],
     head: [...product(), UNIT(), L('Было', 'Болған', 'Was'), L('Стало', 'Болды', 'Now'), L('Изменение', 'Өзгеріс', 'Change')],
     rows: c.lines.map(l => [...nameOf(l.pid), unitOf(l.pid), l.was, l.now, l.now - l.was]),
+  }] }
+}
+
+export function invoiceDoc(d: Invoice): Doc {
+  const s = SM.shop(d.shop), c = conf()
+  return { name: `${L('Счёт', 'Шот', 'Invoice')} ${d.order}`, sheets: [{
+    name: sheet(),
+    info: [
+      [L('Заказ', 'Тапсырыс', 'Order'), d.order], [STATUS(), INVOICE[invState(d)].t()], [L('Выставлен', 'Шығарылды', 'Issued'), d.issued], [L('Оплатить до', 'Төлеу мерзімі', 'Due'), d.due],
+      [L('Получатель', 'Алушы', 'Payee'), SM.nm(c.legal)], [L('БИН получателя', 'Алушы БСН', 'Payee’s BIN'), c.bin], [L('ИИК', 'ЖСК', 'IBAN'), c.iik], [L('Банк', 'Банк', 'Bank'), c.bank], [L('БИК', 'БСК', 'BIC'), c.bik],
+      [L('Плательщик', 'Төлеуші', 'Payer'), SM.nm(s.legal)], [L('БИН плательщика', 'Төлеуші БСН', 'Payer’s BIN'), s.bin],
+      [L('Сумма, ₸', 'Сомасы, ₸', 'Amount, ₸'), d.amount], [L('Оплачено, ₸', 'Төленді, ₸', 'Paid, ₸'), paidOf(d)], [L('Осталось, ₸', 'Қалды, ₸', 'Left, ₸'), leftOf(d)],
+    ],
+    head: [...product(), QTY(), UNIT(), L('Цена, ₸', 'Бағасы, ₸', 'Price, ₸'), L('Сумма, ₸', 'Сомасы, ₸', 'Total, ₸')],
+    rows: (invoiceOrder(d)?.items ?? []).map((i: any) => [...nameOf(i.pid), i.qty, unitOf(i.pid), i.gift ? 0 : i.price, i.gift ? 0 : i.qty * i.price]),
+  }] }
+}
+
+/** The month's act with a producer. */
+export function settleDoc(s: Settle): Doc {
+  const f = facOf(s.f), c = conf(), run = settleState(s) === 'run'
+  return { name: `${L('Акт', 'Акт', 'Act')} ${SM.nm(f.name)} ${s.ym}`, sheets: [{
+    name: sheet(),
+    info: [
+      [L('Производитель', 'Өндіруші', 'Producer'), SM.nm(f.legal || f.name)], [L('БИН', 'БСН', 'BIN'), f.bin], [L('Договор', 'Шарт', 'Contract'), f.contract], [L('Получатель', 'Алушы', 'Payee'), SM.nm(c.legal)], [L('БИН получателя', 'Алушы БСН', 'Payee’s BIN'), c.bin],
+      [L('Месяц', 'Ай', 'Month'), monthTitle(s.ym)], [STATUS(), SETTLE[settleState(s)].t()], [L('Доставлено, ₸', 'Жеткізілді, ₸', 'Delivered, ₸'), s.sum], [L('Кешбек, ₸', 'Кешбэк, ₸', 'Cashback, ₸'), s.fee],
+      [L('Оплачено, ₸', 'Төленді, ₸', 'Paid, ₸'), run ? '' : facPaid(s)], [L('Осталось, ₸', 'Қалды, ₸', 'Left, ₸'), run ? '' : facLeft(s)],
+    ],
+    head: [...product(), L('Упаковок', 'Қаптама', 'Packs'), L('Доставлено, ₸', 'Жеткізілді, ₸', 'Delivered, ₸'), '%', L('Кешбек, ₸', 'Кешбэк, ₸', 'Cashback, ₸')],
+    rows: s.lines.map(l => [...nameOf(l.pid), l.qty, l.sum, pctOf(l.sum, l.fee), l.fee]),
   }] }
 }

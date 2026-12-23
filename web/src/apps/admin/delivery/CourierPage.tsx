@@ -9,7 +9,9 @@ import { DateField } from '../ui/DateField'
 import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
 import { savedToast } from '../ui/QtyInput'
 import { RadioList } from '../ui/RadioList'
+import { SelectField } from '../ui/SelectField'
 import { TextField } from '../ui/TextField'
+import { bossOf, canLead, staff } from '../../../sm/staff'
 import { accountText } from './Couriers'
 import { courierById, digits, phoneInput, phoneTaken, runOf, saveCourier, vanLocked, whyKeep } from './deliveryData'
 import { courierName, vanOfCourier, vans, whOfVan } from './loadData'
@@ -24,7 +26,7 @@ function Form({ id }: { id?: string }) {
   const SM = useSM()
   const back = useBack('/admin/couriers')
   const c = id ? courierById(id) : undefined, mine = id ? vanOfCourier(id) : undefined
-  const [f, setF] = useState({ name: c ? SM.nm(c.name) as string : '', phone: c?.phone ?? '', since: c?.since ?? SM.TODAY as string, off: !!c?.off, van: mine?.id ?? '' })
+  const [f, setF] = useState({ name: c ? SM.nm(c.name) as string : '', phone: c?.phone ?? '', since: c?.since ?? SM.TODAY as string, off: !!c?.off, boss: bossOf(c ?? {}, 'logist')?.id ?? '', van: mine?.id ?? '' })
   const [tried, setTried] = useState(false)
   const put = (p: Partial<typeof f>) => setF(o => ({ ...o, ...p }))
   const keep = id && !c?.off ? whyKeep(id) : '', locked = vanLocked(mine)
@@ -36,7 +38,7 @@ function Form({ id }: { id?: string }) {
     setTried(true)
     if (err.name || err.phone) { toast(L('Проверьте поля', 'Өрістерді тексеріңіз', 'Check the fields'), 'error'); return }
     // the name stays as it was unless it is edited
-    saveCourier({ id, name: c && f.name.trim() === SM.nm(c.name) ? c.name : f.name.trim(), phone: f.phone, since: f.since, off: f.off }, f.van)
+    saveCourier({ id, name: c && f.name.trim() === SM.nm(c.name) ? c.name : f.name.trim(), phone: f.phone, since: f.since, off: f.off, boss: f.boss }, f.van)
     savedToast()
     if (!id) back()
   }
@@ -53,6 +55,7 @@ function Form({ id }: { id?: string }) {
               <TextField autoFocus={!id} label={L('Имя и фамилия', 'Аты-жөні', 'Full name')} value={f.name} onChange={v => put({ name: v })} />{problem('name')}
               <TextField label={L('Телефон', 'Телефон', 'Phone')} value={f.phone} onChange={v => put({ phone: phoneInput(v) })} placeholder="+7 700 000 00 00" />{problem('phone')}
               <DateField label={L('Работает с', 'Жұмыс бастады', 'Since')} value={f.since} max={SM.TODAY} onChange={v => put({ since: v })} />
+              <SelectField label={L('Руководитель', 'Басшы', 'Manager')} value={f.boss} options={staff().filter(x => canLead(x, 'logist') || x.id === f.boss).map((x): [string, string] => [x.id, SM.nm(x.name)])} onPick={v => put({ boss: v })} />
               <p className="px-1 text-[13px] text-muted">{L('По этому номеру доставщик входит в приложение.', 'Курьер қосымшаға осы нөмірмен кіреді.', 'The courier signs in to the app with this number.')}</p>
             </div>
           </Card>

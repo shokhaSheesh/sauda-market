@@ -4,9 +4,9 @@ import { L } from '../../../sm/useSM'
 import { Icon } from '../../../ui/Icon'
 import { toast } from '../../../ui/Toast'
 
-/** A copy of up to 640 px, so that photos fit the browser's storage. Transparent backgrounds stay transparent. */
-async function small(f: File): Promise<string> {
-  const img = await createImageBitmap(f), k = Math.min(1, 640 / Math.max(img.width, img.height))
+/** A copy of up to `max` px, so that photos fit the browser's storage. Transparent backgrounds stay transparent. */
+async function small(f: File, max: number): Promise<string> {
+  const img = await createImageBitmap(f), k = Math.min(1, max / Math.max(img.width, img.height))
   const c = document.createElement('canvas'), x = c.getContext('2d')!
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k)
   x.drawImage(img, 0, 0, c.width, c.height)
@@ -16,11 +16,11 @@ async function small(f: File): Promise<string> {
   return c.toDataURL('image/jpeg', .82)
 }
 /** Saves the chosen files and returns the photos' keys. */
-export async function takePhotos(files: Iterable<File>): Promise<string[]> {
+export async function takePhotos(files: Iterable<File>, max = 640): Promise<string[]> {
   const keys: string[] = []
   for (const f of files) {
     try {
-      const k: string = SM.addPhoto(await small(f))
+      const k: string = SM.addPhoto(await small(f, max))
       if (!k) { toast(L('В браузере закончилось место для фото', 'Браузерде фотоға орын қалмады', 'The browser has no room for more photos'), 'error'); break }
       keys.push(k)
     } catch { toast(`${L('Не удалось открыть', 'Ашылмады', 'Couldn’t open')} ${f.name}`, 'error') }
@@ -28,12 +28,12 @@ export async function takePhotos(files: Iterable<File>): Promise<string[]> {
   return keys
 }
 
-export function PhotoInput({ label, className, onPick, children }: { label: string; className: string; onPick: (keys: string[]) => void; children: React.ReactNode }) {
+export function PhotoInput({ label, className, onPick, max, children }: { /** one picture, up to this many px; without it several product photos */ max?: number; label: string; className: string; onPick: (keys: string[]) => void; children: React.ReactNode }) {
   const ref = useRef<HTMLInputElement>(null)
   return (
     <>
       <button type="button" aria-label={label} onClick={() => ref.current?.click()} className={className}>{children}</button>
-      <input ref={ref} type="file" accept="image/*" multiple hidden onChange={async e => { const l = [...e.target.files ?? []]; e.target.value = ''; const k = await takePhotos(l); if (k.length) onPick(k) }} />
+      <input ref={ref} type="file" accept="image/*" multiple={!max} hidden onChange={async e => { const l = [...e.target.files ?? []]; e.target.value = ''; const k = await takePhotos(l, max); if (k.length) onPick(k) }} />
     </>
   )
 }

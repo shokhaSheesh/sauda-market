@@ -2,7 +2,7 @@ import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
 import { lineKey, retIns, returnsState, type BackLine, type RetIn, type Where } from '../../agent/courierData'
 import { MAIN } from '../../../sm/warehouses'
-import { adminRole } from '../access'
+import { meId } from '../access'
 
 /* Returns: the courier hands them in (courier app, «Машина»), the storekeeper counts them and decides where they go. */
 export const WHERE = (): [Where, string][] => [
@@ -41,7 +41,7 @@ const edit = (id: string, f: (r: RetIn) => Partial<RetIn>) => {
 }
 export const setGot = (id: string, l: BackLine, n: number) => edit(id, r => ({ got: { ...r.got, [lineKey(l)]: Math.max(0, Math.min(l.n, n)) } }))
 export const setWhere = (id: string, l: BackLine, w: Where) => edit(id, r => ({ where: { ...r.where, [lineKey(l)]: w } }))
-export const acceptReturn = (id: string) => edit(id, r => (packsGot(r) ? { ok: SM.now(), who: adminRole() } : {}))
+export const acceptReturn = (id: string) => edit(id, r => (packsGot(r) ? { ok: SM.now(), who: meId() } : {}))
 /** One scan = one pack. */
 export function scanReturn(id: string, code: string): { key?: string; err: string } {
   const r = retIns().find(x => x.id === id)!, p = SM.byCode(code)

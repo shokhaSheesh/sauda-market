@@ -3,6 +3,7 @@ import { useSM, L } from '../../sm/useSM'
 import { Icon } from '../../ui/Icon'
 import { ScreenHeader } from './ScreenHeader'
 import { ownerOf } from '../agent/clientData'
+import { daysText, PAYS, payOn } from '../../sm/settings'
 import { cartSummary } from './order'
 
 /** /shop/help: the shop's agent (call / WhatsApp) and short answers to common questions. */
@@ -12,15 +13,16 @@ export function Help({ onBack }: { onBack: () => void }) {
   const [open, setOpen] = useState<number | null>(null)
   const digits = String(ag.phone).replace(/\D/g, '')
 
+  const pct: number[] = SM.LEVELS.map((l: { earn: number }) => l.earn), rates = `${SM.pct(Math.min(...pct)).replace('%', '')}–${SM.pct(Math.max(...pct))}`
   const faq: [string, string][] = [
     [L('Когда привезут заказ?', 'Тапсырыс қашан жеткізіледі?', 'When will my order arrive?'),
-      L('Через 2–3 дня после оформления. Статус видно в «Заказах».', 'Рәсімдегеннен кейін 2–3 күнде. Мәртебесі «Тапсырыстарда».', 'In 2–3 days. Track it in Orders.')],
+      `${daysText()}. ${L('Статус видно в «Заказах».', 'Мәртебесі «Тапсырыстарда».', 'Track it in Orders.')}`],
     [L('Какой минимальный заказ?', 'Ең аз тапсырыс қанша?', 'What is the minimum order?'),
       `${SM.money(cartSummary().min)}.`],
     [L('Как оплатить?', 'Қалай төлеуге болады?', 'How can I pay?'),
-      L('Курьеру — наличными, картой или QR. Сейчас — через Kaspi. Позже — с отсрочкой.', 'Курьерге — қолма-қол, картамен не QR. Қазір — Kaspi арқылы. Кейін — кейінге қалдырып.', 'To the courier — cash, card or QR. Now — via Kaspi. Later — deferred.')],
-    [L('Как работает кешбэк?', 'Кешбэк қалай жұмыс істейді?', 'How does cashback work?'),
-      L('1–5% с каждого доставленного заказа, по уровню. Тратится при оплате через Kaspi — до 20% суммы.', 'Әр жеткізілген тапсырыстан деңгейге қарай 1–5%. Kaspi арқылы төлегенде жұмсалады — сомадан 20%-ға дейін.', '1–5% of every delivered order, by level. Spend it on Kaspi payments — up to 20%.')],
+      `${Object.values(PAYS).flat().filter(payOn).map(k => SM.tx(SM.D.pays[k])).join(', ')}.`],
+    [L('Как работает кешбек?', 'Кешбэк қалай жұмыс істейді?', 'How does cashback work?'),
+      L(`${rates} с каждого доставленного заказа, по уровню. Тратится при оплате через Kaspi — до ${SM.CB.cap}% суммы.`, `Әр жеткізілген тапсырыстан деңгейге қарай ${rates}. Kaspi арқылы төлегенде жұмсалады — сомадан ${SM.CB.cap}%-ға дейін.`, `${rates} of every delivered order, by level. Spend it on Kaspi payments — up to ${SM.CB.cap}%.`)],
     [L('Привезли не тот товар', 'Басқа тауар әкелді', 'I got the wrong item'),
       L('Напишите агенту — заменим или вернём деньги.', 'Агентке жазыңыз — ауыстырамыз не ақшаны қайтарамыз.', 'Message your agent — we\'ll replace it or refund.')],
     [L('Как добавить сотрудника?', 'Қызметкерді қалай қосамын?', 'How do I add staff?'),
