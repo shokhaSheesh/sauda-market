@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { dirLabel } from '../../../sm/directories'
-import { orderArea, streetOf, toOf } from '../../shop/orderPoint'
+import { whName } from '../../../sm/warehouses'
+import { orderArea, streetOf, toOf, whOf } from '../../shop/orderPoint'
 import { cashShift, collects, payNote, toCollect } from '../../agent/courierData'
 import { canEdit, canSee } from '../access'
 import { routeDoc } from '../exports'
@@ -67,6 +68,7 @@ export function RoutePage() {
           </table>
         </Card>
         <Card>
+          <Info k={L('Склад', 'Қойма', 'Warehouse')}>{whName(whOf([...r.list, ...r.failed][0].o))}</Info>
           <Info k={L('Телефон', 'Телефон', 'Phone')}>{r.c.phone}</Info>
           <Info k={L('Выехал', 'Шықты', 'Left at')}>{trip?.out}</Info>
           <Info k={L('Вернулся', 'Оралды', 'Came back')}>{trip?.back}</Info>

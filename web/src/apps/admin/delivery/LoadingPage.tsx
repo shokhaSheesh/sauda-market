@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { dirLabel } from '../../../sm/directories'
+import { whName } from '../../../sm/warehouses'
 import { Dialog } from '../../../ui/Dialog'
 import { toast } from '../../../ui/Toast'
 import { orderArea, streetOf, toOf } from '../../shop/orderPoint'
@@ -10,7 +11,7 @@ import { payable, STATUS_CLS } from '../orders/orderData'
 import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
 import { ExcelBtn, listSheet } from '../ui/Excel'
 import { savedToast } from '../ui/QtyInput'
-import { areasText, cellNo, courierName, delivered, kgIn, kgText, loaded, onRoad, sendVan, setCell, takeOut, VAN, vanById, vanState } from './loadData'
+import { areasText, cellNo, courierName, delivered, kgIn, kgText, loaded, onRoad, sendVan, setCell, takeOut, VAN, vanById, vanState, whOfVan } from './loadData'
 import { vanBack } from '../../agent/courierData'
 import { LoadBar } from './Loading'
 import { VanDialog } from './VanDialog'
@@ -40,7 +41,7 @@ export function LoadingPage() {
             ...listSheet<any>(L('Заказы', 'Тапсырыстар', 'Orders'), list, [[L('Ячейка', 'Ұяшық', 'Cell'), cellNo], [L('Заказ', 'Тапсырыс', 'Order'), o => o.id], [L('Клиент', 'Клиент', 'Client'), o => SM.nm(SM.shop(o.shop).name)],
               [L('Адрес доставки', 'Жеткізу мекенжайы', 'Delivery address'), o => streetOf(toOf(o))], [L('Район', 'Аудан', 'District'), o => dirLabel('districts', orderArea(o))],
               [L('Вес, кг', 'Салмағы, кг', 'Weight, kg'), o => Math.round(SM.kgOfOrder(o))], [L('Сумма, ₸', 'Сомасы, ₸', 'Total, ₸'), payable], [L('Статус', 'Күйі', 'Status'), o => SM.status(o.status)]]),
-            info: [[L('Машина', 'Көлік', 'Van'), `${v.plate}, ${v.model}`], [L('Доставщик', 'Курьер', 'Courier'), courierName(v)], [L('Статус', 'Күйі', 'Status'), VAN[st].t()]] }] })} />
+            info: [[L('Склад', 'Қойма', 'Warehouse'), whName(whOfVan(v))], [L('Машина', 'Көлік', 'Van'), `${v.plate}, ${v.model}`], [L('Доставщик', 'Курьер', 'Courier'), courierName(v)], [L('Статус', 'Күйі', 'Status'), VAN[st].t()]] }] })} />
           {st === 'back' && canEdit('loading') && <Btn look="primary" onClick={() => { vanBack(id); toast(L('Машина на складе', 'Көлік қоймада', 'The van is back')) }}>{L('Машина вернулась', 'Көлік оралды', 'The van is back')}</Btn>}
           {edit && <Btn look="primary" onClick={() => setSending(true)}>{L('Отправить машину', 'Көлікті жөнелту', 'Send the van')}</Btn>}
         </>} />
@@ -79,6 +80,7 @@ export function LoadingPage() {
           )}
         </Card>
         <Card>
+          <Info k={L('Склад', 'Қойма', 'Warehouse')}>{whName(whOfVan(v))}</Info>
           <Info k={L('Доставщик', 'Курьер', 'Courier')}>{courierName(v)}</Info>
           <Info k={L('Телефон', 'Телефон', 'Phone')}>{c && <a href={`tel:${c.phone.replace(/[^+\d]/g, '')}`} className="text-brand hover:underline">{c.phone}</a>}</Info>
           <Info k={L('Выехала', 'Шықты', 'Left at')}>{trip?.out}</Info>

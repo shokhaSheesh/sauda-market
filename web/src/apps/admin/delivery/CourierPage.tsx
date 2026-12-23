@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
+import { whName } from '../../../sm/warehouses'
 import { toast } from '../../../ui/Toast'
 import { cashShift } from '../../agent/courierData'
 import { canSee } from '../access'
@@ -11,7 +12,7 @@ import { RadioList } from '../ui/RadioList'
 import { TextField } from '../ui/TextField'
 import { accountText } from './Couriers'
 import { courierById, digits, phoneInput, phoneTaken, runOf, saveCourier, vanLocked, whyKeep } from './deliveryData'
-import { courierName, vanOfCourier, vans } from './loadData'
+import { courierName, vanOfCourier, vans, whOfVan } from './loadData'
 
 /** /admin/couriers/new and /admin/couriers/:id — a courier's account. */
 export function CourierPage() {
@@ -67,7 +68,7 @@ function Form({ id }: { id?: string }) {
               <RadioList label={L('Машина', 'Көлік', 'Van')} value={f.van || 'none'} onPick={v => put({ van: v === 'none' ? '' : v })} items={[
                 ...vans().map(v => {
                   const other = v.courier && v.courier !== id
-                  return { id: v.id, title: v.plate, disabled: v.id !== mine?.id && (locked || vanLocked(v)), sub: other ? `${v.model} · ${courierName(v)}` : v.model }
+                  return { id: v.id, title: v.plate, disabled: v.id !== mine?.id && (locked || vanLocked(v)), sub: [v.model, whName(whOfVan(v)), other && courierName(v)].filter(Boolean).join(' · ') }
                 }),
                 { id: 'none', title: L('Без машины', 'Көліксіз', 'No van'), disabled: locked }]} />
               {locked && <p className="pt-1 text-[13px] text-muted">{L('Машина загружена или в пути, сменить её пока нельзя.', 'Көлік тиелген немесе жолда, әзірге ауыстыруға болмайды.', 'The van is loaded or on the way and can’t be changed now.')}</p>}

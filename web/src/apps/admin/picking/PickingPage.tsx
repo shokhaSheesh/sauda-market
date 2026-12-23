@@ -6,7 +6,8 @@ import { Dialog } from '../../../ui/Dialog'
 import { Icon } from '../../../ui/Icon'
 import { ProductThumb } from '../../../ui/ProductThumb'
 import { toast } from '../../../ui/Toast'
-import { orderArea, streetOf, toOf } from '../../shop/orderPoint'
+import { whName } from '../../../sm/warehouses'
+import { orderArea, streetOf, toOf, whOf } from '../../shop/orderPoint'
 import { unitN } from '../../shop/units'
 import { canEdit, roleName } from '../access'
 import { vanOf } from '../orders/orderData'
@@ -98,6 +99,7 @@ export function PickingPage() {
           )}
           <Card title={client}>
             <Info k={L('Заказ', 'Тапсырыс', 'Order')}><Link to={`/admin/orders/${id}`} className="text-brand hover:underline">{id}</Link></Info>
+            <Info k={L('Склад', 'Қойма', 'Warehouse')}>{whName(whOf(o))}</Info>
             <Info k={L('Адрес', 'Мекенжай', 'Address')}>{streetOf(to)}</Info>
             <Info k={L('Район', 'Аудан', 'District')}>{dirLabel('districts', orderArea(o))}</Info>
             <Info k={L('Комментарий', 'Түсініктеме', 'Note')}>{o.note}</Info>

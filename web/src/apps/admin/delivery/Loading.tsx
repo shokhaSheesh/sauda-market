@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { dirLabel, dirOptions } from '../../../sm/directories'
-import { manyWhs, whName } from '../../../sm/warehouses'
+import { whName } from '../../../sm/warehouses'
 import { toast } from '../../../ui/Toast'
 import { orderArea, streetOf, toOf, whOf } from '../../shop/orderPoint'
 import { canEdit } from '../access'
@@ -51,7 +51,7 @@ export function Loading() {
           [L('Вес, кг', 'Салмағы, кг', 'Weight, kg'), o => Math.round(SM.kgOfOrder(o))], [L('Нужен холод', 'Салқын керек', 'Keep cold'), o => needsCold(o) ? L('да', 'иә', 'yes') : ''], [L('Сумма, ₸', 'Сомасы, ₸', 'Total, ₸'), payable]]} />
           {edit && all.length > 0 && <Btn look="primary" onClick={auto}>{L('Распределить', 'Бөлу', 'Assign vans')}</Btn>}
         </>} />
-      {manyWhs() && <div className="flex"><WhFilter /></div>}
+      <div className="flex"><WhFilter /></div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">{cars.map(v => <VanCard key={v.id} v={v} />)}</div>
       <h2 className="mt-2 text-[18px] font-bold tracking-[-0.2px]">{L('Собраны, без машины', 'Жиналған, көліксіз', 'Picked, without a van')} <span className="font-medium text-muted">{all.length}</span></h2>
       <div className="flex flex-wrap items-center gap-2">
@@ -73,7 +73,7 @@ function VanCard({ v }: { v: Van }) {
     <Link to={`/admin/loading/${v.id}`} className="flex flex-col rounded-2xl bg-white p-4 text-[14px] ring-1 ring-transparent hover:ring-[#C4C6CC]">
       <span className="flex items-baseline justify-between gap-2"><b className="text-[16px] font-bold">{v.plate}</b><span className={`whitespace-nowrap font-medium ${VAN[st].cls}`}>{VAN[st].t()}</span></span>
       <span className="mt-1">{courierName(v) || '—'}</span>
-      {manyWhs() && <span className="text-[13px]">{whName(whOfVan(v))}</span>}
+      <span className="text-[13px]">{whName(whOfVan(v))}</span>
       <span className="text-[13px] text-muted">{areasText(v)}{v.cool && ` · ${L('с холодом', 'салқындатқышпен', 'cooled')}`}</span>
       <span className="mt-auto pt-3"><LoadBar kg={kg} max={v.kg} /></span>
       <span className="mt-1.5 flex justify-between text-[13px] tabular-nums text-muted"><span>{kgText(kg)} {L('из', '/', 'of')} {kgText(v.kg)}</span><span>{L('ячейки', 'ұяшық', 'cells')} {n}/{v.cells}</span></span>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
+import { whName } from '../../../sm/warehouses'
 import { Dialog } from '../../../ui/Dialog'
 import { ProductThumb } from '../../../ui/ProductThumb'
 import { toast } from '../../../ui/Toast'
@@ -15,7 +16,7 @@ import { ExcelBtn } from '../ui/Excel'
 import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
 import { QtyInput, savedToast } from '../ui/QtyInput'
 import { Scanner } from '../ui/Scanner'
-import { acceptReturn, gotOf, packs, packsGot, RET, retRow, scanReturn, setGot, setWhere, WHERE, whereOf } from './returnData'
+import { acceptReturn, gotOf, packs, packsGot, RET, retRow, scanReturn, setGot, setWhere, WHERE, whereOf, whOfRet } from './returnData'
 
 /** /admin/returns/:id — the storekeeper counts what the courier brought back and decides where each product goes. */
 export function ReturnPage() {
@@ -78,6 +79,7 @@ export function ReturnPage() {
           </table>
         </Card>
         <Card>
+          <Info k={L('Склад', 'Қойма', 'Warehouse')}>{whName(whOfRet(r))}</Info>
           <Info k={L('Доставщик', 'Курьер', 'Courier')}>{SM.nm(c?.name ?? '')}</Info>
           <Info k={L('Телефон', 'Телефон', 'Phone')}>{c && <a href={`tel:${c.phone.replace(/[^+\d]/g, '')}`} className="text-brand hover:underline">{c.phone}</a>}</Info>
           <Info k={L('Машина', 'Көлік', 'Van')}>{vanById(r.veh)?.plate}</Info>

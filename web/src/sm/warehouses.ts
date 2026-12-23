@@ -13,8 +13,6 @@ export const whs = (): Warehouse[] => [SM.S.whs[MAIN] ?? first(), ...(Object.val
 export const openWhs = (): Warehouse[] => whs().filter(w => !w.off)
 export const whById = (id?: string): Warehouse => whs().find(w => w.id === (id || MAIN)) ?? whs()[0]
 export const whName = (id?: string): string => SM.nm(whById(id).name)
-/** While there is one warehouse, lists don't repeat its name. */
-export const manyWhs = (): boolean => whs().length > 1
 /** Who delivers to a district. A district nobody has taken yet goes to the first open warehouse. */
 export const whOfArea = (area: string): string => (openWhs().find(w => w.areas.includes(area)) ?? openWhs()[0] ?? whs()[0]).id
 

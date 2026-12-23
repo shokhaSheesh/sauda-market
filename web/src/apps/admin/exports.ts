@@ -99,7 +99,7 @@ export function routeDoc(r: Run): Doc {
   const line = (o: any): Val[] => [o.id, clientOf(o), SM.shop(o.shop).phone, streetOf(toOf(o)), dirLabel('districts', orderArea(o))]
   return { name: `${L('Маршрут', 'Маршрут', 'Route')} ${SM.nm(r.c.name)} ${SM.TODAY}`, sheets: [{
     name: L('Маршрут', 'Маршрут', 'Route'),
-    info: [[L('Доставщик', 'Курьер', 'Courier'), SM.nm(r.c.name)], [L('Телефон', 'Телефон', 'Phone'), r.c.phone], [L('Машина', 'Көлік', 'Van'), r.van?.plate], [STATUS(), RUN[r.st].t()]],
+    info: [WH(whOf([...r.list, ...r.failed][0].o)), [L('Доставщик', 'Курьер', 'Courier'), SM.nm(r.c.name)], [L('Телефон', 'Телефон', 'Phone'), r.c.phone], [L('Машина', 'Көлік', 'Van'), r.van?.plate], [STATUS(), RUN[r.st].t()]],
     head: ['№', L('Заказ', 'Тапсырыс', 'Order'), L('Клиент', 'Клиент', 'Client'), L('Телефон', 'Телефон', 'Phone'), L('Адрес доставки', 'Жеткізу мекенжайы', 'Delivery address'), L('Район', 'Аудан', 'District'), L('План', 'Жоспар', 'Planned'), L('Факт', 'Нақты', 'Actual'),
       L('Оплата', 'Төлем', 'Payment'), L('Получить, ₸', 'Алу керек, ₸', 'To collect, ₸'), L('Получено, ₸', 'Алынды, ₸', 'Collected, ₸'), STATUS()],
     rows: [

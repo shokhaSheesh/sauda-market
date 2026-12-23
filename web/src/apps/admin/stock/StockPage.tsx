@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { dirOptions } from '../../../sm/directories'
-import { MAIN, manyWhs, whById, whName, whs } from '../../../sm/warehouses'
+import { MAIN, whById, whName, whs } from '../../../sm/warehouses'
 import { Dialog } from '../../../ui/Dialog'
 import { ProductThumb } from '../../../ui/ProductThumb'
 import { unitN } from '../../shop/units'
@@ -36,13 +36,14 @@ export function StockPage() {
           <Btn onClick={() => nav(`/admin/corrections/new?pid=${pid}&wh=${wh}`)}>{L('Скорректировать', 'Түзету', 'Correct')}</Btn>
           <Btn disabled={here <= 0} className="disabled:opacity-40" onClick={() => setAct('off')}>{L('Списать', 'Есептен шығару', 'Write off')}</Btn>
         </>} />
-      {manyWhs() && <Tabs value={wh} onPick={id => set({ wh: id })} items={whs().map(w => ({ id: w.id, label: whName(w.id) }))} />}
+      {whs().length > 1 && <Tabs value={wh} onPick={id => set({ wh: id })} items={whs().map(w => ({ id: w.id, label: whName(w.id) }))} />}
       <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-4">
         <Table rows={moves(pid, wh).map((m, k) => ({ ...m, key: String(k) }))} columns={moveColumns(false)} rowKey={m => m.key} to={m => m.to ?? `/admin/stock/${pid}?wh=${wh}`} empty={L('Движений нет', 'Қозғалыс жоқ', 'No movements')} />
         <div className="flex flex-col gap-4">
           <Card>
             <ProductThumb p={p} />
             <div className="mt-2">
+              <Info k={L('Склад', 'Қойма', 'Warehouse')}>{whName(wh)}</Info>
               <Info k={L('Ячейка', 'Ұяшық', 'Cell')}><b className="font-semibold">{r.cell || '—'}</b></Info>
               <Info k={L('На складе', 'Қоймада', 'In warehouse')}><b className="font-semibold">{unitN(p.unit, r.hand)}</b></Info>
               <Info k={L('Для заказов', 'Тапсырыстарға', 'For orders')}>{SM.num(r.need)}</Info>
