@@ -4,7 +4,7 @@ import { useSM, L } from '../../../sm/useSM'
 import { dirOptions } from '../../../sm/directories'
 import { whName, whs } from '../../../sm/warehouses'
 import { toast } from '../../../ui/Toast'
-import { canEdit, canSee } from '../access'
+import { can, canSee } from '../access'
 import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
 import { savedToast } from '../ui/QtyInput'
 import { RadioList } from '../ui/RadioList'
@@ -22,7 +22,7 @@ export function WarehousePage() {
 function Form({ id }: { id?: string }) {
   const SM = useSM()
   const nav = useNavigate(), back = useBack('/admin/warehouses')
-  const w = whs().find(x => x.id === id), edit = canEdit('warehouses')
+  const w = whs().find(x => x.id === id), edit = can('warehouses', id ? 'edit' : 'create')
   const [f, setF] = useState({ name: w?.name ?? '', addr: w?.addr ?? '', areas: w?.areas ?? [], racks: String(w?.racks ?? ''), shelves: String(w?.shelves ?? ''), off: !!w?.off })
   const [tried, setTried] = useState(false)
   const put = (p: Partial<typeof f>) => setF(o => ({ ...o, ...p }))

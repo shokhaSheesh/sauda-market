@@ -3,8 +3,9 @@ import { L } from '../../../sm/useSM'
 import { Icon } from '../../../ui/Icon'
 import { Floating } from './Floating'
 
-export const Tick = ({ on }: { on: boolean }) => (
-  <span className={`grid size-5 shrink-0 place-items-center rounded-md border-2 ${on ? 'border-brand bg-brand text-white' : 'border-[#C4C6CC]'}`}>{on && <Icon name="check" size={13} stroke={3} />}</span>
+/** `some`: only a part of what it stands for is chosen. */
+export const Tick = ({ on, some }: { on: boolean; some?: boolean }) => (
+  <span className={`grid size-5 shrink-0 place-items-center rounded-md border-2 ${on ? 'border-brand bg-brand text-white' : some ? 'border-brand text-brand' : 'border-[#C4C6CC]'}`}>{on ? <Icon name="check" size={13} stroke={3} /> : some && <Icon name="minus" size={13} stroke={3} />}</span>
 )
 
 export type PickItem = { id: string; title: string; sub?: string; img?: ReactNode }

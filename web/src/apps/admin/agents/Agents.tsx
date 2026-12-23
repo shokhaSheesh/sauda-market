@@ -4,7 +4,7 @@ import { dirNames } from '../../../sm/directories'
 import { agentStats, zoneOf } from '../../agent/agentData'
 import { clientsOf } from '../../agent/clientData'
 import { bossOf } from '../../../sm/staff'
-import { canEdit } from '../access'
+import { can } from '../access'
 import { accountText } from '../delivery/Couriers'
 import { digits } from '../delivery/deliveryData'
 import { ExcelList } from '../ui/Excel'
@@ -43,7 +43,7 @@ export function Agents() {
           [L('Подключено', 'Қосылды', 'Connected'), a => a.k.onboarded], [L('План', 'Жоспар', 'Plan'), a => a.k.plan], [L('Первые заказы', 'Алғашқы тапсырыс', 'First orders'), a => a.k.first],
           [L('Визиты сегодня', 'Бүгінгі сапар', 'Visits today'), a => a.k.visits], [L('Из них завершено', 'Аяқталғаны', 'Of them done'), a => a.k.visitsDone], [L('Бонус за месяц, ₸', 'Айлық бонус, ₸', 'Bonus this month, ₸'), a => a.k.bonus],
           [L('Руководитель', 'Басшы', 'Manager'), a => SM.nm(bossOf(a, 'agents')?.name ?? '')], [L('Работает с', 'Жұмыс бастады', 'Since'), a => a.since], [L('Статус', 'Күйі', 'Status'), a => accountText(a.off)]]} />
-        {canEdit('agents') && <Btn look="primary" onClick={() => nav('/admin/agents/new')}>{L('Добавить агента', 'Агент қосу', 'Add an agent')}</Btn>}
+        {can('agents', 'create') && <Btn look="primary" onClick={() => nav('/admin/agents/new')}>{L('Добавить агента', 'Агент қосу', 'Add an agent')}</Btn>}
       </>} />
       <div className="flex flex-wrap items-center gap-2">
         <SearchBox value={get('q')} onChange={v => set({ q: v })} placeholder={L('Имя, телефон', 'Аты, телефон', 'Name, phone')} />

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { toast } from '../../../ui/Toast'
-import { canEdit, seesIncome } from '../access'
+import { can, seesIncome } from '../access'
 import { digits, phoneInput } from '../delivery/deliveryData'
 import { DateField } from '../ui/DateField'
 import { ExcelList, type Cols } from '../ui/Excel'
@@ -45,7 +45,7 @@ export function Producers() {
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead title={L('Производители', 'Өндірушілер', 'Producers')} actions={<>
         <ExcelList name={L('Производители', 'Өндірушілер', 'Producers')} rows={rows} columns={columns} cols={cols} />
-        {canEdit('producers') && <Btn look="primary" onClick={() => nav('/admin/producers/new')}>{L('Добавить производителя', 'Өндіруші қосу', 'Add a producer')}</Btn>}
+        {can('producers', 'create') && <Btn look="primary" onClick={() => nav('/admin/producers/new')}>{L('Добавить производителя', 'Өндіруші қосу', 'Add a producer')}</Btn>}
       </>} />
       <div className="flex flex-wrap items-center gap-2">
         <SearchBox value={get('q')} onChange={v => set({ q: v })} placeholder={L('Название, бренд, БИН', 'Атауы, бренд, БСН', 'Name, brand, BIN')} />
@@ -67,7 +67,7 @@ const TEXTS = ['name', 'legal', 'city', 'plant', 'manager'] as const
 function ProducerForm({ id }: { id?: string }) {
   const SM = useSM()
   const back = useBack('/admin/producers'), nav = useNavigate()
-  const c = producers().find(f => f.id === id), edit = canEdit('producers')
+  const c = producers().find(f => f.id === id), edit = can('producers', id ? 'edit' : 'create')
   const [f, setF] = useState(() => ({ name: SM.nm(c?.name ?? ''), legal: SM.nm(c?.legal ?? ''), city: SM.nm(c?.city ?? ''), plant: SM.nm(c?.plant ?? ''), manager: SM.nm(c?.manager ?? ''), bin: c?.bin ?? '', phone: c?.phone ?? '', cb: c ? String(rateNext(c)).replace('.', ',') : '', cutoff: c?.cutoff ?? '17:00', contract: c?.contract ?? '', contractDate: c?.contractDate ?? '', off: !!c?.off }) as Record<typeof TEXTS[number] | 'bin' | 'phone' | 'cb' | 'cutoff' | 'contract' | 'contractDate', string> & { off: boolean })
   const [tried, setTried] = useState(false)
   const [ex, setEx] = useState<ExRow[]>(() => (c ? exNext(c) : []).map(x => ({ k: x.k, id: x.id, cb: String(x.cb).replace('.', ',') })))
@@ -96,9 +96,9 @@ function ProducerForm({ id }: { id?: string }) {
   return (
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead pin onBack={back} title={c ? SM.nm(c.name) : L('Новый производитель', 'Жаңа өндіруші', 'New producer')} aside={c && <span className={`text-[15px] font-semibold ${c.off ? 'text-muted' : 'text-[#16803C]'}`}>{stateText(c.off)}</span>}
-        actions={edit && <>
-          {c && !producerUsed(c.id) && <Btn className="text-[#D92D20]" onClick={() => { nav('/admin/producers', { replace: true }); deleteProducer(c.id); toast(L('Производитель удалён', 'Өндіруші жойылды', 'Producer deleted')) }}>{L('Удалить', 'Жою', 'Delete')}</Btn>}
-          <Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>
+        actions={<>
+          {c && can('producers', 'delete') && !producerUsed(c.id) && <Btn className="text-[#D92D20]" onClick={() => { nav('/admin/producers', { replace: true }); deleteProducer(c.id); toast(L('Производитель удалён', 'Өндіруші жойылды', 'Producer deleted')) }}>{L('Удалить', 'Жою', 'Delete')}</Btn>}
+          {edit && <Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>}
         </>} />
       <div className="grid grid-cols-2 items-start gap-4">
         <div className="flex flex-col gap-4">

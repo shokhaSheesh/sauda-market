@@ -5,7 +5,7 @@ import { dirOptions } from '../../../sm/directories'
 import type { Store } from '../../../sm/catalog'
 import { Dialog } from '../../../ui/Dialog'
 import { toast } from '../../../ui/Toast'
-import { canEdit } from '../access'
+import { can } from '../access'
 import { Btn, Card, PageHead, useBack } from '../ui/Page'
 import { savedToast } from '../ui/QtyInput'
 import { SelectField } from '../ui/SelectField'
@@ -50,7 +50,7 @@ function Page({ id }: { id?: string }) {
   const { get, set } = useQuery()
   const [lang, setLang] = useState<Lang>('ru')
   const [ask, setAsk] = useState<'cat' | 'brand' | 'delete' | null>(null)
-  const edit = canEdit('products'), dirty = shape(f) !== shape(saved), many = f.axes.length > 0
+  const edit = can('products', id ? 'edit' : 'create'), add = can('categories', 'create'), dirty = shape(f) !== shape(saved), many = f.axes.length > 0
   useEffect(() => {
     try { if (dirty && edit) sessionStorage.setItem(draftKey(id), JSON.stringify(f)); else sessionStorage.removeItem(draftKey(id)) } catch { /* no room: the form still works */ }
   }, [f, dirty, edit, id])
@@ -83,10 +83,10 @@ function Page({ id }: { id?: string }) {
       <PageHead pin onBack={back} title={id ? SM.tx(saved.n) : L('Новый товар', 'Жаңа тауар', 'New product')}
         aside={live && <span className={`whitespace-nowrap text-[15px] font-semibold ${SALE[live.st].cls}`}>{SALE[live.st].t()}</span>}
         sub={dirty && edit ? <>{L('Есть несохранённые изменения', 'Сақталмаған өзгерістер бар', 'There are unsaved changes')} · <button type="button" onClick={() => { setF(saved); setTried([]) }} className="font-medium text-brand hover:underline">{L('Отменить', 'Болдырмау', 'Undo')}</button></> : live && live.st === 'hidden' ? hiddenText(live.p) : ''}
-        actions={edit && <>
-          {id && canDelete(saved) && <Btn className="text-[#D92D20]" onClick={() => setAsk('delete')}>{L('Удалить', 'Жою', 'Delete')}</Btn>}
+        actions={<>
+          {id && can('products', 'delete') && canDelete(saved) && <Btn className="text-[#D92D20]" onClick={() => setAsk('delete')}>{L('Удалить', 'Жою', 'Delete')}</Btn>}
           {!id && at > 0 && <Btn onClick={() => go(STEPS[at - 1])}>{L('Назад', 'Артқа', 'Back')}</Btn>}
-          {!id && at < STEPS.length - 1 ? <Btn look="primary" onClick={next}>{L('Далее', 'Келесі', 'Next')}</Btn> : <Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>}
+          {!id && at < STEPS.length - 1 ? <Btn look="primary" onClick={next}>{L('Далее', 'Келесі', 'Next')}</Btn> : edit && <Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>}
         </>} />
       <Steps value={step} onPick={s => go(s as StepId)} items={STEPS.map((s, k) => ({ id: s, label: stepName(s), done: !bad[s] && (!!id || k < at), bad: bad[s] && tried.includes(s), locked: k > reach }))} />
       <fieldset disabled={!edit} className="contents">
@@ -95,8 +95,8 @@ function Page({ id }: { id?: string }) {
             <div className="flex flex-col gap-2.5 pt-1">
               <NameFields autoFocus={!id} label={many ? L('Общее название', 'Ортақ атауы', 'Shared name') : L('Название', 'Атауы', 'Name')} value={f.n} onChange={n => put({ n })} error={shown.form.n} />
               <div className="grid grid-cols-2 gap-x-4 gap-y-2.5">
-                <div><SelectField label={L('Категория', 'Санат', 'Category')} value={f.cat} bad={!!shown.form.cat} options={cats().map((c): [string, string] => [c.id, SM.tx(c)])} onPick={cat => put({ cat })} add={{ text: L('Новая категория', 'Жаңа санат', 'New category'), onClick: () => setAsk('cat') }} /><Problem>{shown.form.cat}</Problem></div>
-                <div><SelectField label={L('Бренд', 'Бренд', 'Brand')} value={f.brand} bad={!!shown.form.brand} options={brands().map((b): [string, string] => [b.id, b.name])} onPick={b => put({ brand: b })} add={{ text: L('Новый бренд', 'Жаңа бренд', 'New brand'), onClick: () => setAsk('brand') }} /><Problem>{shown.form.brand}</Problem>
+                <div><SelectField label={L('Категория', 'Санат', 'Category')} value={f.cat} bad={!!shown.form.cat} options={cats().map((c): [string, string] => [c.id, SM.tx(c)])} onPick={cat => put({ cat })} add={add ? { text: L('Новая категория', 'Жаңа санат', 'New category'), onClick: () => setAsk('cat') } : undefined} /><Problem>{shown.form.cat}</Problem></div>
+                <div><SelectField label={L('Бренд', 'Бренд', 'Brand')} value={f.brand} bad={!!shown.form.brand} options={brands().map((b): [string, string] => [b.id, b.name])} onPick={b => put({ brand: b })} add={add ? { text: L('Новый бренд', 'Жаңа бренд', 'New brand'), onClick: () => setAsk('brand') } : undefined} /><Problem>{shown.form.brand}</Problem>
                   {brand && <p className="mt-1 px-1 text-[13px] text-muted">{L('Производитель', 'Өндіруші', 'Producer')}: {SM.nm(SM.fac(brand.dist).name)}</p>}</div>
                 <SelectField label={L('Продаётся', 'Сатылады', 'Sold by')} value={f.unit} options={dirOptions('units', f.unit)} onPick={unit => put({ unit })} />
               </div>

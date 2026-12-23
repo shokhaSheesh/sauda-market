@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { allVisits, GOAL, recOf, VSTATE, vState, type Visit, type VState } from '../../agent/agentData'
-import { canEdit } from '../access'
+import { can } from '../access'
 import { ExcelList } from '../ui/Excel'
 import { ClearFilters, FilterSelect, PeriodFilter, SearchBox } from '../ui/Filters'
 import { Btn, PageHead } from '../ui/Page'
@@ -22,7 +22,7 @@ export function VisitsHead({ value, excel }: { value: 'list' | 'week'; excel?: R
   const nav = useNavigate(), [add, setAdd] = useState(false)
   return (
     <>
-      <PageHead title={L('Визиты', 'Сапарлар', 'Visits')} actions={<>{excel}{canEdit('visits') && <Btn look="primary" onClick={() => setAdd(true)}>{L('Добавить визит', 'Сапар қосу', 'Add a visit')}</Btn>}</>} />
+      <PageHead title={L('Визиты', 'Сапарлар', 'Visits')} actions={<>{excel}{can('visits', 'create') && <Btn look="primary" onClick={() => setAdd(true)}>{L('Добавить визит', 'Сапар қосу', 'Add a visit')}</Btn>}</>} />
       <Tabs value={value} onPick={v => nav(v === 'week' ? '/admin/visits/week' : '/admin/visits')} items={[{ id: 'list', label: L('Список', 'Тізім', 'List') }, { id: 'week', label: L('Неделя', 'Апта', 'Week') }]} />
       {add && <VisitDialog onClose={() => setAdd(false)} />}
     </>

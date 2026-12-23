@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { promoFits, promoResult, type Promo } from '../../../sm/promos'
 import { promoItems, promoTerms } from '../../../sm/promoText'
-import { canEdit } from '../access'
+import { can } from '../access'
 import { ExcelList, type Cols } from '../ui/Excel'
 import { ClearFilters, FilterSelect, PeriodFilter, SearchBox } from '../ui/Filters'
 import { Btn, PageHead } from '../ui/Page'
@@ -36,7 +36,7 @@ export function Promos() {
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead title={L('Акции', 'Акциялар', 'Promotions')} actions={<>
         <ExcelList name={L('Акции', 'Акциялар', 'Promotions')} rows={rows} columns={columns} cols={cols} />
-        {canEdit('promos') && <Btn look="primary" onClick={() => nav('/admin/promos/new')}>{L('Создать акцию', 'Акция жасау', 'New promotion')}</Btn>}
+        {can('promos', 'create') && <Btn look="primary" onClick={() => nav('/admin/promos/new')}>{L('Создать акцию', 'Акция жасау', 'New promotion')}</Btn>}
       </>} />
       <Tabs value={get('status')} onPick={status => set({ status })} items={[{ id: '', label: L('Все', 'Барлығы', 'All'), n: found.length }, ...(Object.keys(PROMO_STATE) as PromoState[]).map(s => ({ id: s, label: PROMO_STATE[s].t(), n: n(s) }))]} />
       <div className="flex flex-wrap items-center gap-2">

@@ -5,8 +5,9 @@ import { dirOptions } from '../../../sm/directories'
 import { openWhs, whName } from '../../../sm/warehouses'
 import { Dialog } from '../../../ui/Dialog'
 import { toast } from '../../../ui/Toast'
+import { can } from '../access'
 import { plate } from '../supply/supplyData'
-import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
+import { Btn, Card, Info, PageHead, ReadOnly, useBack } from '../ui/Page'
 import { savedToast } from '../ui/QtyInput'
 import { PickList } from '../ui/PickList'
 import { RadioList } from '../ui/RadioList'
@@ -47,15 +48,16 @@ function Form({ id }: { id?: string }) {
     savedToast()
     if (!id) back()
   }
+  const edit = can('vehicles', id ? 'edit' : 'create')
   const problem = (k: keyof typeof err) => tried && err[k] ? <p role="alert" className="-mt-1 px-1 text-[13px] text-[#D92D20]">{err[k]}</p> : null
   return (
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead pin onBack={back} title={v?.plate ?? L('Новая машина', 'Жаңа көлік', 'New van')} aside={st && <span className={`text-[15px] font-semibold ${VAN[st].cls}`}>{VAN[st].t()}</span>}
         actions={<>
-          {v && canDelete(v) && <Btn className="text-[#D92D20]" onClick={() => setAsking(true)}>{L('Удалить', 'Жою', 'Delete')}</Btn>}
-          <Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>
+          {v && can('vehicles', 'delete') && canDelete(v) && <Btn className="text-[#D92D20]" onClick={() => setAsking(true)}>{L('Удалить', 'Жою', 'Delete')}</Btn>}
+          {edit && <Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>}
         </>} />
-      <div className="grid grid-cols-2 items-start gap-4">
+      <ReadOnly on={!edit}><div className="grid grid-cols-2 items-start gap-4">
         <div className="flex flex-col gap-4">
           <Card title={L('Машина', 'Көлік', 'Van')}>
             <div className="flex flex-col gap-2.5 pt-1">
@@ -93,7 +95,7 @@ function Form({ id }: { id?: string }) {
           {busy && <p className="px-1 text-[13px] text-muted">{out ? L('Машина в пути: доставщика и состояние можно изменить, когда она вернётся на склад.', 'Көлік жолда: курьер мен жағдайын қоймаға оралғанда өзгертуге болады.', 'The van is on the way: the courier and condition can be changed once it is back.')
             : L('В машине есть заказы, поэтому ей нужен доставщик.', 'Көлікте тапсырыстар бар, сондықтан курьер керек.', 'There are orders in the van, so it needs a courier.')}</p>}
         </div>
-      </div>
+      </div></ReadOnly>
       {asking && (
         <Dialog title={L('Удалить машину?', 'Көлікті жою керек пе?', 'Delete the van?')} onClose={() => setAsking(false)}
           footer={<><Btn onClick={() => setAsking(false)}>{L('Отмена', 'Болдырмау', 'Cancel')}</Btn><Btn look="danger" onClick={() => { nav('/admin/vehicles', { replace: true }); deleteVan(id!); toast(L('Машина удалена', 'Көлік жойылды', 'Van deleted')) }}>{L('Удалить', 'Жою', 'Delete')}</Btn></>}>

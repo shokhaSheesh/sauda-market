@@ -1,5 +1,6 @@
 import { SM } from '../../sm'
 import { L } from '../../sm/useSM'
+import { checkAccount } from '../../sm/accounts'
 import { conf } from '../../sm/settings'
 import { bossOf } from '../../sm/staff'
 import { zoneOf } from './agentData'
@@ -35,25 +36,23 @@ export const support = (): string => conf().support
 
 export const initials = (name: string) => name.split(' ').map(x => x[0]).join('').slice(0, 2)
 
-/* ---- sign-in: staff accounts are created by the office, so there is no sign-up — phone + SMS only ---- */
-const digits = (phone: string) => phone.replace(/\D/g, '').slice(-10)
-
-const agentByPhone = (d: string) => SM.agents().find((a: any) => !a.off && digits(a.phone) === d)
-const courierByPhone = (d: string) => SM.couriers().find((c: any) => !c.off && digits(c.phone) === d)
-/** Which role a phone number belongs to (any working agent or courier), or null if there is no such account. */
-export const roleByPhone = (d: string): Role | null =>
-  agentByPhone(d) ? 'agent' : courierByPhone(d) ? 'courier' : null
-
-/** Demo numbers shown on the phone screen. */
-export const demoPhones = (): [Role, string][] => [['agent', digits(SM.agent().phone)], ['courier', digits(courier().phone)]]
-
-export const signedIn = (): boolean => !!SM.S.agAuth
-export const signIn = (r: Role, phone = '') => {
-  const c = courierByPhone(phone), a = agentByPhone(phone)
-  if (r === 'agent' && a) SM.S.agMe = a.id
-  if (r === 'courier' && c) SM.S.crMe = c.id
+/* ---- sign-in: the office creates the account, so there is no sign-up — login and password only ---- */
+const worker = (r: Role) => (r === 'courier' ? SM.couriers().find((c: any) => c.id === (SM.S.crMe ?? SM.D.courierMe)) : SM.agents().find((a: any) => a.id === (SM.S.agMe ?? SM.D.agentMe)))
+/** A person who is turned off in the panel is signed out at once. */
+export const signedIn = (): boolean => !!SM.S.agAuth && !!worker(role()) && !worker(role()).off
+/** The account decides the role. */
+export function signIn(login: string, pass: string): Role | 'wrong' | 'off' {
+  const p = checkAccount([...SM.agents(), ...SM.couriers()] as { id: string; off?: boolean }[], login, pass)
+  if (typeof p === 'string') return p
+  const r: Role = SM.agents().some((a: any) => a.id === p.id) ? 'agent' : 'courier'
+  if (r === 'agent') SM.S.agMe = p.id; else SM.S.crMe = p.id
   SM.S.agAuth = true; SM.S.agRole = r; SM.save()
+  return r
 }
+/** Demo: straight in as the person chosen above the phone. */
+export const skipSignIn = () => { SM.S.agMe = SM.agentMe(); SM.S.crMe = SM.courierMe(); SM.S.agAuth = true; SM.save() }
+export const demoAccounts = (): { id: string; text: string }[] => [
+  { id: SM.agentMe(), text: L('Агент', 'Агент', 'Agent') }, { id: SM.courierMe(), text: L('Доставщик', 'Курьер', 'Courier') }]
 /** Demo: another agent or courier holds the phone. */
 export const setAgentMe = (id: string) => { SM.S.agMe = id; SM.save() }
 export const setCourier = (id: string) => { SM.S.crMe = id; SM.save() }

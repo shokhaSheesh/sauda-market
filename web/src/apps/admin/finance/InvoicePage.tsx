@@ -5,7 +5,7 @@ import { paidOf, paysOf } from '../../../sm/invoices'
 import { ProductThumb } from '../../../ui/ProductThumb'
 import { toast } from '../../../ui/Toast'
 import { unitN } from '../../shop/units'
-import { canEdit, canSee, who } from '../access'
+import { can, canSee, who } from '../access'
 import { invoiceDoc } from '../exports'
 import { ExcelBtn } from '../ui/Excel'
 import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
@@ -18,20 +18,20 @@ export function InvoicePage() {
   const { id = '' } = useParams(), d = invoiceById(id), back = useBack('/admin/invoices')
   const [paying, setPaying] = useState(false)
   if (!d) return <Navigate to="/admin/invoices" replace />
-  const s = SM.shop(d.shop), o = invoiceOrder(d), st = invoiceState(d), left = leftOf(d), edit = canEdit('invoices'), r = remindOf(d), name: string = SM.nm(s.name), credit: number = SM.S.credit[d.id] || 0
+  const s = SM.shop(d.shop), o = invoiceOrder(d), st = invoiceState(d), left = leftOf(d), pay = can('invoices', 'create'), r = remindOf(d), name: string = SM.nm(s.name), credit: number = SM.S.credit[d.id] || 0
   return (
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead pin onBack={back} title={`${L('Счёт', 'Шот', 'Invoice')} ${d.order}`} aside={<span className={`whitespace-nowrap text-[15px] font-semibold ${st.cls}`}>{st.t}</span>} sub={name}
         actions={<>
           <ExcelBtn doc={() => invoiceDoc(d)} />
-          {edit && left > 0 && <>
+          {pay && left > 0 && <>
             <Btn disabled={r?.date === SM.TODAY} className="disabled:opacity-40" onClick={() => { remind(d); toast(L('Напоминание отправлено', 'Еске салу жіберілді', 'Reminder sent')) }}>{L('Напомнить', 'Еске салу', 'Remind')}</Btn>
             <Btn look="primary" onClick={() => setPaying(true)}>{L('Записать оплату', 'Төлемді жазу', 'Record a payment')}</Btn>
           </>}
         </>} />
       <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-4">
         <div className="flex flex-col gap-4">
-          <PaymentsCard list={paysOf(d)} onDrop={edit ? dropInvoicePay : undefined} />
+          <PaymentsCard list={paysOf(d)} onDrop={can('invoices', 'delete') ? dropInvoicePay : undefined} />
           {o && <Card title={L('Товары', 'Тауарлар', 'Products')}>
             {o.items.map((i: any, k: number) => { const p = SM.prod(i.pid); return (
               <div key={k} className="flex items-center gap-3 border-b border-line py-2.5 text-[14px] last:border-b-0">

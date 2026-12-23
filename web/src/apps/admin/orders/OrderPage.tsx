@@ -11,7 +11,7 @@ import { orderArea, pointsOf, streetOf, toOf, whOf } from '../../shop/orderPoint
 import { whName } from '../../../sm/warehouses'
 import { ownerName } from '../../agent/clientData'
 import { orderLines, stopOf } from '../../agent/courierData'
-import { canEdit, canSee, seesIncome } from '../access'
+import { can, canEdit, canSee, seesIncome } from '../access'
 import { ITEM, itemOf } from '../returns/returnData'
 import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
 import { ExcelBtn } from '../ui/Excel'
@@ -47,10 +47,8 @@ export function OrderPage() {
         actions={<>
           <ExcelBtn doc={() => orderDoc(o)} />
           {o.status === 'shipping' && canEdit('deliveries') && <Btn onClick={() => setFailing(true)}>{L('Не доставлен', 'Жеткізілмеді', 'Not delivered')}</Btn>}
-          {edit && <>
-          {canCancel(o) && <Btn className="text-[#D92D20]" onClick={() => setAsking(true)}>{L('Отменить заказ', 'Тапсырысты жою', 'Cancel order')}</Btn>}
-          {canChange(o) && <Btn look="primary" onClick={() => nav(`/admin/orders/${o.id}/edit`)}>{L('Изменить количество', 'Санын өзгерту', 'Change quantities')}</Btn>}
-          </>}
+          {can('orders', 'delete') && canCancel(o) && <Btn className="text-[#D92D20]" onClick={() => setAsking(true)}>{L('Отменить заказ', 'Тапсырысты жою', 'Cancel order')}</Btn>}
+          {edit && canChange(o) && <Btn look="primary" onClick={() => nav(`/admin/orders/${o.id}/edit`)}>{L('Изменить количество', 'Санын өзгерту', 'Change quantities')}</Btn>}
         </>} />
 
       <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-4">

@@ -6,7 +6,7 @@ import { Dialog } from '../../../ui/Dialog'
 import { ProductThumb } from '../../../ui/ProductThumb'
 import { toast } from '../../../ui/Toast'
 import { unitN } from '../../shop/units'
-import { canEdit, who } from '../access'
+import { can, who } from '../access'
 import { inventoryDoc } from '../exports'
 import { signed } from '../supply/supplyData'
 import { ExcelBtn } from '../ui/Excel'
@@ -28,7 +28,7 @@ export function InventoryPage() {
   const [ask, setAsk] = useState<'' | 'finish' | 'drop'>('')
   const i = invById(id)
   if (!i) return <Navigate to="/admin/inventory" replace />
-  const work = !i.done && canEdit('inventory'), lines = invLines(i), counted = lines.filter(l => l.fact != null), diff = counted.filter(l => l.diff), left = lines.filter(l => l.fact == null)
+  const work = !i.done && can('inventory', 'edit'), lines = invLines(i), counted = lines.filter(l => l.fact != null), diff = counted.filter(l => l.diff), left = lines.filter(l => l.fact == null)
   const q = get('q').trim().toLowerCase(), tab = get('show')
   const rows = (tab === 'left' ? left : tab === 'diff' ? diff : lines).filter(l => !q || [SM.pname(l.pid), SM.prod(l.pid).barcode, l.cell].some(x => x.toLowerCase().includes(q)))
     .sort((a, b) => Number(b.pid === last) - Number(a.pid === last)) // the product scanned last is on top
@@ -51,8 +51,8 @@ export function InventoryPage() {
         sub={`${L('Посчитано', 'Саналды', 'Counted')} ${counted.length} ${L('из', '/', 'of')} ${i.pids.length}`}
         actions={<>
           <ExcelBtn doc={() => inventoryDoc(i)} />
+          {!i.done && can('inventory', 'delete') && <Btn className="text-[#D92D20]" onClick={() => setAsk('drop')}>{L('Удалить', 'Жою', 'Delete')}</Btn>}
           {work && <>
-            <Btn className="text-[#D92D20]" onClick={() => setAsk('drop')}>{L('Удалить', 'Жою', 'Delete')}</Btn>
             <Btn onClick={savedToast}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>
             <Btn look="primary" disabled={!counted.length} onClick={() => setAsk('finish')}>{L('Завершить', 'Аяқтау', 'Finish')}</Btn>
           </>}

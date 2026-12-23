@@ -6,7 +6,7 @@ import { promoItems, promoTerms } from '../../../sm/promoText'
 import { Dialog } from '../../../ui/Dialog'
 import { ProductThumb } from '../../../ui/ProductThumb'
 import { toast } from '../../../ui/Toast'
-import { canEdit } from '../access'
+import { can } from '../access'
 import { decimal, toNum } from '../catalog/cardForm'
 import { NameFields, Problem } from '../catalog/SkuFields'
 import { LangTabs, type Lang } from '../catalog/Specs'
@@ -29,7 +29,7 @@ export function PromoPage() {
 const num = (s: number | undefined) => (s ? String(s).replace('.', ',') : '')
 function PromoForm({ was }: { was?: Promo }) {
   const SM = useSM()
-  const nav = useNavigate(), back = useBack('/admin/promos'), edit = canEdit('promos')
+  const nav = useNavigate(), back = useBack('/admin/promos'), edit = can('promos', was ? 'edit' : 'create')
   const [f, setF] = useState<Promo>(() => structuredClone(was ?? blank())), [pct, setPct] = useState(num(was?.pct)), [target, setTarget] = useState(num(was?.target)), [free, setFree] = useState(String(was?.free ?? 1))
   const [lang, setLang] = useState<Lang>('ru'), [tried, setTried] = useState(false), [ask, setAsk] = useState(false)
   const put = (p: Partial<Promo>) => setF(o => ({ ...o, ...p })), percent = f.type === 'discount' || f.type === 'bonus', gift = f.gift ?? { ru: '', kk: '', en: '' }
@@ -59,9 +59,9 @@ function PromoForm({ was }: { was?: Promo }) {
   return (
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead pin onBack={back} title={was ? SM.tx(was.n) : L('Новая акция', 'Жаңа акция', 'New promotion')} aside={st && <span className={`whitespace-nowrap text-[15px] font-semibold ${PROMO_STATE[st].cls}`}>{PROMO_STATE[st].t()}</span>}
-        actions={edit && <>
-          {was && canDrop(was) && <Btn className="text-[#D92D20]" onClick={() => setAsk(true)}>{L('Удалить', 'Жою', 'Delete')}</Btn>}
-          <Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>
+        actions={<>
+          {was && can('promos', 'delete') && canDrop(was) && <Btn className="text-[#D92D20]" onClick={() => setAsk(true)}>{L('Удалить', 'Жою', 'Delete')}</Btn>}
+          {edit && <Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>}
         </>} />
       {!edit && was ? (
         <Card className="max-w-[640px]">

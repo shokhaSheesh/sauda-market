@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react'
-import { Navigate, Route, Routes } from 'react-router'
-import { useSM } from '../../sm/useSM'
-import { SM } from '../../sm'
-import { L } from '../../sm/useSM'
-import { staff } from '../../sm/staff'
-import { canEdit, canSee, homePath, meId, rolesText, setMe, type PageId } from './access'
-import { SelectField } from './ui/SelectField'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
+import { useSM, L } from '../../sm/useSM'
+import type { Act } from '../../sm/roles'
+import { can, canSee, homePath, signedIn, type PageId } from './access'
+import { Login } from './Login'
 import { Sidebar } from './ui/Sidebar'
 import { Orders } from './orders/Orders'
 import { OrderPage } from './orders/OrderPage'
@@ -61,6 +59,7 @@ import { Banners } from './banners/Banners'
 import { BannerPage } from './banners/BannerPage'
 import { Raffles } from './raffles/Raffles'
 import { RafflePage } from './raffles/RafflePage'
+import { Analytics } from './analytics/Analytics'
 import { Overview } from './overview/Overview'
 import { Reviews } from './reviews/Reviews'
 import { Invoices } from './finance/Invoices'
@@ -70,7 +69,9 @@ import { SettlementPage } from './finance/SettlementPage'
 import { Cash } from './cash/Cash'
 import { CashHistory } from './cash/CashHistory'
 import { CashPage } from './cash/CashPage'
-import { Roles, StaffList } from './staff/StaffList'
+import { StaffList } from './staff/StaffList'
+import { RoleList } from './roles/RoleList'
+import { RolePage } from './roles/RolePage'
 import { StaffPage } from './staff/StaffPage'
 import { Directories } from './directories/Directories'
 import { DirectoryPage } from './directories/DirectoryPage'
@@ -78,7 +79,9 @@ import { SettingsPage } from './settings/SettingsPage'
 
 /* Admin + warehouse panel (desktop).
  *   /admin                    → the role's first page
- *   /admin/overview           the month, orders by step, what needs attention
+ *   /admin/login              login and password; everything else needs it
+ *   /admin/overview           sales for a period, orders by step, what needs attention
+ *   /admin/analytics          ?tab= sales, products, clients, agents, areas
  *   /admin/reviews            product reviews: publish, hide
  *   /admin/invoices, /:id     client invoices: payments, reminders
  *   /admin/settlements, /:id  producers' cashback by month («d1_2026-11»), their payments
@@ -123,17 +126,20 @@ import { SettingsPage } from './settings/SettingsPage'
  *   /admin/cash, /:id         couriers' cash today; accepting it
  *   /admin/cash/history       past days
  *   /admin/staff, /new, /:id  people of the panel; agents and couriers open their own pages
- *   /admin/staff/roles        what each role sees
+ *   /admin/roles, /new, /:id  roles: view, create, edit, delete on every page
  *   /admin/directories, /:key option lists of all the apps
  *   /admin/settings           minimum order, delivery days, payment methods, limits, company details */
 export function AdminApp() {
   useSM()
+  const { pathname, search } = useLocation()
+  if (pathname === '/admin/login') return <Login />
+  if (!signedIn()) return <Navigate to="/admin/login" replace state={{ from: pathname + search }} />
   return (
     <div className="flex min-w-[1160px] flex-1">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col bg-canvas">
-        <PersonSwitch />
         <Routes>
+          <Route path="analytics" element={<Guard page="analytics"><Analytics /></Guard>} />
           <Route path="overview" element={<Guard page="overview"><Overview /></Guard>} />
           <Route path="reviews" element={<Guard page="reviews"><Reviews /></Guard>} />
           <Route path="invoices" element={<Guard page="invoices"><Invoices /></Guard>} />
@@ -142,7 +148,7 @@ export function AdminApp() {
           <Route path="settlements/:id" element={<Guard page="settlements"><SettlementPage /></Guard>} />
           <Route path="orders" element={<Guard page="orders"><Orders /></Guard>} />
           <Route path="orders/:id" element={<Guard page="orders"><OrderPage /></Guard>} />
-          <Route path="orders/:id/edit" element={<Guard page="orders" edit><OrderEdit /></Guard>} />
+          <Route path="orders/:id/edit" element={<Guard page="orders" need="edit"><OrderEdit /></Guard>} />
           <Route path="supply" element={<Guard page="supply"><Supply /></Guard>} />
           <Route path="supply/reserved" element={<Guard page="supply"><Reserved /></Guard>} />
           <Route path="supply/new/:f" element={<Guard page="supply"><DraftPage /></Guard>} />
@@ -153,65 +159,68 @@ export function AdminApp() {
           <Route path="moves" element={<Guard page="moves"><Moves /></Guard>} />
           <Route path="stock/:pid" element={<Guard page="stock"><StockPage /></Guard>} />
           <Route path="inventory" element={<Guard page="inventory"><Inventories /></Guard>} />
-          <Route path="inventory/new" element={<Guard page="inventory" edit><InventoryNew /></Guard>} />
+          <Route path="inventory/new" element={<Guard page="inventory" need="create"><InventoryNew /></Guard>} />
           <Route path="inventory/:id" element={<Guard page="inventory"><InventoryPage /></Guard>} />
           <Route path="corrections" element={<Guard page="corrections"><Corrections /></Guard>} />
-          <Route path="corrections/new" element={<Guard page="corrections" edit><CorrectionNew /></Guard>} />
+          <Route path="corrections/new" element={<Guard page="corrections" need="create"><CorrectionNew /></Guard>} />
           <Route path="corrections/:id" element={<Guard page="corrections"><CorrectionPage /></Guard>} />
           <Route path="warehouses" element={<Guard page="warehouses"><Warehouses /></Guard>} />
-          <Route path="warehouses/new" element={<Guard page="warehouses" edit><WarehousePage /></Guard>} />
+          <Route path="warehouses/new" element={<Guard page="warehouses" need="create"><WarehousePage /></Guard>} />
           <Route path="warehouses/:id" element={<Guard page="warehouses"><WarehousePage /></Guard>} />
           <Route path="picking" element={<Guard page="picking"><Picking /></Guard>} />
           <Route path="picking/:id" element={<Guard page="picking"><PickingPage /></Guard>} />
           <Route path="loading" element={<Guard page="loading"><Loading /></Guard>} />
           <Route path="loading/:id" element={<Guard page="loading"><LoadingPage /></Guard>} />
           <Route path="vehicles" element={<Guard page="vehicles"><Vehicles /></Guard>} />
-          <Route path="vehicles/new" element={<Guard page="vehicles" edit><VehiclePage /></Guard>} />
-          <Route path="vehicles/:id" element={<Guard page="vehicles" edit><VehiclePage /></Guard>} />
+          <Route path="vehicles/new" element={<Guard page="vehicles" need="create"><VehiclePage /></Guard>} />
+          <Route path="vehicles/:id" element={<Guard page="vehicles"><VehiclePage /></Guard>} />
           <Route path="deliveries" element={<Guard page="deliveries"><Deliveries /></Guard>} />
           <Route path="deliveries/:id" element={<Guard page="deliveries"><RoutePage /></Guard>} />
           <Route path="couriers" element={<Guard page="couriers"><Couriers /></Guard>} />
-          <Route path="couriers/new" element={<Guard page="couriers" edit><CourierPage /></Guard>} />
-          <Route path="couriers/:id" element={<Guard page="couriers" edit><CourierPage /></Guard>} />
+          <Route path="couriers/new" element={<Guard page="couriers" need="create"><CourierPage /></Guard>} />
+          <Route path="couriers/:id" element={<Guard page="couriers"><CourierPage /></Guard>} />
           <Route path="returns" element={<Guard page="returns"><Returns /></Guard>} />
           <Route path="returns/items" element={<Guard page="returns"><ReturnItems /></Guard>} />
           <Route path="clients" element={<Guard page="clients"><Clients /></Guard>} />
           <Route path="clients/:id" element={<Guard page="clients"><ClientPage /></Guard>} />
           <Route path="agents" element={<Guard page="agents"><Agents /></Guard>} />
-          <Route path="agents/new" element={<Guard page="agents" edit><AgentPage /></Guard>} />
-          <Route path="agents/:id" element={<Guard page="agents" edit><AgentPage /></Guard>} />
+          <Route path="agents/new" element={<Guard page="agents" need="create"><AgentPage /></Guard>} />
+          <Route path="agents/:id" element={<Guard page="agents"><AgentPage /></Guard>} />
           <Route path="visits" element={<Guard page="visits"><Visits /></Guard>} />
           <Route path="visits/week" element={<Guard page="visits"><VisitWeek /></Guard>} />
           <Route path="visits/:id" element={<Guard page="visits"><VisitPage /></Guard>} />
           <Route path="plans" element={<Guard page="plans"><Plans /></Guard>} />
           <Route path="returns/:id" element={<Guard page="returns"><ReturnPage /></Guard>} />
           <Route path="products" element={<Guard page="products"><Products /></Guard>} />
-          <Route path="products/new" element={<Guard page="products" edit><ProductPage /></Guard>} />
-          <Route path="products/import" element={<Guard page="products" edit><ImportPage /></Guard>} />
+          <Route path="products/new" element={<Guard page="products" need="create"><ProductPage /></Guard>} />
+          <Route path="products/import" element={<Guard page="products" need="create"><ImportPage /></Guard>} />
           <Route path="products/:id" element={<Guard page="products"><ProductPage /></Guard>} />
           <Route path="categories" element={<Guard page="categories"><Categories /></Guard>} />
           <Route path="categories/brands" element={<Guard page="categories"><Brands /></Guard>} />
           <Route path="promos" element={<Guard page="promos"><Promos /></Guard>} />
-          <Route path="promos/new" element={<Guard page="promos" edit><PromoPage /></Guard>} />
+          <Route path="promos/new" element={<Guard page="promos" need="create"><PromoPage /></Guard>} />
           <Route path="promos/:id" element={<Guard page="promos"><PromoPage /></Guard>} />
           <Route path="loyalty" element={<Guard page="loyalty"><Levels /></Guard>} />
           <Route path="loyalty/missions" element={<Guard page="loyalty"><Missions /></Guard>} />
           <Route path="loyalty/history" element={<Guard page="loyalty"><CashbackHistory /></Guard>} />
           <Route path="banners" element={<Guard page="banners"><Banners /></Guard>} />
-          <Route path="banners/new" element={<Guard page="banners" edit><BannerPage /></Guard>} />
+          <Route path="banners/new" element={<Guard page="banners" need="create"><BannerPage /></Guard>} />
           <Route path="banners/:id" element={<Guard page="banners"><BannerPage /></Guard>} />
           <Route path="raffles" element={<Guard page="raffles"><Raffles /></Guard>} />
-          <Route path="raffles/new" element={<Guard page="raffles" edit><RafflePage /></Guard>} />
+          <Route path="raffles/new" element={<Guard page="raffles" need="create"><RafflePage /></Guard>} />
           <Route path="raffles/:id" element={<Guard page="raffles"><RafflePage /></Guard>} />
           <Route path="producers" element={<Guard page="producers"><Producers /></Guard>} />
-          <Route path="producers/new" element={<Guard page="producers" edit><ProducerPage /></Guard>} />
+          <Route path="producers/new" element={<Guard page="producers" need="create"><ProducerPage /></Guard>} />
           <Route path="producers/:id" element={<Guard page="producers"><ProducerPage /></Guard>} />
           <Route path="cash" element={<Guard page="cash"><Cash /></Guard>} />
           <Route path="cash/history" element={<Guard page="cash"><CashHistory /></Guard>} />
           <Route path="cash/:id" element={<Guard page="cash"><CashPage /></Guard>} />
           <Route path="staff" element={<Guard page="staff"><StaffList /></Guard>} />
-          <Route path="staff/roles" element={<Guard page="staff"><Roles /></Guard>} />
-          <Route path="staff/new" element={<Guard page="staff" edit><StaffPage /></Guard>} />
+          <Route path="staff/roles" element={<Navigate to="/admin/roles" replace />} />
+          <Route path="roles" element={<Guard page="roles"><RoleList /></Guard>} />
+          <Route path="roles/new" element={<Guard page="roles" need="create"><RolePage /></Guard>} />
+          <Route path="roles/:id" element={<Guard page="roles"><RolePage /></Guard>} />
+          <Route path="staff/new" element={<Guard page="staff" need="create"><StaffPage /></Guard>} />
           <Route path="staff/:id" element={<Guard page="staff"><StaffPage /></Guard>} />
           <Route path="directories" element={<Guard page="directories"><Directories /></Guard>} />
           <Route path="directories/:key" element={<Guard page="directories"><DirectoryPage /></Guard>} />
@@ -223,16 +232,16 @@ export function AdminApp() {
   )
 }
 
-/** Sends the role to its first page if it has no access to this one. */
-function Guard({ page, edit, children }: { page: PageId; edit?: boolean; children: ReactNode }) {
-  return (edit ? canEdit(page) : canSee(page)) ? children : <Navigate to={homePath()} replace />
-}
-
-/** Demo only: in real life the person signs in with their phone number. */
-function PersonSwitch() {
+/** A page the person has no right to: says so instead of opening it. */
+function Guard({ page, need = 'view', children }: { page: PageId; need?: Act; children: ReactNode }) {
+  if (canSee(page) && can(page, need)) return children
   return (
-    <div className="flex justify-center px-8 pt-4"><div className="w-[420px]">
-      <SelectField label={L('Вы вошли как', 'Сіз кірдіңіз:', 'Signed in as')} value={meId()} options={staff().filter(s => !s.off).map((s): [string, string] => [s.id, `${SM.nm(s.name)} · ${rolesText(s)}`])} onPick={setMe} />
-    </div></div>
+    <div className="grid flex-1 place-items-center p-8 text-center">
+      <div>
+        <h1 className="text-[20px] font-bold tracking-[-0.3px]">{L('Нет доступа', 'Қолжетімділік жоқ', 'No access')}</h1>
+        <p className="mb-5 mt-1 text-[14px] text-muted">{L('Доступ к разделу даёт админ.', 'Бөлімге қолжетімділікті әкімші береді.', 'The admin gives access to this section.')}</p>
+        <Link to={homePath()} className="inline-flex h-10 items-center rounded-[10px] bg-brand px-4 text-[14px] font-semibold text-white hover:bg-brand-600">{L('На главную', 'Басты бетке', 'To the first page')}</Link>
+      </div>
+    </div>
   )
 }

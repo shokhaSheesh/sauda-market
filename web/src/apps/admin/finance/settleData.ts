@@ -17,7 +17,7 @@ export type SettleLine = { pid: string; qty: number; sum: number; fee: number }
 export type Settle = { id: string; f: string; ym: string; lines: SettleLine[]; sum: number; fee: number }
 export type SettleState = 'run' | 'open' | 'part' | 'paid'
 export const SETTLE: Record<SettleState, { t: () => string; cls: string }> = {
-  run: { t: () => L('Месяц идёт', 'Ай жүріп жатыр', 'Month in progress'), cls: 'text-muted' },
+  run: { t: () => L('Ещё считается', 'Әлі есептелуде', 'Still counting'), cls: 'text-muted' },
   open: { t: () => L('К оплате', 'Төлеуге', 'To pay'), cls: 'text-[#A35A00]' },
   part: { t: () => L('Оплачен частично', 'Ішінара төленді', 'Partly paid'), cls: 'text-brand' },
   paid: { t: () => L('Оплачен', 'Төленді', 'Paid'), cls: 'text-[#16803C]' },

@@ -6,7 +6,7 @@ import { MAIN, whById, whName, whs } from '../../../sm/warehouses'
 import { Dialog } from '../../../ui/Dialog'
 import { ProductThumb } from '../../../ui/ProductThumb'
 import { unitN } from '../../shop/units'
-import { canEdit, myWh } from '../access'
+import { can, canEdit, myWh } from '../access'
 import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
 import { savedToast } from '../ui/QtyInput'
 import { RadioList } from '../ui/RadioList'
@@ -31,10 +31,10 @@ export function StockPage() {
   return (
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead pin onBack={back} title={SM.pname(p)} sub={`${p.barcode} · ${SM.nm(SM.fac(p.factory).name)}`}
-        actions={canEdit('stock') && <>
-          <Btn onClick={() => setAct('cell')}>{L('Переместить', 'Ауыстыру', 'Move')}</Btn>
-          <Btn onClick={() => nav(`/admin/corrections/new?pid=${pid}&wh=${wh}`)}>{L('Скорректировать', 'Түзету', 'Correct')}</Btn>
-          <Btn disabled={here <= 0} className="disabled:opacity-40" onClick={() => setAct('off')}>{L('Списать', 'Есептен шығару', 'Write off')}</Btn>
+        actions={<>
+          {canEdit('stock') && <Btn onClick={() => setAct('cell')}>{L('Переместить', 'Ауыстыру', 'Move')}</Btn>}
+          {can('corrections', 'create') && <Btn onClick={() => nav(`/admin/corrections/new?pid=${pid}&wh=${wh}`)}>{L('Скорректировать', 'Түзету', 'Correct')}</Btn>}
+          {canEdit('stock') && <Btn disabled={here <= 0} className="disabled:opacity-40" onClick={() => setAct('off')}>{L('Списать', 'Есептен шығару', 'Write off')}</Btn>}
         </>} />
       {whs().length > 1 && !myWh() && <Tabs value={wh} onPick={id => set({ wh: id })} items={whs().map(w => ({ id: w.id, label: whName(w.id) }))} />}
       <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-4">

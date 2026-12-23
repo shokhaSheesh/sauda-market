@@ -3,7 +3,7 @@ import { Link, Navigate, useParams } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { monthTitle } from '../../../ui/MonthCalendar'
 import { ProductThumb } from '../../../ui/ProductThumb'
-import { canEdit, canSee } from '../access'
+import { can, canSee } from '../access'
 import { settleDoc } from '../exports'
 import { ExcelBtn } from '../ui/Excel'
 import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
@@ -17,7 +17,7 @@ export function SettlementPage() {
   const { id } = useParams(), s = settles().find(x => x.id === id), back = useBack('/admin/settlements')
   const [paying, setPaying] = useState(false)
   if (!s) return <Navigate to="/admin/settlements" replace />
-  const f = SM.fac(s.f), name: string = SM.nm(f.name), st = settleState(s), left = facLeft(s), edit = canEdit('settlements')
+  const f = SM.fac(s.f), name: string = SM.nm(f.name), st = settleState(s), left = facLeft(s)
   const columns: Column<SettleLine>[] = [
     { id: 'p', title: L('Товар', 'Тауар', 'Product'), sort: l => SM.pname(l.pid), cell: l => { const p = SM.prod(l.pid); return <span className="flex items-center gap-3"><ProductThumb p={p} /><span><b className="block font-medium">{SM.pname(p)}</b><span className="text-[13px] text-muted">{p.barcode}</span></span></span> } },
     { id: 'qty', title: L('Упаковок', 'Қаптама', 'Packs'), right: true, sort: l => l.qty, cell: l => SM.num(l.qty) },
@@ -30,12 +30,12 @@ export function SettlementPage() {
       <PageHead pin onBack={back} title={name} aside={<span className={`whitespace-nowrap text-[15px] font-semibold ${SETTLE[st].cls}`}>{SETTLE[st].t()}</span>} sub={monthTitle(s.ym)}
         actions={<>
           <ExcelBtn doc={() => settleDoc(s)} />
-          {edit && st !== 'run' && left > 0 && <Btn look="primary" onClick={() => setPaying(true)}>{L('Записать оплату', 'Төлемді жазу', 'Record a payment')}</Btn>}
+          {can('settlements', 'create') && st !== 'run' && left > 0 && <Btn look="primary" onClick={() => setPaying(true)}>{L('Записать оплату', 'Төлемді жазу', 'Record a payment')}</Btn>}
         </>} />
       <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-4">
         <div className="flex flex-col gap-4">
           <Table rows={s.lines} columns={columns} rowKey={l => l.pid} empty="" />
-          {st !== 'run' && <PaymentsCard list={facPaysOf(s)} onDrop={edit ? dropFacPay : undefined} />}
+          {st !== 'run' && <PaymentsCard list={facPaysOf(s)} onDrop={can('settlements', 'delete') ? dropFacPay : undefined} />}
         </div>
         <Card>
           <Info k={L('Доставлено на', 'Жеткізілді', 'Delivered')}>{SM.money(s.sum)}</Info>

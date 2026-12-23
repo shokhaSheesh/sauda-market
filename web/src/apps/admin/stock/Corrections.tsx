@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { dirLabel, dirNames } from '../../../sm/directories'
 import { linesWord } from '../../shop/order'
-import { canEdit, who } from '../access'
+import { can, who } from '../access'
 import { correctionDoc } from '../exports'
 import { signed } from '../supply/supplyData'
 import { ExcelList, excelColumn } from '../ui/Excel'
@@ -37,7 +37,7 @@ export function Corrections() {
         <ExcelList name={title} rows={rows} columns={columns} cols={[
           [title, c => c.id], [L('Дата', 'Күні', 'Date'), c => `${c.date}T${c.tm}`], ...whCols<Cor>(c => c.wh), [L('Товаров', 'Тауар', 'Products'), c => c.lines.length], [L('Убавлено', 'Азайтылды', 'Taken off'), c => -corTotals(c)[0]], [L('Добавлено', 'Қосылды', 'Added'), c => corTotals(c)[1]],
           [L('Причина', 'Себебі', 'Reason'), c => dirLabel('correctReasons', c.why)], [L('Комментарий', 'Түсініктеме', 'Note'), c => c.note], [L('Кто', 'Кім', 'By'), c => who(c.by)]]} />
-        {canEdit('corrections') && <Btn look="primary" onClick={() => nav('/admin/corrections/new')}>{L('Новая корректировка', 'Жаңа түзету', 'New correction')}</Btn>}
+        {can('corrections', 'create') && <Btn look="primary" onClick={() => nav('/admin/corrections/new')}>{L('Новая корректировка', 'Жаңа түзету', 'New correction')}</Btn>}
       </>} />
       <div className="flex flex-wrap items-center gap-2">
         <SearchBox value={get('q')} onChange={v => set({ q: v })} placeholder={L('Номер, товар, штрихкод', 'Нөмір, тауар, штрихкод', 'Number, product, barcode')} />

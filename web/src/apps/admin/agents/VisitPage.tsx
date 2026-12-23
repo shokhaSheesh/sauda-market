@@ -6,7 +6,7 @@ import { Dialog } from '../../../ui/Dialog'
 import { Icon } from '../../../ui/Icon'
 import { toast } from '../../../ui/Toast'
 import { cancelVisit, GOAL, offOf, recOf, vState } from '../../agent/agentData'
-import { meId, canEdit, who } from '../access'
+import { can, meId, who } from '../access'
 import { addrOf, clientById } from '../clients/clientsData'
 import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
 import { addedBy, agentName, movedBy, visitOf } from './agentsData'
@@ -28,9 +28,9 @@ export function VisitPage() {
   return (
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead pin onBack={back} title={SM.nm(c.name)} sub={`${GOAL[v.goal]()} · ${SM.date(v.date, true)}, ${v.time}`} aside={<span className={`whitespace-nowrap text-[15px] font-semibold ${stateCls(st)}`}>{stateText(st)}</span>}
-        actions={st === 'plan' && canEdit('visits') && <>
-          <Btn className="text-[#D92D20]" onClick={() => setAsk('cancel')}>{L('Отменить визит', 'Сапарды тоқтату', 'Cancel the visit')}</Btn>
-          <Btn look="primary" onClick={() => setAsk('move')}>{L('Перенести', 'Ауыстыру', 'Move')}</Btn>
+        actions={st === 'plan' && <>
+          {can('visits', 'delete') && <Btn className="text-[#D92D20]" onClick={() => setAsk('cancel')}>{L('Отменить визит', 'Сапарды тоқтату', 'Cancel the visit')}</Btn>}
+          {can('visits', 'edit') && <Btn look="primary" onClick={() => setAsk('move')}>{L('Перенести', 'Ауыстыру', 'Move')}</Btn>}
         </>} />
       <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-4">
         <div className="flex flex-col gap-4">

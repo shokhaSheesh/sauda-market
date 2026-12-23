@@ -7,11 +7,12 @@ import { Dialog } from '../../../ui/Dialog'
 import { Icon } from '../../../ui/Icon'
 import { ProductThumb } from '../../../ui/ProductThumb'
 import { toast } from '../../../ui/Toast'
+import { can } from '../access'
 import { PhotoInput, takePhotos } from '../catalog/Photos'
 import { Problem } from '../catalog/SkuFields'
 import type { Lang } from '../catalog/Specs'
 import { DateField } from '../ui/DateField'
-import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
+import { Btn, Card, Info, PageHead, ReadOnly, useBack } from '../ui/Page'
 import { PickList, type PickItem } from '../ui/PickList'
 import { savedToast } from '../ui/QtyInput'
 import { SelectField } from '../ui/SelectField'
@@ -49,10 +50,12 @@ function BannerForm({ was }: { was?: Banner }) {
     if (!was) nav(`/admin/banners/${id}`, { replace: true })
   }
   const st = was && bannerState(was), s = was && bannerStat(was.id)
+  const edit = can('banners', was ? 'edit' : 'create')
   return (
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead pin onBack={back} title={was ? L('Баннер', 'Баннер', 'Banner') : L('Новый баннер', 'Жаңа баннер', 'New banner')} aside={st && <span className={`whitespace-nowrap text-[15px] font-semibold ${BANNER_STATE[st].cls}`}>{BANNER_STATE[st].t()}</span>} sub={st === 'gone' && was ? goneText(was.kind) : undefined}
-        actions={<>{was && <Btn className="text-[#D92D20]" onClick={() => setAsk(true)}>{L('Удалить', 'Жою', 'Delete')}</Btn>}<Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn></>} />
+        actions={<>{was && can('banners', 'delete') && <Btn className="text-[#D92D20]" onClick={() => setAsk(true)}>{L('Удалить', 'Жою', 'Delete')}</Btn>}{edit && <Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>}</>} />
+      <ReadOnly on={!edit}>
       <Card title={L('Картинки', 'Суреттер', 'Pictures')}>
         <p className="mb-3 text-[13px] text-muted">{L(`Готовый баннер с текстом, ${BANNER_W} × ${BANNER_H} px. У картинки других пропорций обрежутся края.`, `Мәтіні бар дайын баннер, ${BANNER_W} × ${BANNER_H} px. Басқа пропорциядағы суреттің шеті қиылады.`, `A finished banner with its text, ${BANNER_W} × ${BANNER_H} px. A picture of another shape gets its edges cut.`)}</p>
         <div className="grid grid-cols-3 gap-4">{LANGS.map(([l, name]) => <Slot key={l} name={name} value={f.img[l]} bad={tried && !f.img[l]} onChange={k => setF(o => ({ ...o, img: { ...o.img, [l]: k } }))} />)}</div>
@@ -76,6 +79,7 @@ function BannerForm({ was }: { was?: Banner }) {
           {s && <Card title={L('Результат', 'Нәтиже', 'Results')}><Info k={L('Показы', 'Көрсетілім', 'Views')}>{SM.num(s.v)}</Info><Info k={L('Нажатия', 'Басу', 'Taps')}>{SM.num(s.c)}{ctr(was!) && ` · ${ctr(was!)}`}</Info></Card>}
         </div>
       </div>
+      </ReadOnly>
       {ask && was && (
         <Dialog title={L('Удалить баннер?', 'Баннерді жою керек пе?', 'Delete the banner?')} onClose={() => setAsk(false)}
           footer={<><Btn onClick={() => setAsk(false)}>{L('Отмена', 'Болдырмау', 'Cancel')}</Btn><Btn look="danger" onClick={() => { nav('/admin/banners', { replace: true }); dropBanner(was.id); toast(L('Баннер удалён', 'Баннер жойылды', 'Banner deleted')) }}>{L('Удалить', 'Жою', 'Delete')}</Btn></>}>

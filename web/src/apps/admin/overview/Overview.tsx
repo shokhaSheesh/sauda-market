@@ -1,7 +1,7 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { Icon } from '../../../ui/Icon'
-import { canSee, me, seesIncome } from '../access'
+import { canSee, seesIncome, seesSales } from '../access'
 import { ExcelBtn } from '../ui/Excel'
 import { Card, PageHead } from '../ui/Page'
 import { WhFilter } from '../ui/Warehouse'
@@ -14,8 +14,8 @@ import { SalesBars } from './SalesBars'
 /** /admin/overview — sales for the chosen period, orders by step now, what needs attention. A dispatcher doesn't see the money. */
 export function Overview() {
   const SM = useSM()
-  const money = seesIncome() || me().roles.includes('agents')
-  const { get } = useQuery()
+  const money = seesSales()
+  const { get } = useQuery(), { search } = useLocation()
   const first = firstDay(), p = periodOf(get, first), { now, prev, unit, bars } = sales(p, first), flow = steps().filter(s => canSee(s.page)), todo = tasks()
   const before = p.prev ? spanText(p.prev) : ''
   const tiles: { k: keyof Totals; t: string; v: string }[] = [
@@ -58,7 +58,7 @@ export function Overview() {
         </div>
       </Card>
       <div className={money ? 'grid grid-cols-[minmax(0,1fr)_420px] items-start gap-4' : ''}>
-        {money && <Card title={chart}><SalesBars bars={bars} unit={unit} focus={p.by === 'day' ? p.at : undefined} /></Card>}
+        {money && <Card title={<span className="flex items-center justify-between">{chart}{canSee('analytics') && <Link to={`/admin/analytics${search}`} className="text-[14px] font-medium tracking-normal text-brand hover:underline">{L('Аналитика', 'Аналитика', 'Analytics')}</Link>}</span>}><SalesBars bars={bars} unit={unit} focus={p.by === 'day' ? p.at : undefined} /></Card>}
         <Card title={L('Требует внимания', 'Назар аудару керек', 'Needs attention')}>
           {!todo.length && <p className="py-6 text-[14px] text-muted">{L('Всё сделано', 'Бәрі орындалды', 'All done')}</p>}
           {todo.map(x => (

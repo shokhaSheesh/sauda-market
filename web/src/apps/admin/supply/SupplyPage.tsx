@@ -6,7 +6,7 @@ import { Dialog } from '../../../ui/Dialog'
 import { ProductThumb } from '../../../ui/ProductThumb'
 import { toast } from '../../../ui/Toast'
 import { unitN } from '../../shop/units'
-import { canEdit, canSee } from '../access'
+import { can, canEdit, canSee } from '../access'
 import { DateField } from '../ui/DateField'
 import { ExcelBtn } from '../ui/Excel'
 import { supplyDoc } from '../exports'
@@ -35,7 +35,7 @@ export function DraftPage() {
       <PageHead onBack={back} title={SM.nm(facOf(f).name)} aside={<Status {...DRAFT()} />} sub={`${L('Заказ на', 'Тапсырыс күні:', 'Order for')} ${SM.date(d.date)}`}
         actions={d.lines.length > 0 && <>
           <ExcelBtn doc={() => supplyDoc(f, wh, d.date, d.lines, DRAFT().t)} />
-          {canEdit('supply') && today && <Btn look="primary" onClick={() => setAsking(true)}>{L('Отправить сейчас', 'Қазір жіберу', 'Send now')}</Btn>}
+          {can('supply', 'create') && today && <Btn look="primary" onClick={() => setAsking(true)}>{L('Отправить сейчас', 'Қазір жіберу', 'Send now')}</Btn>}
         </>} />
       {d.lines.length ? (
         <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-4">

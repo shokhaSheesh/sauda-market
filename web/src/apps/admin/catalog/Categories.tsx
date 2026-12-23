@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { Icon } from '../../../ui/Icon'
-import { canEdit, canSee } from '../access'
+import { can, canEdit, canSee } from '../access'
 import { zones } from '../stock/stockData'
 import { ExcelList } from '../ui/Excel'
 import { ClearFilters, FilterSelect, SearchBox } from '../ui/Filters'
@@ -51,7 +51,7 @@ export function Categories() {
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead title={L('Категории и бренды', 'Санаттар мен брендтер', 'Categories and brands')} actions={<>
         <ExcelList name={L('Категории', 'Санаттар', 'Categories')} rows={rows} columns={columns} cols={[[L('Категория', 'Санат', 'Category'), c => SM.tx(c)], [L('Товары', 'Тауарлар', 'Products'), c => productsOf('cat', c.id).length], [L('Зона склада', 'Қойма аймағы', 'Warehouse zone'), zone], [L('Статус', 'Күйі', 'Status'), c => seen(c.off)]]} />
-        {edit && <Btn look="primary" onClick={() => setOpen('new')}>{L('Добавить категорию', 'Санат қосу', 'Add a category')}</Btn>}
+        {can('categories', 'create') && <Btn look="primary" onClick={() => setOpen('new')}>{L('Добавить категорию', 'Санат қосу', 'Add a category')}</Btn>}
       </>} />
       <CatTabs value="cats" />
       <div className="flex flex-wrap items-center gap-2">
@@ -59,7 +59,7 @@ export function Categories() {
         <FilterSelect label={L('Статус', 'Күйі', 'Status')} value={get('status')} options={statusOptions()} onPick={v => set({ status: v })} />
         <ClearFilters keys={['q', 'status']} />
       </div>
-      <Table rows={rows} columns={columns} rowKey={c => c.id} onRow={edit ? setOpen : undefined} empty={L('Категорий не найдено', 'Санат табылмады', 'No categories found')} />
+      <Table rows={rows} columns={columns} rowKey={c => c.id} onRow={edit || can('categories', 'delete') ? setOpen : undefined} empty={L('Категорий не найдено', 'Санат табылмады', 'No categories found')} />
       {open && <CatDialog c={open === 'new' ? undefined : open} onClose={() => setOpen(null)} />}
     </div>
   )
@@ -81,7 +81,7 @@ export function Brands() {
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead title={L('Категории и бренды', 'Санаттар мен брендтер', 'Categories and brands')} actions={<>
         <ExcelList name={L('Бренды', 'Брендтер', 'Brands')} rows={rows} columns={columns} cols={[[L('Бренд', 'Бренд', 'Brand'), b => b.name], [L('Производитель', 'Өндіруші', 'Producer'), fac], [L('Товары', 'Тауарлар', 'Products'), b => productsOf('brand', b.id).length], [L('Статус', 'Күйі', 'Status'), b => seen(b.off)]]} />
-        {edit && <Btn look="primary" onClick={() => setOpen('new')}>{L('Добавить бренд', 'Бренд қосу', 'Add a brand')}</Btn>}
+        {can('categories', 'create') && <Btn look="primary" onClick={() => setOpen('new')}>{L('Добавить бренд', 'Бренд қосу', 'Add a brand')}</Btn>}
       </>} />
       <CatTabs value="brands" />
       <div className="flex flex-wrap items-center gap-2">
@@ -90,7 +90,7 @@ export function Brands() {
         <FilterSelect label={L('Статус', 'Күйі', 'Status')} value={get('status')} options={statusOptions()} onPick={v => set({ status: v })} />
         <ClearFilters keys={['q', 'producer', 'status']} />
       </div>
-      <Table rows={rows} columns={columns} rowKey={b => b.id} onRow={edit ? setOpen : undefined} empty={L('Брендов не найдено', 'Бренд табылмады', 'No brands found')} />
+      <Table rows={rows} columns={columns} rowKey={b => b.id} onRow={edit || can('categories', 'delete') ? setOpen : undefined} empty={L('Брендов не найдено', 'Бренд табылмады', 'No brands found')} />
       {open && <BrandDialog b={open === 'new' ? undefined : open} onClose={() => setOpen(null)} />}
     </div>
   )

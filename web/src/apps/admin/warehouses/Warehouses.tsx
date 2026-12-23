@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { dirNames } from '../../../sm/directories'
 import { whs, type Warehouse } from '../../../sm/warehouses'
-import { canEdit } from '../access'
+import { can } from '../access'
 import { ExcelList } from '../ui/Excel'
 import { ClearFilters, FilterSelect, SearchBox } from '../ui/Filters'
 import { Btn, PageHead } from '../ui/Page'
@@ -32,7 +32,7 @@ export function Warehouses() {
         <ExcelList name={L('Склады', 'Қоймалар', 'Warehouses')} rows={rows} columns={columns} cols={[
           [L('Склад', 'Қойма', 'Warehouse'), w => SM.nm(w.name)], [L('Адрес', 'Мекенжай', 'Address'), w => SM.nm(w.addr)], [L('Районы доставки', 'Жеткізу аудандары', 'Delivery districts'), areaNames],
           [L('Товаров в наличии', 'Бар тауарлар', 'Products in stock'), w => goodsIn(w.id)], [L('Ячеек', 'Ұяшық', 'Cells'), cellCount], [L('Машин', 'Көлік', 'Vans'), w => vansOf(w.id)], [L('Статус', 'Күйі', 'Status'), w => whStatus(w).t]]} />
-        {canEdit('warehouses') && <Btn look="primary" onClick={() => nav('/admin/warehouses/new')}>{L('Добавить склад', 'Қойма қосу', 'Add a warehouse')}</Btn>}
+        {can('warehouses', 'create') && <Btn look="primary" onClick={() => nav('/admin/warehouses/new')}>{L('Добавить склад', 'Қойма қосу', 'Add a warehouse')}</Btn>}
       </>} />
       <div className="flex flex-wrap items-center gap-2">
         <SearchBox value={get('q')} onChange={v => set({ q: v })} placeholder={L('Название, адрес', 'Атауы, мекенжайы', 'Name, address')} />

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useSM, L } from '../../../sm/useSM'
 import type { T3 } from '../../../sm/catalog'
 import { Dialog } from '../../../ui/Dialog'
+import { canEdit } from '../access'
 import { Problem } from '../catalog/SkuFields'
 import { ExcelList } from '../ui/Excel'
 import { ClearFilters, FilterSelect, SearchBox } from '../ui/Filters'
@@ -39,7 +40,7 @@ export function Missions() {
         <FilterSelect label={L('Статус', 'Күйі', 'Status')} value={get('status')} options={[['on', L('Действует', 'Қолданыста', 'Active')], ['off', L('Выключено', 'Өшірулі', 'Switched off')]]} onPick={v => set({ status: v })} />
         <ClearFilters keys={['q', 'status']} />
       </div>
-      <Table rows={rows} columns={columns} rowKey={m => m.id} onRow={setOpen} empty={L('Заданий не найдено', 'Тапсырма табылмады', 'No missions found')} />
+      <Table rows={rows} columns={columns} rowKey={m => m.id} onRow={canEdit('loyalty') ? setOpen : undefined} empty={L('Заданий не найдено', 'Тапсырма табылмады', 'No missions found')} />
       {open && <MissionDialog m={open} onClose={() => setOpen(null)} />}
     </div>
   )

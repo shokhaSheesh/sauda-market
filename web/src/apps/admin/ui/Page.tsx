@@ -46,6 +46,9 @@ export function Card({ title, children, className = '' }: { title?: ReactNode; c
   )
 }
 
+/** A form that can only be read: nothing inside can be pressed or typed in, links still work. */
+export const ReadOnly = ({ on, children }: { on: boolean; children: ReactNode }) => <fieldset disabled={on} className="contents">{children}</fieldset>
+
 /** «Label … value» line inside a card. Nothing is drawn for an empty value. */
 export function Info({ k, children }: { k: string; children?: ReactNode }) {
   if (children == null || children === '' || children === false) return null

@@ -7,13 +7,15 @@ import { monthTitle } from '../../../ui/MonthCalendar'
 import { toast } from '../../../ui/Toast'
 import { agentStats, allVisits, bonusOf, monthOf, paidOf, pastMonths, thisMonth, type MonthResult } from '../../agent/agentData'
 import { activatedAt, clientsOf, orderCount, STAGE, stageOf, type Stage } from '../../agent/clientData'
+import { can } from '../access'
 import { lastOrder, type Client } from '../clients/clientsData'
 import { accountText } from '../delivery/Couriers'
 import { digits, phoneInput, phoneTaken } from '../delivery/deliveryData'
+import { AccountCard, IssuedDialog, useAccount, type Issued } from '../ui/AccountCard'
 import { DateField } from '../ui/DateField'
 import { ExcelList } from '../ui/Excel'
 import { ClearFilters, FilterSelect, SearchBox } from '../ui/Filters'
-import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
+import { Btn, Card, Info, PageHead, ReadOnly, useBack } from '../ui/Page'
 import { savedToast } from '../ui/QtyInput'
 import { PickList } from '../ui/PickList'
 import { RadioList } from '../ui/RadioList'
@@ -43,6 +45,7 @@ function Page({ id }: { id?: string }) {
   const [f, setF] = useState({ name: a ? SM.nm(a.name) as string : '', phone: a?.phone ?? '', since: a?.since ?? SM.TODAY as string, areas: a?.areas ?? [], off: !!a?.off, boss: bossOf(a ?? {}, 'agents')?.id ?? '' })
   const [tried, setTried] = useState(false), [ask, setAsk] = useState<'move' | 'visit' | null>(null)
   const put = (p: Partial<typeof f>) => setF(o => ({ ...o, ...p }))
+  const acc = useAccount(id, f.name), [issued, setIssued] = useState<Issued | null>(null)
   const n = a ? clientsOf(a.id).length : 0, keep = a && !a.off ? whyKeepAgent(a.id) : ''
   const err = {
     name: f.name.trim().length < 2 ? L('Заполните поле', 'Өрісті толтырыңыз', 'Fill this in') : '',
@@ -51,26 +54,28 @@ function Page({ id }: { id?: string }) {
   }
   const save = () => {
     setTried(true)
-    if (Object.values(err).some(Boolean)) { toast(L('Проверьте поля', 'Өрістерді тексеріңіз', 'Check the fields'), 'error'); return }
+    if (acc.bad || Object.values(err).some(Boolean)) { toast(L('Проверьте поля', 'Өрістерді тексеріңіз', 'Check the fields'), 'error'); return }
     // the name stays as it was unless it is edited
-    saveAgent({ id, name: a && f.name.trim() === SM.nm(a.name) ? a.name : f.name.trim(), phone: f.phone, since: f.since, areas: f.areas, off: f.off && !keep, boss: f.boss })
-    savedToast()
-    if (!id) back()
+    const give = acc.save(saveAgent({ id, name: a && f.name.trim() === SM.nm(a.name) ? a.name : f.name.trim(), phone: f.phone, since: f.since, areas: f.areas, off: f.off && !keep, boss: f.boss }))
+    savedToast(); setTried(false)
+    if (give) setIssued(give)
+    else if (!id) back()
   }
+  const edit = can('agents', id ? 'edit' : 'create')
   const problem = (k: keyof typeof err) => tried && err[k] ? <p role="alert" className="-mt-1 px-1 text-[13px] text-[#D92D20]">{err[k]}</p> : null
   return (
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead pin onBack={back} title={a ? SM.nm(a.name) : L('Новый агент', 'Жаңа агент', 'New agent')} aside={a && <span className={`text-[15px] font-semibold ${a.off ? 'text-muted' : 'text-[#16803C]'}`}>{accountText(a.off)}</span>}
         actions={<>
-          {n > 0 && (!tab || tab === 'clients') && <Btn onClick={() => setAsk('move')}>{L('Передать клиентов', 'Клиенттерді беру', 'Move clients')}</Btn>}
-          {tab === 'visits' && !a?.off && n > 0 && <Btn look="primary" onClick={() => setAsk('visit')}>{L('Добавить визит', 'Сапар қосу', 'Add a visit')}</Btn>}
-          {!tab && <Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>}
+          {edit && n > 0 && (!tab || tab === 'clients') && <Btn onClick={() => setAsk('move')}>{L('Передать клиентов', 'Клиенттерді беру', 'Move clients')}</Btn>}
+          {can('visits', 'create') && tab === 'visits' && !a?.off && n > 0 && <Btn look="primary" onClick={() => setAsk('visit')}>{L('Добавить визит', 'Сапар қосу', 'Add a visit')}</Btn>}
+          {edit && !tab && <Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>}
         </>} />
       {a && <Tabs value={tab} onPick={t => set({ tab: t, sort: '', q: '', stage: '' })} items={[
         { id: '', label: L('Данные', 'Деректер', 'Details') }, { id: 'clients', label: L('Клиенты', 'Клиенттер', 'Clients'), n }, { id: 'visits', label: L('Визиты', 'Сапарлар', 'Visits') }, { id: 'months', label: L('Результаты', 'Нәтижелер', 'Results') }]} />}
       {a && tab === 'clients' ? <AgentClients a={a} /> : a && tab === 'visits' ? <VisitTable of={allVisits().filter(v => v.agent === a.id)} name={`${L('Визиты', 'Сапарлар', 'Visits')} ${SM.nm(a.name)}`} hideAgent />
         : a && tab === 'months' ? <AgentMonths a={a} /> : (
-        <div className="grid grid-cols-2 items-start gap-4">
+        <ReadOnly on={!edit}><div className="grid grid-cols-2 items-start gap-4">
           <div className="flex flex-col gap-4">
             <Card title={L('Данные', 'Деректер', 'Details')}>
               <div className="flex flex-col gap-2.5 pt-1">
@@ -78,7 +83,6 @@ function Page({ id }: { id?: string }) {
                 <TextField label={L('Телефон', 'Телефон', 'Phone')} value={f.phone} onChange={v => put({ phone: phoneInput(v) })} placeholder="+7 700 000 00 00" />{problem('phone')}
                 <DateField label={L('Работает с', 'Жұмыс бастады', 'Since')} value={f.since} max={SM.TODAY} onChange={v => put({ since: v })} />
                 <SelectField label={L('Руководитель', 'Басшы', 'Manager')} value={f.boss} options={staff().filter(x => canLead(x, 'agents') || x.id === f.boss).map((x): [string, string] => [x.id, SM.nm(x.name)])} onPick={v => put({ boss: v })} />
-                <p className="px-1 text-[13px] text-muted">{L('По этому номеру агент входит в приложение.', 'Агент қосымшаға осы нөмірмен кіреді.', 'The agent signs in to the app with this number.')}</p>
               </div>
             </Card>
             <Card title={L('Районы', 'Аудандар', 'Districts')}>
@@ -87,6 +91,7 @@ function Page({ id }: { id?: string }) {
             </Card>
           </div>
           <div className="flex flex-col gap-4">
+            <AccountCard app acc={acc} tried={tried} />
             <Card title={L('Статус', 'Күйі', 'Status')}>
               <RadioList label={L('Статус', 'Күйі', 'Status')} value={f.off ? 'off' : 'on'} onPick={v => put({ off: v === 'off' })} items={[
                 { id: 'on', title: accountText() },
@@ -94,8 +99,9 @@ function Page({ id }: { id?: string }) {
             </Card>
             {a && <Month a={a} />}
           </div>
-        </div>
+        </div></ReadOnly>
       )}
+      {issued && <IssuedDialog app data={issued} name={f.name.trim()} onClose={() => { setIssued(null); if (!id) back() }} />}
       {a && ask === 'move' && <MoveDialog a={a} n={n} onClose={() => setAsk(null)} />}
       {a && ask === 'visit' && <VisitDialog agent={a.id} onClose={() => setAsk(null)} />}
     </div>

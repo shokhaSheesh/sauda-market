@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { whName } from '../../../sm/warehouses'
 import { bossOf } from '../../../sm/staff'
-import { canEdit } from '../access'
+import { can } from '../access'
 import { ExcelList } from '../ui/Excel'
 import { ClearFilters, FilterSelect, SearchBox } from '../ui/Filters'
 import { Btn, PageHead } from '../ui/Page'
@@ -40,7 +40,7 @@ export function Couriers() {
         <ExcelList name={L('Доставщики', 'Курьерлер', 'Couriers')} rows={rows} columns={columns} cols={[
           [L('Имя', 'Аты-жөні', 'Name'), name], [L('Телефон', 'Телефон', 'Phone'), c => c.phone], [L('Машина', 'Көлік', 'Van'), plate], [L('Склад', 'Қойма', 'Warehouse'), whText], [L('Доставлено сегодня', 'Бүгін жеткізілді', 'Delivered today'), today],
           [L('Руководитель', 'Басшы', 'Manager'), c => SM.nm(bossOf(c, 'logist')?.name ?? '')], [L('Работает с', 'Жұмыс бастады', 'Since'), c => c.since], [L('Статус', 'Күйі', 'Status'), c => accountText(c.off)]]} />
-        {canEdit('couriers') && <Btn look="primary" onClick={() => nav('/admin/couriers/new')}>{L('Добавить доставщика', 'Курьер қосу', 'Add a courier')}</Btn>}
+        {can('couriers', 'create') && <Btn look="primary" onClick={() => nav('/admin/couriers/new')}>{L('Добавить доставщика', 'Курьер қосу', 'Add a courier')}</Btn>}
       </>} />
       <div className="flex flex-wrap items-center gap-2">
         <SearchBox value={get('q')} onChange={v => set({ q: v })} placeholder={L('Имя, телефон, машина', 'Аты, телефон, көлік', 'Name, phone, van')} />

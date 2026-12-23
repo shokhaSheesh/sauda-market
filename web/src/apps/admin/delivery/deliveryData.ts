@@ -54,7 +54,7 @@ export function phoneInput(v: string): string {
   d = d.slice(0, 10)
   return d ? '+7 ' + [d.slice(0, 3), d.slice(3, 6), d.slice(6, 8), d.slice(8)].filter(Boolean).join(' ') : ''
 }
-/** The phone is the sign-in, so agents, couriers and office staff can't share one. */
+/** Agents, couriers and office staff can't share a phone number. */
 export const phoneTaken = (phone: string, id?: string): boolean => [...couriers(), ...SM.agents(), ...SM.staff()].some((x: any) => x.id !== id && digits(x.phone ?? '') === digits(phone))
 /** The van can't be taken from the courier now. */
 export const vanLocked = (v?: Van): boolean => !!v && (away(v) || loaded(v).length > 0)

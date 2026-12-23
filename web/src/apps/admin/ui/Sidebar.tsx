@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { NavLink } from 'react-router'
+import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
 import { Icon } from '../../../ui/Icon'
-import { canSee, GROUPS } from '../access'
+import { canSee, GROUPS, me, rolesText, signOut } from '../access'
 
 const KEY = 'sauda.admin.sidebar'
 type Tip = { text: string; left: number; top: number }
@@ -37,6 +38,10 @@ export function Sidebar() {
         ))}
       </nav>
       <div className="border-t border-line p-3">
+        <div className={`mb-1 flex items-center ${small ? 'justify-center' : 'gap-2 pl-3'}`}>
+          {!small && <div className="min-w-0 flex-1 leading-tight"><b className="block truncate text-[14px] font-semibold">{SM.nm(me().name)}</b><span className="block truncate text-[12px] text-muted">{rolesText(me())}</span></div>}
+          <button type="button" onClick={signOut} aria-label={L('Выйти', 'Шығу', 'Sign out')} {...hint(`${SM.nm(me().name)} · ${L('Выйти', 'Шығу', 'Sign out')}`)} className="grid size-10 shrink-0 place-items-center rounded-[10px] text-muted hover:bg-canvas hover:text-ink"><Icon name="logout" size={18} /></button>
+        </div>
         <button type="button" aria-expanded={!small} onClick={toggle} {...hint(toggleName)} className={`${item} text-muted hover:bg-canvas hover:text-ink`}>
           <Icon name="chev-l" size={18} className={`shrink-0 ${small ? 'rotate-180' : ''}`} />{!small && toggleName}
         </button>

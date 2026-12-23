@@ -4,14 +4,14 @@ import { useSM, L } from '../../../sm/useSM'
 import { raffle, raffleState, ticketsOf, winOf, type Raffle, type Ticket } from '../../../sm/raffles'
 import { Dialog } from '../../../ui/Dialog'
 import { toast } from '../../../ui/Toast'
-import { who } from '../access'
+import { can, who } from '../access'
 import { Photos } from '../catalog/Photos'
 import { NameFields, Problem } from '../catalog/SkuFields'
 import { LangTabs, type Lang } from '../catalog/Specs'
 import { DateField } from '../ui/DateField'
 import { ExcelList } from '../ui/Excel'
 import { ClearFilters, SearchBox } from '../ui/Filters'
-import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
+import { Btn, Card, Info, PageHead, ReadOnly, useBack } from '../ui/Page'
 import { savedToast } from '../ui/QtyInput'
 import { Table, type Column } from '../ui/Table'
 import { TextField } from '../ui/TextField'
@@ -45,15 +45,15 @@ function RaffleForm({ was }: { was?: Raffle }) {
   }
   const bad = (k: keyof typeof err) => <Problem>{tried && err[k]}</Problem>
   const close = () => setAsk('')
-  const no = <Btn onClick={close}>{L('Назад', 'Артқа', 'Back')}</Btn>
+  const edit = can('raffles', was ? 'edit' : 'create'), no = <Btn onClick={close}>{L('Назад', 'Артқа', 'Back')}</Btn>
   return (
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead pin onBack={back} title={was ? SM.tx(was.t) : L('Новый розыгрыш', 'Жаңа ұтыс', 'New prize draw')} aside={was && <State r={was} />} actions={<>
-        {was && (list.length ? <Btn className="text-[#D92D20]" onClick={() => setAsk('cancel')}>{L('Отменить розыгрыш', 'Ұтысты тоқтату', 'Cancel the draw')}</Btn> : <Btn className="text-[#D92D20]" onClick={() => setAsk('drop')}>{L('Удалить', 'Жою', 'Delete')}</Btn>)}
-        <Btn look={wait && list.length ? 'plain' : 'primary'} onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>
-        {wait && list.length > 0 && <Btn look="primary" onClick={() => setAsk('draw')}>{L('Провести розыгрыш', 'Ұтысты өткізу', 'Run the draw')}</Btn>}
+        {was && can('raffles', 'delete') && (list.length ? <Btn className="text-[#D92D20]" onClick={() => setAsk('cancel')}>{L('Отменить розыгрыш', 'Ұтысты тоқтату', 'Cancel the draw')}</Btn> : <Btn className="text-[#D92D20]" onClick={() => setAsk('drop')}>{L('Удалить', 'Жою', 'Delete')}</Btn>)}
+        {edit && <Btn look={wait && list.length ? 'plain' : 'primary'} onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>}
+        {edit && wait && list.length > 0 && <Btn look="primary" onClick={() => setAsk('draw')}>{L('Провести розыгрыш', 'Ұтысты өткізу', 'Run the draw')}</Btn>}
       </>} />
-      <div className="grid grid-cols-2 items-start gap-4">
+      <ReadOnly on={!edit}><div className="grid grid-cols-2 items-start gap-4">
         <Card title={L('Приз', 'Жүлде', 'Prize')}>
           <div className="flex flex-col gap-2.5 pt-1">
             <NameFields label={L('Название', 'Атауы', 'Name')} value={f.t} onChange={t => put({ t })} error={tried ? err.t : ''} />
@@ -76,7 +76,7 @@ function RaffleForm({ was }: { was?: Raffle }) {
           </Card>
           {was && <Card title={L('Билеты', 'Билеттер', 'Tickets')}><Info k={L('Продано', 'Сатылды', 'Sold')}>{list.length}</Info><Info k={L('Клиенты', 'Клиенттер', 'Clients')}>{clients}</Info><Info k={L('Потрачено баллов', 'Жұмсалған ұпай', 'Points spent')}>{SM.num(spent)}</Info></Card>}
         </div>
-      </div>
+      </div></ReadOnly>
       {was && list.length > 0 && <Tickets r={was} list={list} />}
       {ask === 'draw' && <Dialog title={L('Провести розыгрыш?', 'Ұтысты өткізу керек пе?', 'Run the draw?')} onClose={close} footer={<>{no}<Btn look="primary" onClick={() => { drawRaffle(was!.id); toast(L('Победители выбраны', 'Жеңімпаздар анықталды', 'Winners chosen')) }}>{L('Провести', 'Өткізу', 'Run')}</Btn></>}>
         <Info k={L('Билеты', 'Билеттер', 'Tickets')}>{list.length}</Info><Info k={L('Клиенты', 'Клиенттер', 'Clients')}>{clients}</Info><Info k={L('Призов', 'Жүлде саны', 'Prizes')}>{was!.prizes}</Info>
@@ -93,12 +93,12 @@ function RaffleForm({ was }: { was?: Raffle }) {
 
 function PastRaffle({ r }: { r: Raffle }) {
   const SM = useSM()
-  const back = useBack('/admin/raffles'), list = ticketsOf(r.id), src = SM.photo(r.img)
+  const edit = can('raffles', 'edit'), back = useBack('/admin/raffles'), list = ticketsOf(r.id), src = SM.photo(r.img)
   const [video, setVideo] = useState(r.video ?? ''), [tried, setTried] = useState(false), bad = !!video.trim() && !/^https?:\/\/\S+\.\S+/.test(video.trim())
   const save = () => { setTried(true); if (bad) { toast(L('Проверьте поля', 'Өрістерді тексеріңіз', 'Check the fields'), 'error'); return } saveVideo(r.id, video.trim()); savedToast() }
   return (
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
-      <PageHead pin onBack={back} title={SM.tx(r.t)} aside={<State r={r} />} actions={r.draw && <Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>} />
+      <PageHead pin onBack={back} title={SM.tx(r.t)} aside={<State r={r} />} actions={r.draw && edit && <Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>} />
       <div className="grid grid-cols-2 items-start gap-4">
         {r.draw && <div className="flex flex-col gap-4">
           <Card title={L('Победители', 'Жеңімпаздар', 'Winners')}>
@@ -106,11 +106,11 @@ function PastRaffle({ r }: { r: Raffle }) {
               <div key={w.n} className="flex items-center gap-3 border-b border-line py-3 text-[14px] last:border-b-0">
                 <span className="min-w-0 flex-1"><Link to={`/admin/clients/${w.shop}`} className="font-semibold hover:text-brand">{SM.nm(s.name)}</Link><span className="block text-[13px] text-muted">№{w.n} · {SM.nm(s.owner)} · {s.phone}</span></span>
                 {w.given ? <span className="text-right font-medium text-[#16803C]">{L('Приз вручён', 'Жүлде берілді', 'Handed over')}<span className="block text-[13px] font-normal text-muted">{SM.date(w.given.date)} · {who(w.given.by)}</span></span>
-                  : <Btn onClick={() => { givePrize(r.id, w.n); toast(L('Приз вручён', 'Жүлде берілді', 'Prize handed over')) }}>{L('Вручить приз', 'Жүлдені беру', 'Hand over')}</Btn>}
+                  : edit && <Btn onClick={() => { givePrize(r.id, w.n); toast(L('Приз вручён', 'Жүлде берілді', 'Prize handed over')) }}>{L('Вручить приз', 'Жүлдені беру', 'Hand over')}</Btn>}
               </div>) })}
           </Card>
           <Card title={L('Видео розыгрыша', 'Ұтыс видеосы', 'Video of the draw')}>
-            <TextField label={L('Ссылка', 'Сілтеме', 'Link')} value={video} onChange={setVideo} onEnter={save} placeholder="https://…" /><Problem>{tried && bad && L('Вставьте полную ссылку, с https://', 'Толық сілтемені қойыңыз, https:// бірге', 'Paste the full link, with https://')}</Problem>
+            <ReadOnly on={!edit}><TextField label={L('Ссылка', 'Сілтеме', 'Link')} value={video} onChange={setVideo} onEnter={save} placeholder="https://…" /></ReadOnly><Problem>{tried && bad && L('Вставьте полную ссылку, с https://', 'Толық сілтемені қойыңыз, https:// бірге', 'Paste the full link, with https://')}</Problem>
             <p className="mt-2 px-1 text-[13px] text-muted">{L('Клиенты откроют его из результатов розыгрыша.', 'Клиенттер оны ұтыс нәтижесінен ашады.', 'Clients open it from the draw’s results.')}</p>
           </Card>
         </div>}

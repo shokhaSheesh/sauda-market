@@ -4,7 +4,7 @@ import { ProductThumb } from '../../../ui/ProductThumb'
 import { toast } from '../../../ui/Toast'
 import { Stars } from '../../shop/ProductReviews'
 import { allReviews, type Review, type ReviewState } from '../../shop/reviewData'
-import { meId, who } from '../access'
+import { canEdit, meId, who } from '../access'
 import { ExcelList } from '../ui/Excel'
 import { ClearFilters, FilterSelect, PeriodFilter, SearchBox } from '../ui/Filters'
 import { Btn, PageHead } from '../ui/Page'
@@ -38,7 +38,7 @@ export function Reviews() {
     { id: 'client', title: L('Клиент', 'Клиент', 'Client'), sort: r => r.shop, cell: r => <><Link to={`/admin/clients/${r.sid}`} className="hover:text-brand">{r.shop}</Link>{r.order && <span className="block text-[13px] text-muted">{SM.order(r.order) ? <Link to={`/admin/orders/${r.order}`} className="hover:text-brand">{r.order}</Link> : r.order}</span>}</> },
     { id: 'date', title: L('Дата', 'Күні', 'Date'), sort: r => r.date, cell: r => <span className="whitespace-nowrap">{SM.date(r.date)}</span> },
     { id: 'status', title: L('Статус', 'Күйі', 'Status'), sort: r => r.st, cell: r => { const m = SM.S.revMod[r.id]; return <span className={`whitespace-nowrap font-medium ${REVIEW[r.st].cls}`}>{REVIEW[r.st].t()}{m && <span className="block text-[13px] font-normal text-muted">{who(m.by)}</span>}</span> } },
-    { id: 'do', title: '', right: true, cell: r => <span className="inline-flex gap-2">{r.st !== 'on' && <Btn look={r.st === 'wait' ? 'primary' : 'plain'} onClick={() => decide(r, 'on')}>{L('Опубликовать', 'Жариялау', 'Publish')}</Btn>}{r.st !== 'off' && <Btn onClick={() => decide(r, 'off')}>{L('Скрыть', 'Жасыру', 'Hide')}</Btn>}</span> },
+    ...(canEdit('reviews') ? [{ id: 'do', title: '', right: true, cell: (r: Review) => <span className="inline-flex gap-2">{r.st !== 'on' && <Btn look={r.st === 'wait' ? 'primary' : 'plain'} onClick={() => decide(r, 'on')}>{L('Опубликовать', 'Жариялау', 'Publish')}</Btn>}{r.st !== 'off' && <Btn onClick={() => decide(r, 'off')}>{L('Скрыть', 'Жасыру', 'Hide')}</Btn>}</span> }] : []),
   ]
   return (
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">

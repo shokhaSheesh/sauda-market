@@ -70,7 +70,7 @@ export function AgentProfile({ onDetails, onSignOut }: { onDetails: () => void; 
             <Button variant="outline" onClick={() => setAskOut(false)}>{L('Отмена', 'Болдырмау', 'Cancel')}</Button>
             <Button className="!bg-[#FF3B30]" onClick={() => { setAskOut(false); onSignOut() }}>{L('Выйти', 'Шығу', 'Sign out')}</Button>
           </div>}>
-          <p className="pb-2 text-[15px] text-muted">{L('Чтобы войти снова, понадобится код из SMS.', 'Қайта кіру үшін SMS коды керек.', 'You\'ll need an SMS code to sign in again.')}</p>
+          <p className="pb-2 text-[15px] text-muted">{L('Чтобы войти снова, понадобятся логин и пароль.', 'Қайта кіру үшін логин мен құпиясөз керек.', 'You’ll need your login and password to sign in again.')}</p>
         </Sheet>
       )}
 

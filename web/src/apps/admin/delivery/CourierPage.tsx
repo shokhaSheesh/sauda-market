@@ -4,9 +4,10 @@ import { useSM, L } from '../../../sm/useSM'
 import { whName } from '../../../sm/warehouses'
 import { toast } from '../../../ui/Toast'
 import { cashShift } from '../../agent/courierData'
-import { canSee } from '../access'
+import { can, canSee } from '../access'
+import { AccountCard, IssuedDialog, useAccount, type Issued } from '../ui/AccountCard'
 import { DateField } from '../ui/DateField'
-import { Btn, Card, Info, PageHead, useBack } from '../ui/Page'
+import { Btn, Card, Info, PageHead, ReadOnly, useBack } from '../ui/Page'
 import { savedToast } from '../ui/QtyInput'
 import { RadioList } from '../ui/RadioList'
 import { SelectField } from '../ui/SelectField'
@@ -29,6 +30,7 @@ function Form({ id }: { id?: string }) {
   const [f, setF] = useState({ name: c ? SM.nm(c.name) as string : '', phone: c?.phone ?? '', since: c?.since ?? SM.TODAY as string, off: !!c?.off, boss: bossOf(c ?? {}, 'logist')?.id ?? '', van: mine?.id ?? '' })
   const [tried, setTried] = useState(false)
   const put = (p: Partial<typeof f>) => setF(o => ({ ...o, ...p }))
+  const acc = useAccount(id, f.name), [issued, setIssued] = useState<Issued | null>(null)
   const keep = id && !c?.off ? whyKeep(id) : '', locked = vanLocked(mine)
   const err = {
     name: f.name.trim().length < 2 ? L('Заполните поле', 'Өрісті толтырыңыз', 'Fill this in') : '',
@@ -36,19 +38,21 @@ function Form({ id }: { id?: string }) {
   }
   const save = () => {
     setTried(true)
-    if (err.name || err.phone) { toast(L('Проверьте поля', 'Өрістерді тексеріңіз', 'Check the fields'), 'error'); return }
+    if (acc.bad || err.name || err.phone) { toast(L('Проверьте поля', 'Өрістерді тексеріңіз', 'Check the fields'), 'error'); return }
     // the name stays as it was unless it is edited
-    saveCourier({ id, name: c && f.name.trim() === SM.nm(c.name) ? c.name : f.name.trim(), phone: f.phone, since: f.since, off: f.off, boss: f.boss }, f.van)
-    savedToast()
-    if (!id) back()
+    const give = acc.save(saveCourier({ id, name: c && f.name.trim() === SM.nm(c.name) ? c.name : f.name.trim(), phone: f.phone, since: f.since, off: f.off, boss: f.boss }, f.van))
+    savedToast(); setTried(false)
+    if (give) setIssued(give)
+    else if (!id) back()
   }
+  const edit = can('couriers', id ? 'edit' : 'create')
   const problem = (k: keyof typeof err) => tried && err[k] ? <p role="alert" className="-mt-1 px-1 text-[13px] text-[#D92D20]">{err[k]}</p> : null
   const run = c && runOf(c), cash = id ? cashShift(id) : null
   return (
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead pin onBack={back} title={c ? SM.nm(c.name) : L('Новый доставщик', 'Жаңа курьер', 'New courier')} aside={c && <span className={`text-[15px] font-semibold ${c.off ? 'text-muted' : 'text-[#16803C]'}`}>{accountText(c.off)}</span>}
-        actions={<Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>} />
-      <div className="grid grid-cols-2 items-start gap-4">
+        actions={edit && <Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>} />
+      <ReadOnly on={!edit}><div className="grid grid-cols-2 items-start gap-4">
         <div className="flex flex-col gap-4">
           <Card title={L('Данные', 'Деректер', 'Details')}>
             <div className="flex flex-col gap-2.5 pt-1">
@@ -56,7 +60,6 @@ function Form({ id }: { id?: string }) {
               <TextField label={L('Телефон', 'Телефон', 'Phone')} value={f.phone} onChange={v => put({ phone: phoneInput(v) })} placeholder="+7 700 000 00 00" />{problem('phone')}
               <DateField label={L('Работает с', 'Жұмыс бастады', 'Since')} value={f.since} max={SM.TODAY} onChange={v => put({ since: v })} />
               <SelectField label={L('Руководитель', 'Басшы', 'Manager')} value={f.boss} options={staff().filter(x => canLead(x, 'logist') || x.id === f.boss).map((x): [string, string] => [x.id, SM.nm(x.name)])} onPick={v => put({ boss: v })} />
-              <p className="px-1 text-[13px] text-muted">{L('По этому номеру доставщик входит в приложение.', 'Курьер қосымшаға осы нөмірмен кіреді.', 'The courier signs in to the app with this number.')}</p>
             </div>
           </Card>
           <Card title={L('Статус', 'Күйі', 'Status')}>
@@ -66,6 +69,7 @@ function Form({ id }: { id?: string }) {
           </Card>
         </div>
         <div className="flex flex-col gap-4">
+          <AccountCard app acc={acc} tried={tried} />
           {!f.off && (
             <Card title={L('Машина', 'Көлік', 'Van')}>
               <RadioList label={L('Машина', 'Көлік', 'Van')} value={f.van || 'none'} onPick={v => put({ van: v === 'none' ? '' : v })} items={[
@@ -85,7 +89,8 @@ function Form({ id }: { id?: string }) {
             </Card>
           )}
         </div>
-      </div>
+      </div></ReadOnly>
+      {issued && <IssuedDialog app data={issued} name={f.name.trim()} onClose={() => { setIssued(null); if (!id) back() }} />}
     </div>
   )
 }

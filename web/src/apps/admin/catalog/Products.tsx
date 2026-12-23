@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { Icon } from '../../../ui/Icon'
 import { ProductThumb } from '../../../ui/ProductThumb'
-import { canEdit } from '../access'
+import { can } from '../access'
 import { ExcelBtn } from '../ui/Excel'
 import { AmountFilter, ClearFilters, FilterSelect, SearchBox } from '../ui/Filters'
 import { Btn, PageHead } from '../ui/Page'
@@ -20,7 +20,7 @@ const FILTERS = ['cat', 'brand', 'producer', 'min', 'max', 'photo']
 /** /admin/products — one row for a card; its variations open under it. The filters look at every variation. */
 export function Products() {
   const SM = useSM()
-  const { get, set } = useQuery(), nav = useNavigate(), edit = canEdit('products')
+  const { get, set } = useQuery(), nav = useNavigate(), add = can('products', 'create')
   const [flip, setFlip] = useState<Record<string, boolean>>({})
   const q = get('q').trim().toLowerCase(), st = get('status') as SaleState | '', digits = /^\d{3,}$/.test(q)
   const fits = (p: any) => (!get('cat') || p.cat === get('cat')) && (!get('brand') || p.brand === get('brand')) && (!get('producer') || p.factory === get('producer')) && (!get('photo') || !!SM.photosOf(p).length === (get('photo') === 'yes'))
@@ -56,8 +56,8 @@ export function Products() {
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead title={L('Товары', 'Тауарлар', 'Products')} actions={<>
         <ExcelBtn disabled={!rows.length} doc={() => productsDoc(L('Товары', 'Тауарлар', 'Products'), sortRows(rows, columns, get('sort')).flatMap(r => r.skus))} />
-        {edit && <Btn onClick={() => nav('/admin/products/import')}><Icon name="upload" size={17} />{L('Загрузить из Excel', 'Excel-ден жүктеу', 'Load from Excel')}</Btn>}
-        {edit && <Btn look="primary" onClick={() => nav('/admin/products/new')}>{L('Добавить товар', 'Тауар қосу', 'Add a product')}</Btn>}
+        {add && can('products', 'edit') && <Btn onClick={() => nav('/admin/products/import')}><Icon name="upload" size={17} />{L('Загрузить из Excel', 'Excel-ден жүктеу', 'Load from Excel')}</Btn>}
+        {add && <Btn look="primary" onClick={() => nav('/admin/products/new')}>{L('Добавить товар', 'Тауар қосу', 'Add a product')}</Btn>}
       </>} />
       <Tabs value={st} onPick={s => set({ status: s })} items={[{ id: '', label: L('Все', 'Барлығы', 'All'), n: count('') }, ...(['sale', 'none', 'hidden'] as const).map(s => ({ id: s, label: SALE[s].t(), n: count(s) }))]} />
       <div className="flex flex-wrap items-center gap-2">

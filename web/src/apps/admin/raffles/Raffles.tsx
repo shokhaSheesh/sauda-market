@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { raffleState, ticketsOf, type Raffle, type RaffleState } from '../../../sm/raffles'
 import { Icon } from '../../../ui/Icon'
+import { can } from '../access'
 import { ExcelList, type Cols } from '../ui/Excel'
 import { ClearFilters, PeriodFilter, SearchBox } from '../ui/Filters'
 import { Btn, PageHead } from '../ui/Page'
@@ -37,7 +38,7 @@ export function Raffles() {
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead title={L('Розыгрыши', 'Ұтыстар', 'Prize draws')} actions={<>
         <ExcelList name={L('Розыгрыши', 'Ұтыстар', 'Prize draws')} rows={rows} columns={columns} cols={cols} />
-        <Btn look="primary" onClick={() => nav('/admin/raffles/new')}>{L('Создать розыгрыш', 'Ұтыс жасау', 'New draw')}</Btn>
+        {can('raffles', 'create') && <Btn look="primary" onClick={() => nav('/admin/raffles/new')}>{L('Создать розыгрыш', 'Ұтыс жасау', 'New draw')}</Btn>}
       </>} />
       <Tabs value={get('status')} onPick={status => set({ status })} items={[{ id: '', label: L('Все', 'Барлығы', 'All'), n: found.length }, ...(Object.keys(RAFFLE_STATE) as RaffleState[]).map(s => ({ id: s, label: RAFFLE_STATE[s].t(), n: found.filter(r => raffleState(r) === s).length }))]} />
       <div className="flex flex-wrap items-center gap-2">

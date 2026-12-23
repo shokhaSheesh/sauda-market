@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { dirNames } from '../../../sm/directories'
-import { canEdit } from '../access'
+import { can } from '../access'
 import { ClearFilters, FilterSelect, SearchBox } from '../ui/Filters'
 import { Btn, PageHead } from '../ui/Page'
 import { ExcelList } from '../ui/Excel'
@@ -31,7 +31,7 @@ export function Vehicles() {
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead title={L('Машины', 'Көліктер', 'Vans')} actions={<>
         <ExcelList name={L('Машины', 'Көліктер', 'Vans')} rows={rows} columns={columns} cols={vanCols()} />
-        {canEdit('vehicles') && <Btn look="primary" onClick={() => nav('/admin/vehicles/new')}>{L('Добавить машину', 'Көлік қосу', 'Add a van')}</Btn>}
+        {can('vehicles', 'create') && <Btn look="primary" onClick={() => nav('/admin/vehicles/new')}>{L('Добавить машину', 'Көлік қосу', 'Add a van')}</Btn>}
       </>} />
       <div className="flex flex-wrap items-center gap-2">
         <SearchBox value={get('q')} onChange={v => set({ q: v })} placeholder={L('Номер, модель, доставщик', 'Нөмір, модель, курьер', 'Plate, model, courier')} />

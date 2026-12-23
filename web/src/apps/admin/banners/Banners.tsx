@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
 import { banners, bannerStat, bannerState, type Banner, type BannerState, type BannerTo } from '../../../sm/banners'
 import { Icon } from '../../../ui/Icon'
+import { can } from '../access'
 import { ExcelList, type Cols } from '../ui/Excel'
 import { ClearFilters, FilterSelect, PeriodFilter, SearchBox } from '../ui/Filters'
 import { Btn, PageHead } from '../ui/Page'
@@ -28,7 +29,7 @@ export function Banners() {
     { id: 'v', title: L('Показы', 'Көрсетілім', 'Views'), right: true, sort: stat('v'), cell: b => SM.num(stat('v')(b)) },
     { id: 'c', title: L('Нажатия', 'Басу', 'Taps'), right: true, sort: stat('c'), cell: b => <>{SM.num(stat('c')(b))}{ctr(b) && <span className="block text-[13px] text-muted">{ctr(b)}</span>}</> },
     { id: 'status', title: L('Статус', 'Күйі', 'Status'), sort: bannerState, cell: b => { const s = bannerState(b); return <span className={`font-medium ${BANNER_STATE[s].cls}`}>{BANNER_STATE[s].t()}{s === 'gone' && <span className="block text-[13px] font-normal text-muted">{goneText(b.kind)}</span>}</span> } },
-    ...(whole ? [{ id: 'order', title: L('Порядок', 'Реті', 'Order'), right: true, cell: (b: Banner) => (
+    ...(whole && can('banners', 'edit') ? [{ id: 'order', title: L('Порядок', 'Реті', 'Order'), right: true, cell: (b: Banner) => (
       <span className="inline-flex" onClick={e => e.stopPropagation()}>
         <button type="button" className={arrow} disabled={all[0].id === b.id} onClick={() => step(b, -1)} aria-label={`${L('Выше', 'Жоғары', 'Up')}: ${name(b)}`}><Icon name="chev-u" size={17} /></button>
         <button type="button" className={arrow} disabled={all.at(-1)!.id === b.id} onClick={() => step(b, 1)} aria-label={`${L('Ниже', 'Төмен', 'Down')}: ${name(b)}`}><Icon name="chev-d" size={17} /></button>
@@ -40,7 +41,7 @@ export function Banners() {
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
       <PageHead title={L('Баннеры', 'Баннерлер', 'Banners')} sub={L('На главной странице клиента', 'Клиенттің басты бетінде', 'On the client’s home page')} actions={<>
         <ExcelList name={L('Баннеры', 'Баннерлер', 'Banners')} rows={rows} columns={columns} cols={cols} />
-        <Btn look="primary" onClick={() => nav('/admin/banners/new')}>{L('Создать баннер', 'Баннер жасау', 'New banner')}</Btn>
+        {can('banners', 'create') && <Btn look="primary" onClick={() => nav('/admin/banners/new')}>{L('Создать баннер', 'Баннер жасау', 'New banner')}</Btn>}
       </>} />
       <Tabs value={get('status')} onPick={status => set({ status })} items={[{ id: '', label: L('Все', 'Барлығы', 'All'), n: found.length }, ...(Object.keys(BANNER_STATE) as BannerState[]).map(s => ({ id: s, label: BANNER_STATE[s].t(), n: found.filter(b => bannerState(b) === s).length }))]} />
       <div className="flex flex-wrap items-center gap-2">

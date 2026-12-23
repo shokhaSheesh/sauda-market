@@ -74,7 +74,7 @@ export function DemoShell() {
   )
 }
 
-/** Demo only: one staff app, two roles. In real life the phone number decides the role. */
+/** Demo only: one staff app, two roles. In real life the account decides the role. */
 function RoleSwitch() {
   const nav = useNavigate()
   const { pathname } = useLocation()

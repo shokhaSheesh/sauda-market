@@ -1,7 +1,9 @@
 import { SM } from './sm'
+import { anyCan, roles, type Role } from './roles'
 
 /* People who work in the admin panel. Agents and couriers have their own accounts for the phone app (SM.agents, SM.couriers). */
-export type RoleId = 'admin' | 'agents' | 'logist' | 'store' | 'cashier'
+/** Role ids are in sm/roles.ts: the system ones and those created in the panel. */
+export type RoleId = string
 /** `wh`: works in one warehouse only; empty = all of them. */
 export type Staff = { id: string; name: string; phone: string; roles: RoleId[]; since: string; wh?: string; off?: boolean }
 
@@ -19,5 +21,6 @@ export const staffById = (id?: string): Staff | undefined => staff().find(s => s
 /** Who an agent or a courier calls. Until it is chosen: the demo manager of that team. */
 export type Team = 'agents' | 'logist'
 export const bossOf = (p: { boss?: string }, team: Team): Staff | undefined => staffById(p.boss || STAFF0.find(s => s.roles[0] === team)!.id)
-export const canLead = (s: Staff, team: Team): boolean => !s.off && (s.roles.includes(team) || s.roles.includes('admin'))
+/** A manager is whoever can change agents (or couriers). */
+export const canLead = (s: Staff, team: Team, list: Role[] = roles()): boolean => !s.off && anyCan(s.roles, team === 'agents' ? 'agents' : 'couriers', 'edit', list)
 SM.staff = staff

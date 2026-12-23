@@ -5,10 +5,11 @@ import type { T3 } from '../../../sm/catalog'
 import { Icon } from '../../../ui/Icon'
 import { NumInput } from '../../../ui/NumInput'
 import { toast } from '../../../ui/Toast'
+import { canEdit } from '../access'
 import { decimal, toNum } from '../catalog/cardForm'
 import { Problem } from '../catalog/SkuFields'
 import { LangTabs, type Lang } from '../catalog/Specs'
-import { Btn, Card, PageHead } from '../ui/Page'
+import { Btn, Card, PageHead, ReadOnly } from '../ui/Page'
 import { savedToast } from '../ui/QtyInput'
 import { Tabs } from '../ui/Tabs'
 import { TextField } from '../ui/TextField'
@@ -56,8 +57,9 @@ export function Levels() {
   )
   return (
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
-      <PageHead pin title={L('Уровни и кешбек', 'Деңгейлер мен кешбэк', 'Tiers and cashback')} actions={<Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>} />
+      <PageHead pin title={L('Уровни и кешбек', 'Деңгейлер мен кешбэк', 'Tiers and cashback')} actions={canEdit('loyalty') && <Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>} />
       <LoyaltyTabs value="" />
+      <ReadOnly on={!canEdit('loyalty')}>
       <section className="rounded-2xl bg-white">
         <table className="w-full table-fixed">
           <thead><tr>
@@ -99,6 +101,7 @@ export function Levels() {
             <p className="mt-1.5 px-1 text-[13px] text-muted">{L('За баллы клиент покупает билеты розыгрышей.', 'Клиент ұпайға ұтыс билеттерін алады.', 'Clients buy prize draw tickets with points.')}</p></div>
         </div>
       </Card>
+      </ReadOnly>
     </div>
   )
 }

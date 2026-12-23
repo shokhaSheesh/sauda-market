@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router'
 import { useSM, L } from '../../../sm/useSM'
-import { canEdit, who } from '../access'
+import { can, who } from '../access'
 import { inventoryDoc } from '../exports'
 import { diffText } from '../supply/supplyData'
 import { ExcelList, excelColumn } from '../ui/Excel'
@@ -42,7 +42,7 @@ export function Inventories() {
           [title, i => i.id], [L('Начата', 'Басталды', 'Started'), i => `${i.date}T${i.tm}`], [L('Завершена', 'Аяқталды', 'Finished'), i => i.done && `${i.done.date}T${i.done.tm}`], ...whCols<Inv>(i => i.wh), [L('Что считают', 'Не саналады', 'What is counted'), whatText],
           [L('Товаров', 'Тауар', 'Products'), i => i.pids.length], [L('Посчитано', 'Саналды', 'Counted'), n], [L('Не хватает', 'Жетіспейді', 'Short'), i => -totals(i)[0]], [L('Лишних', 'Артық', 'Extra'), i => totals(i)[1]],
           [L('Кто', 'Кім', 'By'), i => who(i.done?.by ?? i.by)], [L('Статус', 'Күйі', 'Status'), i => INV(i).t]]} />
-        {canEdit('inventory') && <Btn look="primary" onClick={() => nav('/admin/inventory/new')}>{L('Новая инвентаризация', 'Жаңа түгендеу', 'New inventory')}</Btn>}
+        {can('inventory', 'create') && <Btn look="primary" onClick={() => nav('/admin/inventory/new')}>{L('Новая инвентаризация', 'Жаңа түгендеу', 'New inventory')}</Btn>}
       </>} />
       <div className="flex flex-wrap items-center gap-2">
         <SearchBox value={get('q')} onChange={v => set({ q: v })} placeholder={L('Номер, товар, штрихкод', 'Нөмір, тауар, штрихкод', 'Number, product, barcode')} />

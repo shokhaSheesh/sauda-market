@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router'
-import { useSM, L } from '../../sm/useSM'
+import { useSM } from '../../sm/useSM'
 import { PhoneFrame } from '../../shell/PhoneFrame'
 import { AgentTabBar, AGENT_TABS } from './AgentTabBar'
 import { AgentProfile, ProfileDetails } from './AgentProfile'
@@ -21,13 +21,12 @@ import { CashHistory } from './CashHistory'
 import { Handover } from './Handover'
 import { ClientNew } from './ClientNew'
 import { VisitCalendar } from './VisitCalendar'
-import { HOME, role, signedIn, signIn, signOut, roleByPhone, demoPhones, type Role } from './role'
+import { HOME, role, signedIn, signIn, signOut, skipSignIn, type Role } from './role'
+import { StaffLogin } from './login/StaffLogin'
 import { StaffWelcome } from './login/StaffWelcome'
-import { PhoneNumber, fmtPhone } from '../shop/login/PhoneNumber'
-import { SmsCode } from '../shop/login/SmsCode'
 
 /* URL map of the agent + courier app (mounted at /agent). One app, the role picks the workspace:
- *   sign-in: /agent/welcome · /agent/login/phone · /agent/login/sms (no sign-up: the phone number decides the role)
+ *   sign-in: /agent/welcome · /agent/login (login and password; no sign-up, the account decides the role)
  *   agent:   /agent (route) · /agent/clients · /agent/plan · /agent/plan/rating · /agent/plan/history
  *   courier: /agent/courier (deliveries) · /agent/courier/van · /agent/courier/cash · /agent/courier/cash/history
  *   both:    /agent/notifications · /agent/profile (the demo role switch is above the phone, in DemoShell) · /agent/profile/details
@@ -46,8 +45,12 @@ export function AgentApp() {
   const tabRole: Role = pathname.startsWith('/agent/courier') ? 'courier' : pathname === '/agent/profile' ? r : 'agent'
   const showTabs = AGENT_TABS[tabRole].some(t => t.path === pathname)
 
-  const [phone, setPhone] = useState('')
-  const enter = (as: Role) => { signIn(as, phone); nav(HOME[as], { replace: true }) }
+  const enter = (login: string, pass: string) => {
+    const as = signIn(login, pass)
+    if (as === 'wrong' || as === 'off') return as
+    nav(HOME[as], { replace: true })
+    return ''
+  }
   const isLogin = /^\/agent\/(welcome|login)/.test(pathname)
 
   // every navigation starts at the top of the new screen
@@ -58,11 +61,8 @@ export function AgentApp() {
     <PhoneFrame statusLight={pathname === '/agent/welcome'}>
       <div ref={top} className="flex min-h-full flex-col [&>*]:flex-1">{isLogin ? (
         <Routes>
-          <Route path="welcome" element={<StaffWelcome onPhone={() => nav('/agent/login/phone')} onSkip={() => enter(r)} />} />
-          <Route path="login/phone" element={<StaffPhone value={phone} onChange={setPhone} onBack={() => nav('/agent/welcome')} onNext={() => nav('/agent/login/sms')} />} />
-          <Route path="login/sms" element={roleByPhone(phone)
-            ? <SmsCode phone={phone} onBack={() => nav('/agent/login/phone')} onDone={() => enter(roleByPhone(phone)!)} />
-            : <Navigate to="/agent/login/phone" replace />} />
+          <Route path="welcome" element={<StaffWelcome onLogin={() => nav('/agent/login')} onSkip={() => { skipSignIn(); nav(HOME[r], { replace: true }) }} />} />
+          <Route path="login" element={<StaffLogin onBack={() => nav('/agent/welcome')} onSubmit={enter} />} />
           <Route path="*" element={<Navigate to="/agent/welcome" replace />} />
         </Routes>
       ) : !signedIn() ? <Navigate to="/agent/welcome" replace /> : (
@@ -90,7 +90,7 @@ export function AgentApp() {
             <Route path="courier/cash" element={<Cash onOpen={id => nav(`/agent/courier/${id}`)} onHistory={() => nav('/agent/courier/cash/history')} />} />
             <Route path="courier/cash/history" element={<CashHistoryRoute />} />
             {/* both */}
-            <Route path="profile" element={<AgentProfile onDetails={() => nav('/agent/profile/details')} onSignOut={() => { signOut(); setPhone(''); nav('/agent/welcome', { replace: true }) }} />} />
+            <Route path="profile" element={<AgentProfile onDetails={() => nav('/agent/profile/details')} onSignOut={() => { signOut(); nav('/agent/welcome', { replace: true }) }} />} />
             <Route path="notifications" element={<StaffNotifications />} />
             <Route path="profile/details" element={<ProfileDetailsRoute />} />
             <Route path="*" element={<Navigate to={HOME[r]} replace />} />
@@ -100,26 +100,6 @@ export function AgentApp() {
       </div>
       )}</div>
     </PhoneFrame>
-  )
-}
-
-/** Phone step of the staff sign-in: only numbers with an account pass; demo numbers fill the field on tap. */
-function StaffPhone({ value, onChange, onBack, onNext }: { value: string; onChange: (v: string) => void; onBack: () => void; onNext: () => void }) {
-  const [err, setErr] = useState(false)
-  const label: Record<Role, string> = { agent: L('агент', 'агент', 'agent'), courier: L('доставщик', 'курьер', 'courier') }
-  return (
-    <PhoneNumber value={value} onChange={v => { setErr(false); onChange(v) }} onBack={onBack}
-      onNext={() => (roleByPhone(value) ? onNext() : setErr(true))}
-      hint={<>
-        {err && <p className="mt-2.5 text-[14px] text-[#FF3B30]">{L('Номер не найден. Аккаунт создаёт руководитель.', 'Нөмір табылмады. Аккаунтты басшы ашады.', 'Number not found. Your manager creates the account.')}</p>}
-        <div className="mt-5 flex flex-wrap items-center gap-2 text-[13px] text-muted">
-          {L('Демо:', 'Демо:', 'Demo:')}
-          {demoPhones().map(([r, d]) => (
-            <button key={r} type="button" onClick={() => { setErr(false); onChange(d) }}
-              className="rounded-full bg-canvas px-3 py-1.5 font-medium text-ink hover:bg-line">{label[r]} · {fmtPhone(d)}</button>
-          ))}
-        </div>
-      </>} />
   )
 }
 

@@ -96,6 +96,8 @@ const defaults = () => ({
   to: {},                   // куда везти заказ, копия точки: {orderId: {id, ru, kk, en, addr, area, note}}
   cancelWhy: {},            // причина отмены из справочника: {orderId: reasonId}
   refunds: {},              // вернуть клиенту по предоплаченным заказам: {orderId: ₸}
+  adAuth: false,            // вход в админку выполнен
+  accounts: {},             // логин и пароль, изменённые или выданные в админке: {id человека: {login, pass}} — sm/accounts.ts
   adMe: 'u1',               // кто работает в админке (React): см. apps/admin/access.ts
   hist: {},                 // время каждого шага заказа: {orderId: {new:'10:02', erp:'10:03', ...}}
   invPays: [],              // оплаты счетов, записанные в админке: {id, debt, sum, date, tm, how, by} — sm/invoices.ts
@@ -113,6 +115,7 @@ const defaults = () => ({
   dirs: {},                 // изменённые справочники: {список: [пункт]} — sm/directories.ts
   conf: {},                 // общие настройки, изменённые в админке — sm/settings.ts
   staff: {},                // сотрудники, изменённые или добавленные в админке: {id: сотрудник} — sm/staff.ts
+  roles: {},                // роли, изменённые или созданные в админке: {id: роль} — sm/roles.ts
   promosNew: [],            // акции, созданные дистрибьютором
   mod: {},                  // решения модерации: {id: 'ok' | 'no' | 'merged'}
   agentNew: [],             // новые диалоги ИИ-агента

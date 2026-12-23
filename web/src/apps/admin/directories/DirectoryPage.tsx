@@ -5,11 +5,12 @@ import { dirItem, dirList, moveDirItem, type DirItem, type DirKey } from '../../
 import { openWhs, whName } from '../../../sm/warehouses'
 import { Dialog } from '../../../ui/Dialog'
 import { Icon } from '../../../ui/Icon'
+import { can } from '../access'
 import { same } from '../catalog/catalogData'
 import { NameFields, Problem } from '../catalog/SkuFields'
 import { ExcelList } from '../ui/Excel'
 import { ClearFilters, FilterSelect, SearchBox } from '../ui/Filters'
-import { Btn, PageHead, useBack } from '../ui/Page'
+import { Btn, PageHead, ReadOnly, useBack } from '../ui/Page'
 import { savedToast } from '../ui/QtyInput'
 import { SelectField } from '../ui/SelectField'
 import { Switch } from '../ui/Switch'
@@ -31,7 +32,7 @@ function List({ d }: { d: (typeof DIRS)[number] }) {
   const SM = useSM(), back = useBack('/admin/directories'), { get, set } = useQuery(), [open, setOpen] = useState<DirItem | 'new' | null>(null)
   const { key } = d, all = dirList(key), used = usedIn(key), q = get('q').trim().toLowerCase(), area = key === 'districts'
   const rows = all.filter(x => (!q || Object.values(x.n).some(t => t.toLowerCase().includes(q))) && (!get('status') || !!x.off === (get('status') === 'off')))
-  const whole = rows.length === all.length && !get('sort'), arrow = 'grid size-8 place-items-center rounded-lg text-muted hover:bg-canvas hover:text-ink disabled:opacity-30'
+  const edit = can('directories', 'edit'), whole = rows.length === all.length && !get('sort'), arrow = 'grid size-8 place-items-center rounded-lg text-muted hover:bg-canvas hover:text-ink disabled:opacity-30'
   const step = (x: DirItem, by: 1 | -1) => { moveDirItem(key, x.id, by); savedToast() }
   const name = (x: DirItem): string => SM.tx(x.n), wh = (x: DirItem) => whName(whOfDistrict(x.id)), kind = (x: DirItem) => kinds().find(k => k[0] === (x.measure ?? ''))![1]
   const columns: Column<DirItem>[] = [
@@ -40,7 +41,7 @@ function List({ d }: { d: (typeof DIRS)[number] }) {
     ...(key === 'attrs' ? [{ id: 'kind', title: L('Значение', 'Мәні', 'Value'), sort: kind, cell: kind }] : []),
     { id: 'used', title: d.of(), sort: x => used(x.id), cell: x => used(x.id) || <span className="text-muted">0</span> },
     { id: 'status', title: L('Статус', 'Күйі', 'Status'), sort: x => Number(!!x.off), cell: x => <span className={`font-medium ${x.off ? 'text-muted' : 'text-[#16803C]'}`}>{state(x.off)}</span> },
-    ...(whole ? [{ id: 'order', title: L('Порядок', 'Реті', 'Order'), right: true, cell: (x: DirItem) => (
+    ...(whole && edit ? [{ id: 'order', title: L('Порядок', 'Реті', 'Order'), right: true, cell: (x: DirItem) => (
       <span className="inline-flex" onClick={e => e.stopPropagation()}>
         <button type="button" className={arrow} disabled={all[0].id === x.id} onClick={() => step(x, -1)} aria-label={`${L('Выше', 'Жоғары', 'Up')}: ${name(x)}`}><Icon name="chev-u" size={17} /></button>
         <button type="button" className={arrow} disabled={all.at(-1)!.id === x.id} onClick={() => step(x, 1)} aria-label={`${L('Ниже', 'Төмен', 'Down')}: ${name(x)}`}><Icon name="chev-d" size={17} /></button>
@@ -51,14 +52,14 @@ function List({ d }: { d: (typeof DIRS)[number] }) {
       <PageHead pin onBack={back} title={d.t()} sub={d.where()} actions={<>
         <ExcelList name={d.t()} rows={rows} columns={columns} cols={[[L('Название', 'Атауы', 'Name'), x => x.n.ru], [L('Название (каз.)', 'Атауы (қаз.)', 'Name (Kazakh)'), x => x.n.kk], [L('Название (англ.)', 'Атауы (ағыл.)', 'Name (English)'), x => x.n.en],
           ...(area ? [[L('Склад', 'Қойма', 'Warehouse'), wh] as [string, (x: DirItem) => string]] : []), ...(key === 'attrs' ? [[L('Значение', 'Мәні', 'Value'), kind] as [string, (x: DirItem) => string]] : []), [d.of(), x => used(x.id)], [L('Статус', 'Күйі', 'Status'), x => state(x.off)]]} />
-        <Btn look="primary" onClick={() => setOpen('new')}>{L('Добавить', 'Қосу', 'Add')}</Btn>
+        {can('directories', 'create') && <Btn look="primary" onClick={() => setOpen('new')}>{L('Добавить', 'Қосу', 'Add')}</Btn>}
       </>} />
       <div className="flex flex-wrap items-center gap-2">
         <SearchBox value={get('q')} onChange={v => set({ q: v })} placeholder={L('Название', 'Атауы', 'Name')} />
         <FilterSelect label={L('Статус', 'Күйі', 'Status')} value={get('status')} options={[['on', state()], ['off', state(true)]]} onPick={v => set({ status: v })} />
         <ClearFilters keys={['q', 'status']} />
       </div>
-      <Table rows={rows} columns={columns} rowKey={x => x.id} onRow={setOpen} empty={L('Ничего не найдено', 'Ештеңе табылмады', 'Nothing found')} />
+      <Table rows={rows} columns={columns} rowKey={x => x.id} onRow={edit || can('directories', 'delete') ? setOpen : undefined} empty={L('Ничего не найдено', 'Ештеңе табылмады', 'Nothing found')} />
       {open && <OptionDialog dir={key} x={open === 'new' ? undefined : dirItem(key, open.id)} used={open === 'new' ? 0 : used(open.id)} onClose={() => setOpen(null)} />}
     </div>
   )
@@ -73,6 +74,7 @@ function OptionDialog({ dir, x, used, onClose }: { dir: DirKey; x?: DirItem; use
     n: !n.ru.trim() ? L('Заполните поле', 'Өрісті толтырыңыз', 'Fill this in') : dirList(dir).some(o => o.id !== x?.id && same(o.n.ru, n.ru)) ? L('Такое значение уже есть', 'Мұндай мән бар', 'This option already exists') : '',
     wh: area && !wh ? L('Выберите склад', 'Қойманы таңдаңыз', 'Choose a warehouse') : '',
   }
+  const edit = can('directories', x ? 'edit' : 'create')
   const save = () => {
     setTried(true)
     if (err.n || err.wh) return
@@ -82,10 +84,10 @@ function OptionDialog({ dir, x, used, onClose }: { dir: DirKey; x?: DirItem; use
   const drop = () => { dropOption(dir, x!.id); savedToast(); onClose() }
   return (
     <Dialog title={x ? SM.tx(x.n) : L('Новое значение', 'Жаңа мән', 'New option')} onClose={onClose} footer={<>
-      {x && !used && !locked && !last && <Btn onClick={drop} className="mr-auto text-[#D92D20]">{L('Удалить', 'Жою', 'Delete')}</Btn>}
-      <Btn onClick={onClose}>{L('Отмена', 'Болдырмау', 'Cancel')}</Btn><Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>
+      {x && can('directories', 'delete') && !used && !locked && !last && <Btn onClick={drop} className="mr-auto text-[#D92D20]">{L('Удалить', 'Жою', 'Delete')}</Btn>}
+      <Btn onClick={onClose}>{L('Отмена', 'Болдырмау', 'Cancel')}</Btn>{edit && <Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>}
     </>}>
-      <div className="flex flex-col gap-2.5">
+      <ReadOnly on={!edit}><div className="flex flex-col gap-2.5">
         <NameFields autoFocus={!x} label={L('Название', 'Атауы', 'Name')} value={n} onChange={setN} error={tried ? err.n : ''} />
         {dir === 'trainSteps' && <NameFields label={L('Подсказка', 'Кеңес', 'Hint')} value={d} onChange={setD} />}
         {dir === 'attrs' && !x && <SelectField label={L('Значение', 'Мәні', 'Value')} value={measure} options={kinds()} onPick={setMeasure} />}
@@ -95,7 +97,7 @@ function OptionDialog({ dir, x, used, onClose }: { dir: DirKey; x?: DirItem; use
           <Switch label={state()} on={!off} onChange={v => setOff(!v)} />
           {off && <p className="px-1 text-[13px] text-muted">{L('Выбрать его больше нельзя, в старых записях он останется.', 'Оны енді таңдауға болмайды, ескі жазбаларда қалады.', 'It can’t be chosen any more; old records keep it.')}</p>}
         </>}
-      </div>
+      </div></ReadOnly>
     </Dialog>
   )
 }

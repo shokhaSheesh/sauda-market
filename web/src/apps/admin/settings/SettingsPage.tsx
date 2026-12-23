@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { useSM, L } from '../../../sm/useSM'
 import { conf, PAYS, saveConf } from '../../../sm/settings'
 import { toast } from '../../../ui/Toast'
+import { canEdit } from '../access'
 import { Problem } from '../catalog/SkuFields'
 import { digits, phoneInput } from '../delivery/deliveryData'
-import { Btn, Card, PageHead } from '../ui/Page'
+import { Btn, Card, PageHead, ReadOnly } from '../ui/Page'
 import { savedToast } from '../ui/QtyInput'
 import { Switch } from '../ui/Switch'
 import { TextField } from '../ui/TextField'
@@ -41,8 +42,8 @@ export function SettingsPage() {
   const groups: [string, readonly string[]][] = [[L('Доставщику', 'Курьерге', 'To the courier'), PAYS.deliv], [L('Сразу', 'Бірден', 'Now'), PAYS.now], [L('Позже', 'Кейін', 'Later'), PAYS.later]]
   return (
     <div className="flex flex-col gap-4 px-8 pb-10 pt-4">
-      <PageHead pin title={L('Общие настройки', 'Жалпы баптаулар', 'General settings')} actions={<Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>} />
-      <div className="grid grid-cols-2 items-start gap-4">
+      <PageHead pin title={L('Общие настройки', 'Жалпы баптаулар', 'General settings')} actions={canEdit('settings') && <Btn look="primary" onClick={save}>{L('Сохранить', 'Сақтау', 'Save')}</Btn>} />
+      <ReadOnly on={!canEdit('settings')}><div className="grid grid-cols-2 items-start gap-4">
         <div className="flex flex-col gap-4">
           <Card title={L('Заказ и доставка', 'Тапсырыс және жеткізу', 'Orders and delivery')}>
             <div className="flex flex-col gap-2.5 pt-1">
@@ -86,7 +87,7 @@ export function SettingsPage() {
             </div>
           </Card>
         </div>
-      </div>
+      </div></ReadOnly>
     </div>
   )
 }
