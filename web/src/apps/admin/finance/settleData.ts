@@ -2,10 +2,13 @@ import { SM } from '../../../sm'
 import { L } from '../../../sm/useSM'
 import { history } from '../../../sm/history'
 import type { Payment } from '../../../sm/invoices'
+import { deliveredOn } from '../../shop/Orders'
 import { meId } from '../access'
 
-/* What producers owe Sauda: their cashback on delivered goods, by the month of the order. The same percent and sum as on the order page (SM.feeOf). */
+/* What producers owe Sauda: their cashback on delivered goods, by the month of delivery. The same percent and sum as on the order page (SM.feeOf). */
 export const allDelivered = (): any[] => [...SM.orders(), ...SM.shops().flatMap((s: any) => history(s.id))].filter(o => o.status === 'delivered')
+/** The day the order was delivered, the same as on its page. */
+export const dayOf = (o: any): string => deliveredOn(SM, o)
 export const thisYm = (): string => SM.TODAY.slice(0, 7)
 /** `n` months after the month (or before it). */
 export const addYm = (ym: string, n: number): string => { const k = +ym.slice(0, 4) * 12 + +ym.slice(5) - 1 + n; return `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, '0')}` }
@@ -25,7 +28,7 @@ export function settles(): Settle[] {
   const res: Record<string, Settle> = {}
   for (const o of allDelivered()) for (const i of o.items) {
     if (i.gift) continue
-    const f: string = SM.prod(i.pid).factory, ym = o.date.slice(0, 7), id = `${f}_${ym}`
+    const f: string = SM.prod(i.pid).factory, ym = dayOf(o).slice(0, 7), id = `${f}_${ym}`
     const s = (res[id] ||= { id, f, ym, lines: [], sum: 0, fee: 0 }), sum = i.qty * i.price, fee: number = SM.feeOfLine(o, i)
     let l = s.lines.find(x => x.pid === i.pid)
     if (!l) s.lines.push(l = { pid: i.pid, qty: 0, sum: 0, fee: 0 })

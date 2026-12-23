@@ -8,12 +8,13 @@ import { cashRows } from '../cash/cashData'
 import { clientPoints, clients, invState } from '../clients/clientsData'
 import { waiting } from '../delivery/loadData'
 import { allInvoices } from '../finance/invoiceData'
-import { addYm, allDelivered, settles, settleState, thisYm } from '../finance/settleData'
+import { allDelivered, dayOf, settles, settleState } from '../finance/settleData'
 import { PICK, pickState, type PickState } from '../picking/pickData'
 import { retRows, whOfRet } from '../returns/returnData'
 import { stock } from '../stock/stockData'
 import { allPOs, cutoffLeft, drafts, poState, whOfPO } from '../supply/supplyData'
 import { curWh, inWh } from '../ui/Warehouse'
+import { barsOf, type Period, type Span, type Unit } from './period'
 
 /* The first page. Every number is counted from the same records as the page it opens. */
 export type Totals = { sum: number; orders: number; avg: number; shops: number; income: number }
@@ -21,11 +22,15 @@ const totals = (l: any[]): Totals => {
   const sum = l.reduce((t, o) => t + o.total, 0)
   return { sum, orders: l.length, avg: l.length ? Math.round(sum / l.length) : 0, shops: new Set(l.map(o => o.shop)).size, income: l.reduce((t, o) => t + SM.feeOf(o), 0) }
 }
-export type Month = { ym: string; t: Totals }
-/** `now`: this month until today; `prev`: the same days of last month; `months`: the last six, by the date of the order. */
-export function sales(): { now: Totals; prev: Totals; months: Month[] } {
-  const all = allDelivered(), day: string = SM.TODAY.slice(8), last = addYm(thisYm(), -1), of = (ym: string) => all.filter(o => o.date.startsWith(ym))
-  return { now: totals(of(thisYm())), prev: totals(of(last).filter(o => o.date.slice(8) <= day)), months: [5, 4, 3, 2, 1, 0].map(n => addYm(thisYm(), -n)).map(ym => ({ ym, t: totals(of(ym)) })) }
+export type Bar = { key: string; t: Totals }
+/** The day of the first delivery: nothing to choose before it. */
+export const firstDay = (): string => allDelivered().reduce((m, o) => { const d = dayOf(o); return d < m ? d : m }, SM.TODAY)
+/** `now`: the chosen period; `prev`: the one it is compared with; `bars`: the chart. By the day of delivery. */
+export function sales(p: Period, first: string): { now: Totals; prev: Totals | null; unit: Unit; bars: Bar[] } {
+  const all = allDelivered().map(o => ({ o, d: dayOf(o) })), within = (s: Span) => all.filter(x => x.d >= s.from && x.d <= s.to), { unit, keys } = barsOf(p, first)
+  // a chosen day is shown among its neighbours, other bars never go beyond the period
+  const shown = p.by === 'day' ? all : within(p)
+  return { now: totals(within(p).map(x => x.o)), prev: p.prev && totals(within(p.prev).map(x => x.o)), unit, bars: keys.map(key => ({ key, t: totals(shown.filter(x => x.d.startsWith(key)).map(x => x.o)) })) }
 }
 
 export type Step = { id: string; t: string; n: number; page: PageId; to: string }
